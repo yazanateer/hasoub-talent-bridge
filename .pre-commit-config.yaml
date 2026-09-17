@@ -1,0 +1,45 @@
+# One hook config for both halves of the repo (the tech-stack doc asks for
+# pre-commit, not Husky). Install once: `uv tool install pre-commit` then
+# `pre-commit install` at the repo root. mypy is left to CI (too slow per commit).
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: check-yaml
+      - id: check-json
+        exclude: ^frontend/tsconfig.*\.json$   # JSONC with comments
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (backend)
+        entry: uv run --project backend ruff check --fix
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: true
+      - id: ruff-format
+        name: ruff format (backend)
+        entry: uv run --project backend ruff format
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: true
+      - id: prettier
+        name: prettier (frontend)
+        entry: bash -c 'cd frontend && pnpm exec prettier --write "${@#frontend/}"' --
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js|jsx|json|css|md)$
+        exclude: ^frontend/(pnpm-lock\.yaml|dist/)
+        pass_filenames: true
+      - id: eslint
+        name: eslint (frontend)
+        entry: bash -c 'cd frontend && pnpm exec eslint --fix "${@#frontend/}"' --
+        language: system
+        files: ^frontend/.*\.(ts|tsx)$
+        pass_filenames: true

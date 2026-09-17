@@ -1,0 +1,18 @@
+{
+  "app": {
+    "title": "Hasoub Talent Bridge",
+    "tagline": "Connecting community talent with tech careers"
+  },
+  "language": {
+    "label": "Language",
+    "en": "EN",
+    "ar": "AR",
+    "he": "HE"
+  },
+  "backend": {
+    "label": "Backend",
+    "ok": "ok",
+    "unreachable": "unreachable",
+    "checking": "checking..."
+  }
+}
