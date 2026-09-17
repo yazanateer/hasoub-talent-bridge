@@ -4,7 +4,10 @@ Five people, two AI tools, one repo. These rules keep it coherent.
 
 ## Branches and pull requests
 
-- `main` is protected. Nothing lands without a pull request and green CI.
+- Nothing lands on `main` without a pull request and green CI. GitHub cannot
+  enforce this on a private repo under a free personal account, so it is a
+  team rule until the repo moves to an org or plan that allows branch
+  protection (or goes public).
 - Branch names: `spec/<feature>` for spec documents, `feat/<feature>` (or
   `feat/<feature>/<task-id>` when several people work one spec) for code,
   `fix/<short-name>` for small fixes that need no spec.
