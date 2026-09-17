@@ -52,6 +52,31 @@ pushing.
 - Personal tool config stays out of git: `.claude/settings.local.json`,
   editor settings, MCP servers with credentials.
 
+## Tooling: where agents, skills, MCP and hooks go
+
+The two tools never read each other's config, so nothing here can collide.
+The cost is that some things exist twice.
+
+| Addition | Claude Code | Kiro | Shared? |
+|---|---|---|---|
+| Skills | `.claude/skills/<name>/SKILL.md` | `.kiro/skills/<name>/SKILL.md` | Same `SKILL.md` format. Write a generic skill once and symlink it into the other folder. |
+| Agents | `.claude/agents/<name>.md` | `.kiro/agents/<name>.md` | Different front matter; keep separate. |
+| MCP servers | `.mcp.json` at repo root | `.kiro/settings/mcp.json` | Same `mcpServers` key, different option names. Maintain both. |
+| Hooks | `hooks` in `.claude/settings.json` | `.kiro/hooks/*.kiro.hook` | Separate. |
+| Always-on rules | `AGENTS.md` (imported by `CLAUDE.md`) | `AGENTS.md` + `.kiro/steering/` | One source already. |
+| Conditional rules | `.claude/rules/*.md` with `paths:` | steering with `inclusion: fileMatch` | Mirror by hand (see `CLAUDE.md`). |
+
+Rules:
+
+- Do not copy the `/spec-*` skills into `.kiro/skills/`. Kiro has its own
+  spec workflow; two would compete.
+- MCP servers that need credentials reference them as `${VAR}` in both files
+  and document the variable in `backend/.env.example`. Never commit a token.
+- Personal setup stays out of git: `.claude/settings.local.json` (ignored)
+  and `~/.kiro/` for Kiro.
+- When you add a skill, agent, MCP server or hook, mention it in the PR so
+  the other camp can mirror it if it matters to them.
+
 ## Languages and RTL
 
 Every string goes through i18n with `en`, `ar` and `he` entries. Machine
