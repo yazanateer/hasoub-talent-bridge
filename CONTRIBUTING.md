@@ -16,6 +16,12 @@ Five people, two AI tools, one repo. These rules keep it coherent.
 - Squash merge. The squash title becomes the commit message: imperative,
   under 72 characters, e.g. `Add candidate review queue (spec 3, tasks 2.1-2.3)`.
 - Fill in the PR template. The spec path and task ids are not optional.
+- Every non-draft PR gets an automatic Claude review (`.github/workflows/
+  claude-code-review.yml`) posted as inline comments. It is a first pass;
+  it does not replace the teammate review above. Mention `@claude` in a PR
+  or issue comment to ask it something. Both run on a subscription token
+  stored as the `CLAUDE_CODE_OAUTH_TOKEN` secret; if reviews stop, the
+  token has expired and a repo admin regenerates it with `claude setup-token`.
 
 ## Spec approval, as a team
 
