@@ -15,13 +15,55 @@ context: `.kiro/steering/product.md`. Full PRD: `docs/prd-v0.2.md`.
 
 | Path | What |
 |------|------|
-| `frontend/` | React + Vite + TypeScript SPA (pnpm) |
-| `backend/` | FastAPI service, Python 3.12 (uv) |
+| `frontend/` | React + Vite + TypeScript SPA (npm) |
+| `backend/` | Microservices monorepo: independently runnable FastAPI services, Python 3.12 (uv) |
+| `backend/services/` | One directory per service (see below); each is its own FastAPI app |
+| `backend/shared/` | Cross-cutting technical code / contracts only; no domain logic |
 | `infra/` | Terraform for AWS (created by its own spec; not present yet) |
 | `docs/` | PRD, tech-stack doc, roadmap. Reference only; steering is the distilled version |
 | `.kiro/steering/` | product / tech / structure context, loaded every session |
 | `.kiro/specs/<feature>/` | requirements.md, design.md, tasks.md per feature |
 | `.claude/` | Claude Code skills (`/spec-*`), rules, shared permissions |
+
+### Backend services
+
+The backend is a domain-oriented set of independently runnable FastAPI
+services under `backend/services/`. Each owns its domain models, business
+logic, schemas, migrations, tests and configuration:
+
+| Service | Owns |
+|---------|------|
+| `identity-service` | user identity integration, account metadata, roles, Cognito |
+| `candidate-service` | candidate registration/review, lifecycle, profiles, CV metadata, confirmed CV-derived facts, one-on-one records, candidate file, notes, candidate timeline |
+| `job-service` | jobs, referral jobs, job lifecycle/status, referrer job operations, candidate job browsing |
+| `application-service` | applications/referrals, application lifecycle, tracking, nudges, outcomes, application timeline |
+| `ai-matching-service` | CV parsing/extraction, embeddings, semantic search, matching/scoring, CV guidance, AI-assisted candidate search |
+
+The existing `backend/app/` tree is legacy from the previous monolithic
+scaffold. It must not receive new features; migration into the services above
+happens separately, after the steering files are finalized. Ownership and the
+per-service directory layout are defined in `.kiro/steering/structure.md`.
+
+## Backend architecture rules
+
+- Before implementing any backend feature, determine which service owns the
+  domain using `.kiro/steering/structure.md`. Create the code inside that
+  owning service.
+- Never import another service's ORM models, repositories, service layer or
+  internal schemas.
+- Never access another service's database or schema directly.
+- Same-service interaction uses the service layer directly; a service never
+  calls its own HTTP API.
+- Cross-service synchronous communication uses a typed REST client that lives
+  in the calling service's `app/clients/`, consuming the target service's
+  published REST/OpenAPI contract.
+- Cross-service asynchronous or background communication uses approved SQS
+  workflows where the spec specifies them.
+- Do not introduce Kafka or another broker unless an approved spec explicitly
+  requires it.
+- Do not add domain business logic to `backend/shared/`.
+- Do not create new microservices unless an approved architecture or spec
+  change explicitly adds one.
 
 ## Spec-driven workflow (mandatory for any non-trivial change)
 
@@ -68,15 +110,25 @@ files, so keep to this layout exactly and never rename these files:
   Every criterion must be observable and testable. No technology choices.
 - `design.md`: Overview, Architecture, Components and Interfaces, Data Models,
   Error Handling, Testing Strategy, Requirements Traceability.
+- A design that involves more than one service must also document explicitly:
+  the owning service(s); the cross-service API/event contracts; data
+  ownership; failure and error behavior; and the integration testing strategy.
 - `tasks.md`: numbered checklist. Every task is a coding task and ends with
   `_Requirements: x.y_`. `- [ ]*` marks an optional task. Kiro renders
   "Start task" buttons from this exact syntax, so do not change it.
 
 ## Engineering rules
 
-- A task is done only when the relevant checks pass: `pnpm lint`, `pnpm typecheck`,
-  `pnpm test` in `frontend/`; `uv run ruff check .`, `uv run mypy app tests`,
-  `uv run pytest` in `backend/`. Run them; do not assume.
+- Frontend checks (from `frontend/`): a task is done only when
+  `npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build`
+  pass. Local installs use `npm install`; CI and reproducible installs use
+  `npm ci`. Run them; do not assume.
+- Backend checks run per affected service, from that service's directory: a
+  backend task is done only when `uv run ruff check .`, `uv run ruff format
+  --check .`, `uv run mypy .` and `uv run pytest` pass for every affected
+  service. There is no single `backend/app` to check. Run them; do not assume.
+- A cross-service change must also run the relevant integration and contract
+  tests defined by the spec.
 - Add a dependency only if the feature's `design.md` names it. Prefer the
   libraries already in `.kiro/steering/tech.md`. No AGPL-licensed packages.
 - Every user-facing string goes through i18n keys with English, Arabic and
@@ -85,6 +137,11 @@ files, so keep to this layout exactly and never rename these files:
   UI: a candidate never receives admin notes, the one-on-one write-up, or any
   internal assessment in any response payload; human-only notes never enter
   any AI prompt, embedding, or retrieval path.
+- Candidate Service is the source of truth for confirmed candidate and
+  CV-derived facts. AI Matching Service may generate parsed/extracted data,
+  embeddings, scores and explanations, but AI-extracted candidate facts must
+  be confirmed and persisted through Candidate Service before being used as
+  canonical candidate data.
 - The AI never invents facts about a candidate. Scores explain themselves.
   No automatic acceptance or rejection anywhere.
 - No secrets in the repo. Config comes from environment variables with
