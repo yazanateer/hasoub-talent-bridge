@@ -18,38 +18,81 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: frontend/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm format:check
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Fails (non-zero) if package-lock.json is missing or out of sync.
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
+  # Decides which backend services the `backend` matrix checks. A change inside
+  # one service directory checks only that service; a change to shared backend
+  # code or repo-wide backend tooling checks all five.
+  changes:
+    name: detect backend changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      services: ${{ steps.matrix.outputs.services }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            identity-service: backend/services/identity-service/**
+            candidate-service: backend/services/candidate-service/**
+            job-service: backend/services/job-service/**
+            application-service: backend/services/application-service/**
+            ai-matching-service: backend/services/ai-matching-service/**
+            all-services:
+              - backend/shared/**
+              - backend/.python-version
+              - .github/workflows/ci.yml
+      - id: matrix
+        env:
+          CHANGED: ${{ steps.filter.outputs.changes }}
+        run: |
+          all='["identity-service","candidate-service","job-service","application-service","ai-matching-service"]'
+          if jq -e 'index("all-services")' <<<"$CHANGED" >/dev/null; then
+            services="$all"
+          else
+            services=$(jq -c --argjson all "$all" '[.[] | select(. as $s | $all | index($s))]' <<<"$CHANGED")
+          fi
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+          echo "Backend services to check: $services"
 
   backend:
-    name: backend
+    name: backend (${{ matrix.service }})
+    needs: changes
+    if: needs.changes.outputs.services != '[]'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
     defaults:
       run:
-        working-directory: backend
+        working-directory: backend/services/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          cache-dependency-glob: backend/uv.lock
+          cache-dependency-glob: backend/services/${{ matrix.service }}/uv.lock
       - run: uv python install
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy app tests
+      - run: uv run mypy .
       - run: uv run pytest -q
 
   specs:

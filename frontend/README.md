@@ -7,25 +7,25 @@ Stack: Vite, React 19, TypeScript (strict), Tailwind CSS v4 (`@tailwindcss/vite`
 ## Prerequisites
 
 - Node >= 22 (see `engines`)
-- pnpm (exact version in `packageManager`; use `corepack enable` or install it globally). Use pnpm only, not npm or yarn.
+- npm (bundled with Node). `package-lock.json` is the source of truth: `npm install` locally, `npm ci` in CI. Do not use pnpm or yarn.
 
 ## Scripts
 
-| Script              | What it does                                                 |
-| ------------------- | ------------------------------------------------------------ |
-| `pnpm dev`          | Vite dev server; proxies `/api/*` to `http://localhost:8000` |
-| `pnpm build`        | Type-check (`tsc -b`) then production build to `dist/`       |
-| `pnpm preview`      | Serve the production build locally                           |
-| `pnpm lint`         | ESLint over the whole project                                |
-| `pnpm format`       | Prettier write                                               |
-| `pnpm format:check` | Prettier check (CI)                                          |
-| `pnpm typecheck`    | `tsc -b --noEmit` across the project references              |
-| `pnpm test`         | Vitest, single run                                           |
-| `pnpm test:watch`   | Vitest in watch mode                                         |
+| Script                 | What it does                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `npm run dev`          | Vite dev server; proxies `/api/<domain>/*` to each backend service (see below) |
+| `npm run build`        | Type-check (`tsc -b`) then production build to `dist/`                         |
+| `npm run preview`      | Serve the production build locally                                             |
+| `npm run lint`         | ESLint over the whole project                                                  |
+| `npm run format`       | Prettier write                                                                 |
+| `npm run format:check` | Prettier check (CI)                                                            |
+| `npm run typecheck`    | `tsc -b --noEmit` across the project references                                |
+| `npm run test`         | Vitest, single run                                                             |
+| `npm run test:watch`   | Vitest in watch mode                                                           |
 
 ## API access
 
-`src/lib/api.ts` exports an axios instance with `baseURL: "/api"`. In development Vite proxies `/api` to the backend (`vite.config.ts` → `server.proxy`), so the app never hard-codes the backend origin. Server state goes through TanStack Query (`useQuery` / `useMutation`), never raw `useEffect` fetches.
+`src/lib/api.ts` exports an axios instance with `baseURL: "/api"`. In development Vite proxies each `/api/<domain>` prefix to its backend service and strips the prefix (`vite.config.ts` → `server.proxy`): `/api/identity` → `:8001`, `/api/candidates` → `:8002`, `/api/jobs` → `:8003`, `/api/applications` → `:8004`, `/api/ai` → `:8005`. So `/api/candidates/health/live` reaches candidate-service as `/health/live`, and the app never hard-codes a backend origin. Server state goes through TanStack Query (`useQuery` / `useMutation`), never raw `useEffect` fetches.
 
 ## i18n and RTL
 
@@ -39,7 +39,7 @@ Stack: Vite, React 19, TypeScript (strict), Tailwind CSS v4 (`@tailwindcss/vite`
 Components are generated into `src/components/ui/` (configured in `components.json`; `cn()` is exported from `src/lib/utils.ts`). Add a component with:
 
 ```sh
-pnpm dlx shadcn@latest add <component>
+npx shadcn@latest add <component>
 ```
 
 Generated files are owned by this repo: edit them freely, and re-run with `--overwrite` only if you intend to reset.

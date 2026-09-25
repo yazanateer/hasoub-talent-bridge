@@ -1,0 +1,307 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create identity-service package layout and application factory": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368432923
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368443807
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368533575
+      }
+    ],
+    "1.2 Implement pydantic-settings config with fail-fast on missing keys": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368432965
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368537479
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368599104
+      }
+    ],
+    "1.3 Implement async DB base and session provider": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368432998
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368538572
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368600237
+      }
+    ],
+    "1.4 Implement health router and API aggregation": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433025
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368605411
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368809304
+      }
+    ],
+    "1.5 Add per-service tooling: pyproject.toml and .env.example": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433055
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368606369
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368810721
+      }
+    ],
+    "1.6 Add per-service Alembic setup with an empty foundation revision": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433091
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368607769
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368811619
+      }
+    ],
+    "1.7 Add per-service Dockerfile scoped to the service directory": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433116
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368609219
+      }
+    ],
+    "1.8 Add the test suite mirroring app/ with an ASGI fixture": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433146
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368610261
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368814257
+      }
+    ],
+    "1.9 Write unit test for /health/live with no DB connection": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433180
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368820577
+      },
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368965781
+      }
+    ],
+    "2.1 Create candidate-service from the reference shape": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433213
+      }
+    ],
+    "2.2 Add candidate-service tests": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433237
+      }
+    ],
+    "3.1 Create job-service from the reference shape": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433264
+      }
+    ],
+    "3.2 Add job-service tests": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433299
+      }
+    ],
+    "4.1 Create application-service from the reference shape": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433323
+      }
+    ],
+    "4.2 Add application-service tests": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433347
+      }
+    ],
+    "5.1 Create ai-matching-service from the reference shape": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433372
+      }
+    ],
+    "5.2 Add ai-matching-service tests": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433411
+      }
+    ],
+    "6. Document the typed-client convention in each service": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433437
+      }
+    ],
+    "7. Add the reserved backend/shared/ placeholder": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433462
+      }
+    ],
+    "8. Checkpoint - per-service checks green": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433490
+      }
+    ],
+    "9.1 Configure docker-compose.yml for pgvector Postgres 17": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433523
+      }
+    ],
+    "9.2 Write the database/role bootstrap init script": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433549
+      }
+    ],
+    "10.1 Remove pnpm and make package-lock.json the source of truth": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433581
+      }
+    ],
+    "10.2 Configure the path-based Vite dev proxy": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433612
+      }
+    ],
+    "11.1 Add path-filtered change detection and per-service backend matrix": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433637
+      }
+    ],
+    "11.2 Switch the frontend CI job to npm and keep the specs job": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433662
+      }
+    ],
+    "12. Update pre-commit for per-service ruff and npm frontend": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433687
+      }
+    ],
+    "13. Checkpoint - foundation verification before legacy removal": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433712
+      }
+    ],
+    "15.1 Verify migrated foundation behavior across the five services": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433747
+      }
+    ],
+    "15.2 Delete the legacy backend/app/ tree and its root-level scaffold": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368433772
+      }
+    ],
+    "1. Establish the reusable identity-service skeleton (reference shape)": [
+      {
+        "executionId": "60d43fe6-218b-4843-a57e-ca024eebd95b",
+        "chatSessionId": "sess_dd8a4688-5756-444c-a7c5-ce27f79bf332",
+        "timestamp": 1790368965812
+      }
+    ]
+  }
+}

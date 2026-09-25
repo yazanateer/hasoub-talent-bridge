@@ -10,6 +10,10 @@ services:
       - "5432:5432"
     volumes:
       - hasoub-db-data:/var/lib/postgresql/data
+      # Runs once, on first startup with an empty data volume: provisions the
+      # per-service databases, roles and the pgvector extension. After changing
+      # these scripts, recreate the volume: `docker compose down -v`.
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U hasoub -d hasoub"]
       interval: 5s

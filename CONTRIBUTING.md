@@ -77,7 +77,8 @@ Rules:
 - Do not copy the `/spec-*` skills into `.kiro/skills/`. Kiro has its own
   spec workflow; two would compete.
 - MCP servers that need credentials reference them as `${VAR}` in both files
-  and document the variable in `backend/.env.example`. Never commit a token.
+  and document the variable in the owning service's `.env.example`
+  (`backend/services/<service>/.env.example`). Never commit a token.
 - Personal setup stays out of git: `.claude/settings.local.json` (ignored)
   and `~/.kiro/` for Kiro.
 - When you add a skill, agent, MCP server or hook, mention it in the PR so

@@ -18,28 +18,78 @@ repos:
 
   - repo: local
     hooks:
-      - id: ruff-check
-        name: ruff check (backend)
-        entry: uv run --project backend ruff check --fix
+      # Backend: one ruff check + format pair per service, each using that
+      # service's own ruff and [tool.ruff] config, run only on its files.
+      - id: ruff-check-identity-service
+        name: ruff check (identity-service)
+        entry: uv run --project backend/services/identity-service ruff check --fix
         language: system
-        files: ^backend/.*\.py$
+        files: ^backend/services/identity-service/.*\.py$
         pass_filenames: true
-      - id: ruff-format
-        name: ruff format (backend)
-        entry: uv run --project backend ruff format
+      - id: ruff-format-identity-service
+        name: ruff format (identity-service)
+        entry: uv run --project backend/services/identity-service ruff format
         language: system
-        files: ^backend/.*\.py$
+        files: ^backend/services/identity-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-check-candidate-service
+        name: ruff check (candidate-service)
+        entry: uv run --project backend/services/candidate-service ruff check --fix
+        language: system
+        files: ^backend/services/candidate-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-format-candidate-service
+        name: ruff format (candidate-service)
+        entry: uv run --project backend/services/candidate-service ruff format
+        language: system
+        files: ^backend/services/candidate-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-check-job-service
+        name: ruff check (job-service)
+        entry: uv run --project backend/services/job-service ruff check --fix
+        language: system
+        files: ^backend/services/job-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-format-job-service
+        name: ruff format (job-service)
+        entry: uv run --project backend/services/job-service ruff format
+        language: system
+        files: ^backend/services/job-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-check-application-service
+        name: ruff check (application-service)
+        entry: uv run --project backend/services/application-service ruff check --fix
+        language: system
+        files: ^backend/services/application-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-format-application-service
+        name: ruff format (application-service)
+        entry: uv run --project backend/services/application-service ruff format
+        language: system
+        files: ^backend/services/application-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-check-ai-matching-service
+        name: ruff check (ai-matching-service)
+        entry: uv run --project backend/services/ai-matching-service ruff check --fix
+        language: system
+        files: ^backend/services/ai-matching-service/.*\.py$
+        pass_filenames: true
+      - id: ruff-format-ai-matching-service
+        name: ruff format (ai-matching-service)
+        entry: uv run --project backend/services/ai-matching-service ruff format
+        language: system
+        files: ^backend/services/ai-matching-service/.*\.py$
         pass_filenames: true
       - id: prettier
         name: prettier (frontend)
-        entry: bash -c 'cd frontend && pnpm exec prettier --write "${@#frontend/}"' --
+        entry: bash -c 'cd frontend && npm exec -- prettier --write "${@#frontend/}"' --
         language: system
         files: ^frontend/.*\.(ts|tsx|js|jsx|json|css|md)$
-        exclude: ^frontend/(pnpm-lock\.yaml|dist/)
+        exclude: ^frontend/(package-lock\.json|dist/)
         pass_filenames: true
       - id: eslint
         name: eslint (frontend)
-        entry: bash -c 'cd frontend && pnpm exec eslint --fix "${@#frontend/}"' --
+        entry: bash -c 'cd frontend && npm exec -- eslint --fix "${@#frontend/}"' --
         language: system
         files: ^frontend/.*\.(ts|tsx)$
         pass_filenames: true

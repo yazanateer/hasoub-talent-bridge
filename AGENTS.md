@@ -39,9 +39,8 @@ logic, schemas, migrations, tests and configuration:
 | `application-service` | applications/referrals, application lifecycle, tracking, nudges, outcomes, application timeline |
 | `ai-matching-service` | CV parsing/extraction, embeddings, semantic search, matching/scoring, CV guidance, AI-assisted candidate search |
 
-The existing `backend/app/` tree is legacy from the previous monolithic
-scaffold. It must not receive new features; migration into the services above
-happens separately, after the steering files are finalized. Ownership and the
+The previous monolithic scaffold (`backend/app/`) was migrated into these
+services and removed by the `microservices-foundation` spec. Ownership and the
 per-service directory layout are defined in `.kiro/steering/structure.md`.
 
 ## Backend architecture rules

@@ -52,11 +52,8 @@ hasoub-talent-bridge/
 └── infra/                    # Terraform (created by the infra-baseline spec)
 ```
 
-> The former `backend/app/` tree is legacy from the previous monolithic
-> scaffold and is now superseded. It will be migrated into the services above
-> in a separate approved migration/refactor step once the steering files are
-> finalized. Do not add new features to `backend/app/`, and do not move or
-> modify it as part of this steering change.
+> The former monolithic `backend/app/` scaffold was migrated into the services
+> above and removed by the `microservices-foundation` spec.
 
 The per-service `Dockerfile` and `alembic.ini` are documented as the target
 structure only; do not create them yet. Each service must be independently
