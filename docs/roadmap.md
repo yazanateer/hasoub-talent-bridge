@@ -13,21 +13,33 @@ affects, per `.kiro/steering/structure.md`.
 Status values: `not started` · `requirements` · `design` · `tasks` ·
 `in progress` · `done`.
 
+**Development strategy (local-first, deploy later).** The complete V1 backend
+and frontend are built and tested locally first, running against the local
+Docker Compose Postgres and local substitutes for AWS services. Every
+AWS-dependent concern (auth/Cognito, email/SES, object storage/S3, background
+queues/SQS, model access/Bedrock) sits behind a configuration flag and a small
+service interface, with a local implementation for development and a cloud
+implementation wired in later. `infra-baseline` is therefore deferred until the
+core V1 application is functional locally; only then is the AWS environment
+provisioned, the cloud implementations of those interfaces enabled, and
+production integration testing performed. See "Local-first delivery phases"
+below.
+
 | # | Spec | Owning service(s) | Covers (PRD) | Depends on | Status |
 |---|------|-------------------|--------------|------------|--------|
 | 0 | `microservices-foundation` | all backend services + frontend + repo tooling | Architecture/repository foundation only — no product-domain functionality. See scope below. | – | not started |
-| 1 | `infra-baseline` | infrastructure / all services | §15 reliability; tech-stack AWS section. Terraform: RDS + pgvector, ECS services for the independently deployable FastAPI services (+ worker tasks where needed), S3 + CloudFront for SPA, one Cognito user pool, S3 bucket for CVs, SQS queue(s), SSM params, CloudWatch, GitHub Actions deploy, and the public ingress decision (ALB path routing vs API gateway). Dev environment only. | 0 | not started |
-| 2 | `auth-and-roles` | identity-service (+ frontend integration) | §4, §4.1, §15 auth. Cognito email + password with verification, three groups, RBAC dependency on the API, seed admin, password reset, Amplify UI on the frontend. | 0, 1 (user pool) | not started |
-| 3 | `candidate-registration-and-review` | candidate-service (+ identity integration) | §4, §5.2. Registration form, candidate lifecycle state machine, timeline (append-only), admin review queue, decline with message, cooling period and re-registration. | 2 | not started |
-| 4 | `transactional-email` | the service owning each notification workflow (shared notification infra is not a new microservice unless explicitly approved) | §10 notifications, §9 emails. Sending via SES, templates in three languages, a digest/batching primitive (immediate first message, then 30-min digest), user frequency settings. | 0, 1 | not started |
-| 5 | `cv-upload-and-parsing` | candidate-service + ai-matching-service | §6, §15 files. Presigned S3 upload, size/type limits, virus scan, text extraction (pypdfium2 / python-docx / Tesseract), Bedrock structured parse with per-field confidence and provenance, candidate validation UI, confirm gate. First consumer of an SQS worker in ai-matching-service; confirmed facts persist through candidate-service. | 2, 3 | not started |
-| 6 | `one-on-one-scheduling` | candidate-service | §9. Slot proposal (2–5), one counter-proposal round, .ics emails, 24 h reminder, reschedule/cancel, outcome write-up, lifecycle transitions. | 3, 4 | not started |
-| 7 | `candidate-file-and-admin-notes` | candidate-service | §5, §5.1, §5.3, §15 privacy. Full file view for admins, two-tier notes, self view for candidates with the visibility rule enforced server-side, view audit log, data deletion on request. | 3, 5 | not started |
-| 8 | `referrers-and-jobs` | identity-service + job-service | §4 referrer, §7. Referrer registration and approval, job model, HL-posted jobs, referral jobs with link, expiry, status, admin jobs view, candidate job browsing. | 2 | not started |
-| 9 | `applications-external-flow` | application-service (integrating with candidate-service and job-service) | §8, §8.1, §8.2. Apply opens external link and records Interested, "I submitted", self-reported stages, admin override, one application per candidate per open job, nudges at 7/14/30 days via an application-service-owned worker/background mechanism introduced by this spec when required, stale and reactivation, Placed on Hired, referral counts. | 4, 8 | not started |
-| 10 | `threads` | candidate-service (candidate-file threads) + job-service (job threads); no sixth microservice | §10. Threads attached to candidate files and jobs, Candidate↔HL and Referrer↔HL, HL visibility and labelled posts, email notifications with batching, timeline entries. | 4, 7, 8 | not started |
-| 11 | `matching-and-scoring` | ai-matching-service (consuming confirmed candidate facts from candidate-service and job data through job-service contracts) | §11, invariants. Embeddings in pgvector, suitability score with bands, explanation, strengths, gaps with severity, uncertainty; CV guidance; admin search (filters + natural language) that provably excludes human-only notes; caching rules; below-70 override confirmation and log. | 5, 7, 8 | not started |
-| 12 | `admin-dashboard-and-analytics` | frontend + APIs from the relevant domain services (no dashboard microservice by default) | §12. Home queues, needs-attention rules, today, pipeline board/table, minimal analytics, CSV export. | 3, 6, 8, 9 | not started |
+| 1 | `auth-and-roles` | identity-service (+ frontend integration) | §4, §4.1, §15 auth. Email + password with verification, three groups, RBAC dependency on the API, seed admin, password reset. Built against a local auth provider behind an interface; Cognito + Amplify UI wired in as the cloud implementation during `infra-baseline`/deployment. | 0 | not started |
+| 2 | `candidate-registration-and-review` | candidate-service (+ identity integration) | §4, §5.2. Registration form, candidate lifecycle state machine, timeline (append-only), admin review queue, decline with message, cooling period and re-registration. | 1 | not started |
+| 3 | `transactional-email` | the service owning each notification workflow (shared notification infra is not a new microservice unless explicitly approved) | §10 notifications, §9 emails. Sending behind an email-sender interface (local console/SMTP sink for dev; SES as the cloud implementation), templates in three languages, a digest/batching primitive (immediate first message, then 30-min digest), user frequency settings. | 0 | not started |
+| 4 | `cv-upload-and-parsing` | candidate-service + ai-matching-service | §6, §15 files. Upload behind an object-storage interface (local storage / presigned URLs for dev; S3 presigned URLs as the cloud implementation), size/type limits, virus scan, text extraction (pypdfium2 / python-docx / Tesseract), Bedrock structured parse behind a model-client interface (local stub for dev) with per-field confidence and provenance, candidate validation UI, confirm gate. First consumer of a background-queue worker in ai-matching-service (local queue for dev; SQS as the cloud implementation); confirmed facts persist through candidate-service. | 1, 2 | not started |
+| 5 | `one-on-one-scheduling` | candidate-service | §9. Slot proposal (2–5), one counter-proposal round, .ics emails, 24 h reminder, reschedule/cancel, outcome write-up, lifecycle transitions. | 2, 3 | not started |
+| 6 | `candidate-file-and-admin-notes` | candidate-service | §5, §5.1, §5.3, §15 privacy. Full file view for admins, two-tier notes, self view for candidates with the visibility rule enforced server-side, view audit log, data deletion on request. | 2, 4 | not started |
+| 7 | `referrers-and-jobs` | identity-service + job-service | §4 referrer, §7. Referrer registration and approval, job model, HL-posted jobs, referral jobs with link, expiry, status, admin jobs view, candidate job browsing. | 1 | not started |
+| 8 | `applications-external-flow` | application-service (integrating with candidate-service and job-service) | §8, §8.1, §8.2. Apply opens external link and records Interested, "I submitted", self-reported stages, admin override, one application per candidate per open job, nudges at 7/14/30 days via an application-service-owned worker/background mechanism (local queue for dev; SQS as the cloud implementation) introduced by this spec when required, stale and reactivation, Placed on Hired, referral counts. | 3, 7 | not started |
+| 9 | `threads` | candidate-service (candidate-file threads) + job-service (job threads); no sixth microservice | §10. Threads attached to candidate files and jobs, Candidate↔HL and Referrer↔HL, HL visibility and labelled posts, email notifications with batching, timeline entries. | 3, 6, 7 | not started |
+| 10 | `matching-and-scoring` | ai-matching-service (consuming confirmed candidate facts from candidate-service and job data through job-service contracts) | §11, invariants. Embeddings in pgvector (local Docker Compose pgvector for dev), suitability score with bands, explanation, strengths, gaps with severity, uncertainty; CV guidance; admin search (filters + natural language) that provably excludes human-only notes; caching rules; below-70 override confirmation and log. Bedrock / embedding access behind the model-client interface. | 4, 6, 7 | not started |
+| 11 | `admin-dashboard-and-analytics` | frontend + APIs from the relevant domain services (no dashboard microservice by default) | §12. Home queues, needs-attention rules, today, pipeline board/table, minimal analytics, CSV export. | 2, 5, 7, 8 | not started |
+| 12 | `infra-baseline` | infrastructure / all services | §15 reliability; tech-stack AWS section. Provisioned only after the core V1 application (specs 0–11) is functional locally. Terraform: RDS + pgvector, ECS services for the independently deployable FastAPI services (+ worker tasks where needed), S3 + CloudFront for SPA, one Cognito user pool, S3 bucket for CVs, SQS queue(s), SSM params, CloudWatch, GitHub Actions deploy, and the public ingress decision (ALB path routing vs API gateway). Wires the cloud implementations of the auth, email, object-storage, queue and model-client interfaces built in specs 1–11, then supports deployment and production integration testing. Dev environment only. | 0–11 | not started |
 
 ## `microservices-foundation` scope
 
@@ -59,6 +71,60 @@ functionality beyond what is necessary to establish the architecture:
 `microservices-foundation` is a prerequisite for all backend feature
 implementation.
 
+## Local-first delivery phases
+
+The specs above are grouped into four phases. The AWS environment is not
+provisioned until the core application works end to end locally.
+
+1. **Foundation (spec 0).** Establish the five-service monorepo, npm
+   migration, per-service tooling and Docker, health endpoints, the
+   `app/clients/` convention, per-service CI, and the local Docker Compose
+   Postgres (with pgvector) development environment.
+2. **Core V1 build, local (specs 1–11).** Build and test the complete backend
+   and frontend against local Postgres and local substitutes for AWS. Each
+   spec that touches an AWS-dependent concern defines a service interface with
+   a local implementation (see "AWS-dependent concerns behind interfaces"),
+   selected by configuration, and ships automated tests that run entirely
+   locally. The exit criterion for this phase is a functional V1 application
+   running via `docker compose up` plus the local frontend, with the candidate
+   journey demonstrable without any AWS account.
+3. **Infrastructure (spec 12, `infra-baseline`).** Once the core V1
+   application is functional locally, provision the AWS dev environment with
+   Terraform and provide the cloud implementations of the interfaces from
+   phase 2 (Cognito, SES, S3, SQS, Bedrock). No product behavior changes here;
+   the same code selects cloud implementations by configuration.
+4. **Deploy and integrate.** Deploy the services and SPA to AWS via the
+   GitHub Actions pipeline and perform production integration testing against
+   the real managed services, verifying each interface behaves identically to
+   its local counterpart.
+
+## AWS-dependent concerns behind interfaces
+
+To keep phase 2 fully local while `infra-baseline` is deferred, each
+AWS-dependent concern is accessed through a narrow interface chosen at runtime
+by configuration, with a local implementation for development and a cloud
+implementation added in phase 3. The spec that first needs a concern owns the
+interface definition; later specs reuse it.
+
+| Concern | Local implementation (dev) | Cloud implementation (phase 3) | Introduced by |
+|---------|----------------------------|--------------------------------|----------------|
+| Auth / identity provider | local auth provider (local token issuance/verification) | Cognito user pool + Amplify UI | `auth-and-roles` (1) |
+| Email delivery | console / local SMTP sink | SES | `transactional-email` (3) |
+| Object storage for CVs | local storage with presigned-style URLs | S3 presigned URLs | `cv-upload-and-parsing` (4) |
+| Background queue / worker | local in-process or container queue | SQS + worker tasks | `cv-upload-and-parsing` (4), `applications-external-flow` (8) |
+| Model access (parse, tips, scoring, embeddings) | local stub / recorded fixtures | Bedrock (Claude, Cohere embeddings) | `cv-upload-and-parsing` (4), `matching-and-scoring` (10) |
+| Secrets / config | `.env` per service | SSM Parameter Store | `infra-baseline` (12) |
+
+Rules for these interfaces:
+
+- Internal service addresses and cloud resource identifiers never leak into
+  frontend code; the frontend talks to a single API origin in every phase.
+- Switching between local and cloud implementations is a configuration change,
+  not a code change in business logic.
+- Automated tests target the interface and run against the local
+  implementation; cloud implementations are verified in phase 4 integration
+  testing.
+
 ## Roadmap rules
 
 - Specs remain business-feature slices and may span multiple services when a
@@ -68,48 +134,63 @@ implementation.
   integration/contract testing strategy.
 - Do not invent a new microservice from a feature spec. New services are added
   only by an approved architecture change.
+- AWS-dependent behavior is built behind a configured interface with a local
+  implementation first; the cloud implementation is wired in during
+  `infra-baseline` and verified in deployment/integration testing.
 
 ## Cross-cutting, not separate specs
 
 - **i18n and RTL** — every spec ships its strings in EN/AR/HE and is checked
   in RTL. A final `localisation-qa` spec may be added before launch.
-- **Timeline** — introduced in spec 3; every later spec adds its own entries.
+- **Timeline** — introduced in spec 2; every later spec adds its own entries.
 - **Audit and logging** — same; each spec logs its transitions with actor.
-- **Observability** (CloudWatch, Sentry) — wired in spec 1; each spec adds
-  what it needs.
+- **Observability** (CloudWatch, Sentry) — application-level logging and error
+  hooks are added by each feature spec against a local logging sink during
+  phase 2; the CloudWatch/Sentry destinations are wired in `infra-baseline`
+  (spec 12) and exercised during deployment/integration testing.
 
-## Suggested first sprint
+## Suggested delivery order
 
 `microservices-foundation` (spec 0) comes first and must be stable before
 backend feature work begins: it establishes the five-service monorepo, the npm
 migration, per-service tooling and Docker, health endpoints, the
-`app/clients/` convention and per-service CI.
+`app/clients/` convention, per-service CI, and the local Postgres environment.
 
-`infra-baseline` (spec 1) and `auth-and-roles` (spec 2) may be designed in
-parallel using mocked/stubbed Cognito contracts. No click-ops: this project is
-Terraform-only, so there is no hand-created Cognito pool. Real auth
-integration waits for Terraform-managed Cognito infrastructure from
-`infra-baseline`.
+`auth-and-roles` (spec 1) comes next and unblocks the other features'
+implementation. It is built against a local auth provider behind an interface,
+so no AWS Cognito pool is required to develop or test it; the Cognito + Amplify
+cloud implementation is wired in during `infra-baseline` and deployment. This
+project stays Terraform-only — there is no hand-created Cognito pool (no
+click-ops).
 
-Once the foundation is stable, four team members can work in parallel along
-service ownership lines with minimal collision. Respect the dependency graph:
+Once the foundation is stable, the team can work in parallel along service
+ownership lines with minimal collision. Respect the dependency graph:
 `candidate-registration-and-review` and `referrers-and-jobs` may begin
 requirements and design work while auth is being established, but their
 implementation must not start until the `auth-and-roles` contract is
 available.
 
 - **Dev A** — `auth-and-roles` on identity-service plus the frontend auth
-  integration; unblocks the others' implementation.
+  integration against the local auth provider; unblocks the others'
+  implementation.
 - **Dev B** — `candidate-registration-and-review` on candidate-service
   (requirements/design first, implementation after the auth contract lands).
 - **Dev C** — `referrers-and-jobs` on identity-service + job-service
   (requirements/design first, implementation after the auth contract lands).
-- **Dev D** — `infra-baseline` (Terraform, ingress decision, Cognito) and
-  `transactional-email` scaffolding for the owning workflows.
+- **Dev D** — `transactional-email` scaffolding for the owning workflows
+  (behind the local email-sender interface) and early design work on
+  `infra-baseline` (Terraform layout, ingress decision, how each interface's
+  cloud implementation will be provisioned) so it is ready to implement once
+  the core V1 application is functional locally.
 
-Candidate-facing flows (spec 3) remain the target for the first HL demo.
-Cross-service specs coordinate through published REST/OpenAPI contracts, so
-each dev can stub a peer service's contract while it is being built.
+Candidate-facing flows (spec 2) remain the target for the first HL demo, which
+runs entirely on the local stack. Cross-service specs coordinate through
+published REST/OpenAPI contracts, so each dev can stub a peer service's
+contract while it is being built.
+
+`infra-baseline` (spec 12) is implemented last, after the core V1 application
+runs locally, followed by deployment to AWS and production integration
+testing.
 
 ## Phase 2 (not sliced)
 
