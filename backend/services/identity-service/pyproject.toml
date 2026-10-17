@@ -7,11 +7,14 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi",
     "uvicorn[standard]",
-    "pydantic>=2",
+    "pydantic[email]>=2",
     "pydantic-settings",
     "sqlalchemy[asyncio]>=2",
     "asyncpg",
     "alembic",
+    "pyjwt>=2.15.1",
+    "passlib[bcrypt]>=1.7.4",
+    "bcrypt>=4.0.1,<4.1",
 ]
 
 [dependency-groups]
@@ -22,6 +25,7 @@ dev = [
     "ruff",
     "mypy",
     "asyncpg-stubs",
+    "hypothesis>=6.170.1",
 ]
 
 [tool.uv]
@@ -46,6 +50,11 @@ python_version = "3.12"
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
 
+[[tool.mypy.overrides]]
+# passlib ships no type information.
+module = ["passlib.*"]
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
@@ -54,3 +63,7 @@ warn_required_dynamic_aliases = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+filterwarnings = [
+    # passlib imports the stdlib crypt module, deprecated in Python 3.12.
+    "ignore:'crypt' is deprecated:DeprecationWarning",
+]
