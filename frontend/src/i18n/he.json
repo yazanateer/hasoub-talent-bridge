@@ -14,5 +14,43 @@
     "ok": "תקין",
     "unreachable": "לא זמין",
     "checking": "בודק..."
+  },
+  "common": {
+    "loading": "טוען..."
+  },
+  "signIn": {
+    "title": "התחברות",
+    "email": "אימייל",
+    "password": "סיסמה",
+    "submit": "התחברות",
+    "submitting": "מתחבר...",
+    "errors": {
+      "emailRequired": "הזינו כתובת אימייל.",
+      "passwordRequired": "הזינו סיסמה.",
+      "invalid_credentials": "האימייל או הסיסמה שגויים.",
+      "verification_required": "יש לאמת את כתובת האימייל לפני ההתחברות.",
+      "account_disabled": "החשבון הזה מושבת. פנו ל-HasoubLabs.",
+      "generic": "משהו השתבש. נסו שוב."
+    }
+  },
+  "notAuthorized": {
+    "title": "אין הרשאה",
+    "body": "לחשבון שלך אין גישה לדף הזה.",
+    "home": "חזרה לדף הבית"
+  },
+  "account": {
+    "title": "החשבון שלך",
+    "email": "אימייל",
+    "role": "תפקיד",
+    "signOut": "התנתקות"
+  },
+  "roles": {
+    "HL_Admin": "מנהל/ת HL",
+    "Candidate": "מועמד/ת",
+    "Referrer": "ממליץ/ה"
+  },
+  "admin": {
+    "title": "ניהול",
+    "body": "כלי הניהול יופיעו כאן."
   }
 }

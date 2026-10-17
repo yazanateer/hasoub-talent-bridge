@@ -25,7 +25,7 @@ Stack: Vite, React 19, TypeScript (strict), Tailwind CSS v4 (`@tailwindcss/vite`
 
 ## API access
 
-`src/lib/api.ts` exports an axios instance with `baseURL: "/api"`. In development Vite proxies each `/api/<domain>` prefix to its backend service and strips the prefix (`vite.config.ts` → `server.proxy`): `/api/identity` → `:8001`, `/api/candidates` → `:8002`, `/api/jobs` → `:8003`, `/api/applications` → `:8004`, `/api/ai` → `:8005`. So `/api/candidates/health/live` reaches candidate-service as `/health/live`, and the app never hard-codes a backend origin. Server state goes through TanStack Query (`useQuery` / `useMutation`), never raw `useEffect` fetches.
+`src/lib/api.ts` exports an axios instance whose `baseURL` is `VITE_API_ORIGIN` (default `/api`, see `.env.example`). Its interceptors attach the stored access token, clear the session and redirect to `/sign-in` on 401, and show `/not-authorized` on 403 without clearing the session. Session state lives in `src/lib/auth/` (`useSession`), and `components/RouteGuard.tsx` guards routes; both are usability aids, the backend enforces every rule. In development Vite proxies each `/api/<domain>` prefix to its backend service and strips the prefix (`vite.config.ts` → `server.proxy`): `/api/identity` → `:8001`, `/api/candidates` → `:8002`, `/api/jobs` → `:8003`, `/api/applications` → `:8004`, `/api/ai` → `:8005`. So `/api/candidates/health/live` reaches candidate-service as `/health/live`, and the app never hard-codes a backend origin. Server state goes through TanStack Query (`useQuery` / `useMutation`), never raw `useEffect` fetches.
 
 ## i18n and RTL
 

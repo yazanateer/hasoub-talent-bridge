@@ -14,5 +14,43 @@
     "ok": "ok",
     "unreachable": "unreachable",
     "checking": "checking..."
+  },
+  "common": {
+    "loading": "Loading..."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "errors": {
+      "emailRequired": "Enter your email address.",
+      "passwordRequired": "Enter your password.",
+      "invalid_credentials": "Invalid email or password.",
+      "verification_required": "Verify your email address before signing in.",
+      "account_disabled": "This account is disabled. Contact HasoubLabs.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "notAuthorized": {
+    "title": "Not authorized",
+    "body": "Your account does not have access to this page.",
+    "home": "Back to home"
+  },
+  "account": {
+    "title": "Your account",
+    "email": "Email",
+    "role": "Role",
+    "signOut": "Sign out"
+  },
+  "roles": {
+    "HL_Admin": "HL Admin",
+    "Candidate": "Candidate",
+    "Referrer": "Referrer"
+  },
+  "admin": {
+    "title": "Admin",
+    "body": "Admin tools will appear here."
   }
 }
