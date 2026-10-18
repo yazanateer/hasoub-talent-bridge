@@ -12,16 +12,17 @@ dependencies = [
     "sqlalchemy[asyncio]>=2",
     "asyncpg",
     "alembic",
+    "httpx>=0.28.1",
 ]
 
 [dependency-groups]
 dev = [
     "pytest",
     "pytest-asyncio",
-    "httpx",
     "ruff",
     "mypy",
     "asyncpg-stubs",
+    "hypothesis>=6.170.1",
 ]
 
 [tool.uv]

@@ -1,0 +1,73 @@
+"""One error envelope for every failure: {"error": {"code", "message", "field"}}."""
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.schemas.errors import ErrorBody, ErrorResponse
+from app.services.errors import (
+    AuthenticationRequired,
+    Conflict,
+    Forbidden,
+    InvalidToken,
+    NotFound,
+    ServiceError,
+    ValidationFailed,
+)
+
+_STATUS: list[tuple[type[ServiceError], int]] = [
+    (ValidationFailed, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    (AuthenticationRequired, status.HTTP_401_UNAUTHORIZED),
+    (Forbidden, status.HTTP_403_FORBIDDEN),
+    (Conflict, status.HTTP_409_CONFLICT),
+    (InvalidToken, status.HTTP_400_BAD_REQUEST),
+    (NotFound, status.HTTP_404_NOT_FOUND),
+]
+
+
+def error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    field: str | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    body = ErrorResponse(error=ErrorBody(code=code, message=message, field=field))
+    return JSONResponse(body.model_dump(), status_code=status_code, headers=headers)
+
+
+async def _service_error(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ServiceError)
+    status_code = next(
+        (code for kind, code in _STATUS if isinstance(exc, kind)),
+        status.HTTP_400_BAD_REQUEST,
+    )
+    headers = {"WWW-Authenticate": "Bearer"} if status_code == 401 else None
+    return error_response(status_code, exc.code, exc.message, exc.field, headers)
+
+
+async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RequestValidationError)
+    errors = exc.errors()
+    first = errors[0] if errors else {}
+    loc = [part for part in first.get("loc", ()) if isinstance(part, str)]
+    field = loc[-1] if loc and loc[-1] != "body" else None
+    return error_response(
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        ValidationFailed.code,
+        str(first.get("msg", ValidationFailed.message)),
+        field,
+    )
+
+
+async def _http_error(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, StarletteHTTPException)
+    headers = dict(exc.headers) if exc.headers else None
+    return error_response(exc.status_code, "http_error", str(exc.detail), headers=headers)
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(ServiceError, _service_error)
+    app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(StarletteHTTPException, _http_error)

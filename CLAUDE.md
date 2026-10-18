@@ -16,6 +16,7 @@ The workflow phases in `AGENTS.md` map to these commands (committed in
 | 2 | `/spec-design <feature>` |
 | 3 | `/spec-tasks <feature>` |
 | 4 | `/spec-execute <feature> [task-id]` |
+| 4 (batch) | `/spec-execute-all <feature>` |
 | – | `/spec-status` |
 
 Run `claude` from the repo root so the skills are discovered.
