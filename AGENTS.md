@@ -94,6 +94,10 @@ files, so keep to this layout exactly and never rename these files:
 - Never write two spec documents in one turn, and never skip a phase.
 - During execution, do exactly one task (or one sub-task) per invocation,
   verify it against the acceptance criteria it cites, mark it `[x]`, then stop.
+  Exception: when the user explicitly runs the batch command
+  (`/spec-execute-all` in Claude Code), execute every remaining task of the
+  approved `tasks.md` in one invocation, verifying and checking off each,
+  stopping early only for a blocker that needs the user.
 - Small fixes (typos, one-line bugs, config tweaks) do not need a spec.
   When unsure whether something is "small", ask.
 - The spec documents are the source of truth. If implementation exposes a gap,

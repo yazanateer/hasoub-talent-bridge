@@ -42,7 +42,8 @@
     "title": "Your account",
     "email": "Email",
     "role": "Role",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "candidateProfile": "Your candidate profile"
   },
   "roles": {
     "HL_Admin": "HL Admin",
@@ -52,5 +53,84 @@
   "admin": {
     "title": "Admin",
     "body": "Admin tools will appear here."
+  },
+  "candidate": {
+    "optional": "(optional)",
+    "listHint": "Separate entries with commas.",
+    "fields": {
+      "full_name": "Full name",
+      "contact_email": "Contact email",
+      "phone_number": "Phone number",
+      "location": "Country or city of residence",
+      "years_experience": "Years of professional experience",
+      "desired_title": "Desired job title or role",
+      "key_skills": "Key skills",
+      "preferred_languages": "Preferred languages",
+      "profile_url": "LinkedIn or portfolio URL",
+      "summary": "Summary"
+    },
+    "register": {
+      "title": "Register as a candidate",
+      "intro": "Tell HasoubLabs about yourself so the team can review your registration.",
+      "submit": "Submit registration",
+      "submitting": "Submitting..."
+    },
+    "profile": {
+      "title": "Your candidate profile",
+      "status": "Status:",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "saved": "Your profile was saved.",
+      "readOnly": "Your profile can no longer be edited at this stage.",
+      "declined": "Your registration was declined",
+      "reRegister": "Register again"
+    },
+    "states": {
+      "Registered": "Registered",
+      "Under_Review": "Under review",
+      "One_on_One_Scheduled": "One-on-one scheduled",
+      "Approved_Active": "Approved",
+      "Placed": "Placed",
+      "Declined": "Declined"
+    },
+    "errors": {
+      "full_name": "Enter your full name (up to 200 characters).",
+      "contact_email": "Enter a valid email address (up to 254 characters).",
+      "phone_number": "Enter a phone number in international format: 7 to 20 digits, optionally starting with +.",
+      "location": "Enter your country or city (up to 100 characters).",
+      "years_experience": "Enter a whole number of years from 0 to 60.",
+      "desired_title": "Use up to 150 characters.",
+      "key_skills": "List up to 50 skills, each up to 60 characters.",
+      "preferred_languages": "List up to 20 languages, each up to 60 characters.",
+      "profile_url": "Enter a valid web address starting with http:// or https://.",
+      "summary": "Use up to 2000 characters.",
+      "already_registered": "You have already registered.",
+      "cooling_period_active": "You can register again from {{date}}.",
+      "not_editable": "Your profile can no longer be edited at this stage.",
+      "dependency_unavailable": "The service is temporarily unavailable. Try again shortly.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "review": {
+    "queue": {
+      "title": "Review queue",
+      "empty": "No candidates are awaiting review."
+    },
+    "record": {
+      "back": "Back to the review queue",
+      "moveToReview": "Move into review",
+      "approve": "Approve",
+      "decline": "Decline",
+      "declineLabel": "Decline with a message",
+      "declineHint": "The candidate will see this message. Keep internal reasoning out of it.",
+      "declineMessage": "Decline message"
+    },
+    "errors": {
+      "message": "Enter a message of 1 to 2000 characters.",
+      "transition_not_permitted": "This action is not allowed in the candidate's current status.",
+      "not_found": "This candidate record does not exist.",
+      "dependency_unavailable": "The service is temporarily unavailable. Try again shortly.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

@@ -42,7 +42,8 @@
     "title": "החשבון שלך",
     "email": "אימייל",
     "role": "תפקיד",
-    "signOut": "התנתקות"
+    "signOut": "התנתקות",
+    "candidateProfile": "פרופיל המועמד/ת שלך"
   },
   "roles": {
     "HL_Admin": "מנהל/ת HL",
@@ -52,5 +53,84 @@
   "admin": {
     "title": "ניהול",
     "body": "כלי הניהול יופיעו כאן."
+  },
+  "candidate": {
+    "optional": "(אופציונלי)",
+    "listHint": "יש להפריד בין הפריטים בפסיקים.",
+    "fields": {
+      "full_name": "שם מלא",
+      "contact_email": "אימייל ליצירת קשר",
+      "phone_number": "מספר טלפון",
+      "location": "מדינה או עיר מגורים",
+      "years_experience": "שנות ניסיון מקצועי",
+      "desired_title": "תפקיד מבוקש",
+      "key_skills": "כישורים עיקריים",
+      "preferred_languages": "שפות מועדפות",
+      "profile_url": "קישור ל-LinkedIn או לתיק עבודות",
+      "summary": "תקציר"
+    },
+    "register": {
+      "title": "הרשמה כמועמד/ת",
+      "intro": "ספרו ל-HasoubLabs על עצמכם כדי שהצוות יוכל לבדוק את ההרשמה.",
+      "submit": "שליחת ההרשמה",
+      "submitting": "שולח..."
+    },
+    "profile": {
+      "title": "פרופיל המועמד/ת שלך",
+      "status": "סטטוס:",
+      "save": "שמירת שינויים",
+      "saving": "שומר...",
+      "saved": "הפרופיל נשמר.",
+      "readOnly": "לא ניתן עוד לערוך את הפרופיל בשלב זה.",
+      "declined": "ההרשמה שלך נדחתה",
+      "reRegister": "הרשמה מחדש"
+    },
+    "states": {
+      "Registered": "רשום/ה",
+      "Under_Review": "בבדיקה",
+      "One_on_One_Scheduled": "נקבעה פגישה אישית",
+      "Approved_Active": "אושר/ה",
+      "Placed": "הושמ/ה",
+      "Declined": "נדחה/תה"
+    },
+    "errors": {
+      "full_name": "יש להזין שם מלא (עד 200 תווים).",
+      "contact_email": "יש להזין כתובת אימייל תקינה (עד 254 תווים).",
+      "phone_number": "יש להזין מספר טלפון בפורמט בינלאומי: 7 עד 20 ספרות, אפשר להתחיל ב-+.",
+      "location": "יש להזין מדינה או עיר (עד 100 תווים).",
+      "years_experience": "יש להזין מספר שלם של שנים בין 0 ל-60.",
+      "desired_title": "עד 150 תווים.",
+      "key_skills": "עד 50 כישורים, כל אחד עד 60 תווים.",
+      "preferred_languages": "עד 20 שפות, כל אחת עד 60 תווים.",
+      "profile_url": "יש להזין כתובת אינטרנט תקינה שמתחילה ב-http:// או https://.",
+      "summary": "עד 2000 תווים.",
+      "already_registered": "כבר נרשמת.",
+      "cooling_period_active": "אפשר להירשם מחדש החל מ-{{date}}.",
+      "not_editable": "לא ניתן עוד לערוך את הפרופיל בשלב זה.",
+      "dependency_unavailable": "השירות אינו זמין כרגע. נסו שוב בעוד רגע.",
+      "generic": "משהו השתבש. נסו שוב."
+    }
+  },
+  "review": {
+    "queue": {
+      "title": "תור בדיקה",
+      "empty": "אין מועמדים שממתינים לבדיקה."
+    },
+    "record": {
+      "back": "חזרה לתור הבדיקה",
+      "moveToReview": "העברה לבדיקה",
+      "approve": "אישור",
+      "decline": "דחייה",
+      "declineLabel": "דחייה עם הודעה",
+      "declineHint": "המועמד/ת יראו את ההודעה הזו. אין לכלול בה שיקולים פנימיים.",
+      "declineMessage": "הודעת דחייה"
+    },
+    "errors": {
+      "message": "יש להזין הודעה באורך 1 עד 2000 תווים.",
+      "transition_not_permitted": "הפעולה אינה מותרת בסטטוס הנוכחי של המועמד/ת.",
+      "not_found": "רשומת המועמד/ת לא קיימת.",
+      "dependency_unavailable": "השירות אינו זמין כרגע. נסו שוב בעוד רגע.",
+      "generic": "משהו השתבש. נסו שוב."
+    }
   }
 }

@@ -1,0 +1,307 @@
+"""Candidate registration, profile and review business rules.
+
+Every state change commits together with exactly one timeline entry. The acting
+Session was resolved through identity-service (app/clients/identity.py); roles
+are re-checked here independently of the router's require_role dependency.
+"""
+
+import logging
+import uuid
+from collections.abc import Sequence
+from datetime import datetime
+
+from sqlalchemy import Select, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.clock import Clock, utcnow
+from app.core.config import Settings
+from app.models.candidate_record import CandidateRecord
+from app.models.candidate_timeline import CandidateTimelineEntry
+from app.models.enums import LifecycleState, TimelineEventType
+from app.schemas.candidate import CandidateProfileIn
+from app.services.errors import (
+    AlreadyRegistered,
+    CoolingPeriodActive,
+    Forbidden,
+    NotACandidate,
+    NotEditable,
+    NotFound,
+    TransitionNotPermitted,
+    ValidationFailed,
+)
+from app.services.lifecycle import LifecycleStateMachine
+from app.services.notifications import Notifier
+from app.services.session import Role, Session
+from app.services.timeline import TimelineService
+
+logger = logging.getLogger(__name__)
+
+DECLINE_MESSAGE_MAX_LENGTH = 2000
+
+# Lifecycle states in which a candidate may edit their own profile (Requirement 2.3).
+EDITABLE_STATES = frozenset(
+    {
+        LifecycleState.REGISTERED,
+        LifecycleState.UNDER_REVIEW,
+        LifecycleState.ONE_ON_ONE_SCHEDULED,
+    }
+)
+
+
+def _require_admin(session: Session) -> None:
+    # Service-layer check, independent of the router's require_role dependency (9.1, 9.2).
+    if not session.is_admin:
+        raise Forbidden()
+
+
+class CandidateService:
+    def __init__(
+        self,
+        db: AsyncSession,
+        notifier: Notifier,
+        settings: Settings,
+        clock: Clock = utcnow,
+    ) -> None:
+        self._db = db
+        self._notifier = notifier
+        self._settings = settings
+        self._clock = clock
+        self._lifecycle = LifecycleStateMachine()
+        self._timeline = TimelineService(db)
+
+    def visible_records(
+        self, *, session: Session, query: Select[CandidateRecord]
+    ) -> Select[CandidateRecord]:
+        """Row-level rule: admins see every record, anyone else only their own (9.3, 9.4)."""
+        if session.is_admin:
+            return query
+        return query.where(CandidateRecord.account_identifier == session.account_identifier)
+
+    async def get_visible_record(
+        self, *, session: Session, record_id: uuid.UUID, lock: bool = False
+    ) -> CandidateRecord:
+        """Fetch one record by id: 404 when missing, 403 when not the caller's (2.2, 9.5)."""
+        query = select(CandidateRecord).where(CandidateRecord.id == record_id)
+        if lock:
+            # populate_existing: re-read the locked row, never a stale identity-map copy.
+            query = query.with_for_update().execution_options(populate_existing=True)
+        record = await self._db.scalar(query)
+        if record is None:
+            raise NotFound()
+        if not session.is_admin and record.account_identifier != session.account_identifier:
+            raise Forbidden()
+        return record
+
+    async def _current_record(self, account_identifier: str) -> CandidateRecord | None:
+        return await self._db.scalar(
+            select(CandidateRecord)
+            .where(
+                CandidateRecord.account_identifier == account_identifier,
+                CandidateRecord.is_current.is_(True),
+            )
+            .with_for_update()
+        )
+
+    def _check_cooling_period(self, prior: CandidateRecord, now: datetime) -> None:
+        """Reject re-registration until decline time + cooling period (7.3)."""
+        # declined_at is always set on Declined; fall back to updated_at defensively.
+        declined_at = prior.declined_at or prior.updated_at
+        earliest = declined_at + self._settings.cooling_period
+        if now < earliest:
+            raise CoolingPeriodActive(earliest)
+
+    async def register(self, *, session: Session, profile: CandidateProfileIn) -> CandidateRecord:
+        # The role was confirmed by identity-service when the session was resolved.
+        if session.role is not Role.CANDIDATE:
+            raise NotACandidate()
+        now = self._clock()
+        event_type = TimelineEventType.REGISTERED
+        prior = await self._current_record(session.account_identifier)
+        if prior is not None:
+            if prior.lifecycle_state is not LifecycleState.DECLINED:
+                await self._db.rollback()  # release the row lock
+                raise AlreadyRegistered()
+            try:
+                self._check_cooling_period(prior, now)
+            except CoolingPeriodActive:
+                await self._db.rollback()  # release the row lock
+                raise
+            # The prior Declined record stays intact as history; the new record
+            # supersedes it as the account's current record (7.4).
+            prior.is_current = False
+            await self._db.flush()
+            event_type = TimelineEventType.REREGISTERED
+
+        record = CandidateRecord(
+            id=uuid.uuid4(),
+            account_identifier=session.account_identifier,
+            is_current=True,
+            lifecycle_state=LifecycleState.REGISTERED,
+            created_at=now,
+            updated_at=now,
+            **profile.model_dump(),
+        )
+        self._db.add(record)
+        try:
+            await self._db.flush()
+        except IntegrityError as exc:  # concurrent registration for the same account
+            await self._db.rollback()
+            raise AlreadyRegistered() from exc
+        await self._timeline.append(
+            record_id=record.id,
+            event_type=event_type,
+            from_state=None,
+            to_state=LifecycleState.REGISTERED,
+            actor_id=session.account_identifier,
+            at=now,
+        )
+        await self._db.commit()
+        return record
+
+    async def read_own(self, *, session: Session) -> CandidateRecord:
+        """The caller's current record (2.1); 404 when the account has not registered."""
+        query = select(CandidateRecord).where(CandidateRecord.is_current.is_(True))
+        record = await self._db.scalar(
+            self.visible_records(session=session, query=query).where(
+                CandidateRecord.account_identifier == session.account_identifier
+            )
+        )
+        if record is None:
+            raise NotFound()
+        return record
+
+    async def update_own_profile(
+        self, *, session: Session, profile: CandidateProfileIn
+    ) -> CandidateRecord:
+        own = await self.read_own(session=session)
+        # Re-fetch under a row lock through the ownership rule (2.6).
+        record = await self.get_visible_record(session=session, record_id=own.id, lock=True)
+        state = record.lifecycle_state
+        if state not in EDITABLE_STATES:
+            await self._db.rollback()  # release the row lock; nothing changed
+            raise NotEditable(state)
+        for name, value in profile.model_dump().items():
+            setattr(record, name, value)
+        record.updated_at = self._clock()
+        await self._db.commit()
+        return record
+
+    async def list_review_queue(self, *, session: Session) -> Sequence[CandidateRecord]:
+        """Under_Review records, oldest entry into review first (4.1)."""
+        _require_admin(session)
+        entered_review = CandidateTimelineEntry
+        result = await self._db.scalars(
+            select(CandidateRecord)
+            .join(entered_review, entered_review.record_id == CandidateRecord.id)
+            .where(
+                CandidateRecord.lifecycle_state == LifecycleState.UNDER_REVIEW,
+                entered_review.to_state == LifecycleState.UNDER_REVIEW,
+            )
+            .order_by(entered_review.created_at, CandidateRecord.id)
+        )
+        return result.all()
+
+    async def get_record_admin(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
+        """Any record regardless of owner (4.5); 404 when it does not exist (4.6)."""
+        _require_admin(session)
+        return await self.get_visible_record(session=session, record_id=record_id)
+
+    async def _transition(
+        self,
+        *,
+        session: Session,
+        record_id: uuid.UUID,
+        target: LifecycleState,
+        event_type: TimelineEventType,
+    ) -> CandidateRecord:
+        """Apply one admin-driven transition with its timeline entry, atomically.
+
+        The row lock serializes concurrent transitions on one record: the second
+        waits, re-reads the new state and is rejected by the transition table (3.7).
+        A rejected transition changes nothing and appends no entry (3.3). The caller
+        commits, so it can add fields to the same transaction.
+        """
+        _require_admin(session)
+        record = await self.get_visible_record(session=session, record_id=record_id, lock=True)
+        current = record.lifecycle_state
+        try:
+            self._lifecycle.transition(current, target)
+        except TransitionNotPermitted:
+            await self._db.rollback()  # release the row lock
+            raise
+        now = self._clock()
+        record.lifecycle_state = target
+        record.updated_at = now
+        await self._timeline.append(
+            record_id=record.id,
+            event_type=event_type,
+            from_state=current,
+            to_state=target,
+            actor_id=session.account_identifier,
+            at=now,
+        )
+        return record
+
+    async def move_to_review(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
+        """Registered -> Under_Review (4.3); any other state is rejected (4.4)."""
+        record = await self._transition(
+            session=session,
+            record_id=record_id,
+            target=LifecycleState.UNDER_REVIEW,
+            event_type=TimelineEventType.MOVED_TO_REVIEW,
+        )
+        await self._db.commit()
+        return record
+
+    async def approve(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
+        """One_on_One_Scheduled -> Approved_Active, only by explicit admin action (5.1, 3.5)."""
+        record = await self._transition(
+            session=session,
+            record_id=record_id,
+            target=LifecycleState.APPROVED_ACTIVE,
+            event_type=TimelineEventType.APPROVED,
+        )
+        await self._db.commit()
+        return record
+
+    async def decline(
+        self, *, session: Session, record_id: uuid.UUID, message: str
+    ) -> CandidateRecord:
+        """Under_Review / One_on_One_Scheduled -> Declined with a candidate-visible message.
+
+        The decline commits before the notification is issued; a notification
+        failure is logged and never undoes it (6.6).
+        """
+        _require_admin(session)
+        message = message.strip()
+        if not 1 <= len(message) <= DECLINE_MESSAGE_MAX_LENGTH:
+            raise ValidationFailed(
+                f"The message must be 1 to {DECLINE_MESSAGE_MAX_LENGTH} characters.",
+                field="message",
+            )
+        record = await self._transition(
+            session=session,
+            record_id=record_id,
+            target=LifecycleState.DECLINED,
+            event_type=TimelineEventType.DECLINED,
+        )
+        record.decline_message = message
+        record.declined_at = record.updated_at
+        account_id = record.account_identifier
+        await self._db.commit()
+        try:
+            await self._notifier.notify_decline(account_id=account_id, message=message)
+        except Exception:
+            logger.exception("decline notification failed for record %s", record.id)
+        return record
+
+    async def get_timeline(
+        self, *, session: Session, record_id: uuid.UUID
+    ) -> Sequence[CandidateTimelineEntry]:
+        """A record's timeline for an HL_Admin or the owning Candidate; 403 otherwise (8.5).
+
+        Candidate-facing callers must render entries as TimelineEntrySelf (8.6).
+        """
+        record = await self.get_visible_record(session=session, record_id=record_id)
+        return await self._timeline.list_for_record(record_id=record.id)

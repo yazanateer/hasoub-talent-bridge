@@ -1,0 +1,105 @@
+"""Domain errors raised by the service layer.
+
+The API layer maps each to one HTTP status and the shared error envelope;
+services never import FastAPI.
+"""
+
+from datetime import datetime
+
+from app.models.enums import LifecycleState
+
+
+class ServiceError(Exception):
+    code = "error"
+    message = "The request could not be completed."
+
+    def __init__(self, message: str | None = None, *, field: str | None = None) -> None:
+        super().__init__(message or self.message)
+        self.message = message or self.message
+        self.field = field
+
+
+class ValidationFailed(ServiceError):
+    """422: a submitted field is invalid."""
+
+    code = "validation_error"
+    message = "A submitted field is invalid."
+
+
+class AuthenticationRequired(ServiceError):
+    """401: no authenticated session."""
+
+    code = "unauthenticated"
+    message = "Authentication is required."
+
+
+class Forbidden(ServiceError):
+    """403: authenticated but not permitted."""
+
+    code = "forbidden"
+    message = "You are not allowed to perform this action."
+
+
+class NotACandidate(Forbidden):
+    """403: identity-service confirms the registering account is not a Candidate (10.7)."""
+
+    code = "not_a_candidate"
+    message = "Only candidate accounts can register a candidate profile."
+
+
+class NotFound(ServiceError):
+    code = "not_found"
+    message = "Not found."
+
+
+class Conflict(ServiceError):
+    """409: the request conflicts with the record's current state."""
+
+    code = "conflict"
+    message = "The request conflicts with the current state."
+
+
+class AlreadyRegistered(Conflict):
+    code = "already_registered"
+    message = "This account already has a candidate record."
+
+
+class CoolingPeriodActive(Conflict):
+    """409: a declined account re-registered before the cooling period elapsed (7.3)."""
+
+    code = "cooling_period_active"
+
+    def __init__(self, earliest: datetime) -> None:
+        super().__init__(f"Re-registration is permitted from {earliest.isoformat()}.")
+        self.earliest = earliest
+
+
+class NotEditable(Conflict):
+    """409: the profile cannot be edited in the current lifecycle state (2.5)."""
+
+    code = "not_editable"
+
+    def __init__(self, state: LifecycleState) -> None:
+        super().__init__(f"The profile is not editable while the candidate is {state.value}.")
+        self.state = state
+
+
+class TransitionNotPermitted(Conflict):
+    """409: the (from, to) pair is not a permitted lifecycle transition (3.3)."""
+
+    code = "transition_not_permitted"
+
+    def __init__(self, current: LifecycleState, target: LifecycleState) -> None:
+        super().__init__(
+            f"Cannot move from {current.value} to {target.value}; "
+            f"the candidate is currently {current.value}."
+        )
+        self.current = current
+        self.target = target
+
+
+class DependencyUnavailable(ServiceError):
+    """503: identity-service did not answer, timed out or returned an error (10.6)."""
+
+    code = "dependency_unavailable"
+    message = "A required service is unavailable. Try again shortly."

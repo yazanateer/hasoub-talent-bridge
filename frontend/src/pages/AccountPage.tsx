@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { SIGN_IN_PATH } from "@/lib/auth/navigation";
 import { useSession } from "@/lib/auth/useSession";
+import { CANDIDATE_PROFILE_PATH } from "@/lib/candidates/paths";
 
 export function AccountPage() {
   const { t } = useTranslation();
@@ -28,6 +29,14 @@ export function AccountPage() {
         <dt className="font-medium">{t("account.role")}</dt>
         <dd>{t(`roles.${session.role}`)}</dd>
       </dl>
+      {session.role === "Candidate" && (
+        <Link
+          to={CANDIDATE_PROFILE_PATH}
+          className="text-primary underline-offset-4 hover:underline"
+        >
+          {t("account.candidateProfile")}
+        </Link>
+      )}
       <Button variant="outline" onClick={() => void onSignOut()}>
         {t("account.signOut")}
       </Button>

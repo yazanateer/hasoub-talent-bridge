@@ -14,6 +14,7 @@ Convention (microservices-foundation, Requirement 11):
 - A service never calls its own HTTP API. Work inside the same service goes
   through its service layer directly.
 
-No concrete clients exist yet: add one only when an approved spec introduces a
-real cross-service or external dependency.
+Clients: ``identity.py`` (identity-service, candidate-registration-and-review).
+Add one only when an approved spec introduces a real cross-service or external
+dependency.
 """
