@@ -14,6 +14,7 @@ dependencies = [
     "alembic",
     "httpx>=0.28.1",
     "python-multipart>=0.0.32",
+    "hasoub-shared-notifications",
 ]
 
 [dependency-groups]
@@ -28,6 +29,9 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+hasoub-shared-notifications = { path = "../../shared", editable = true }
 
 [tool.ruff]
 line-length = 100

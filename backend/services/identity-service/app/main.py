@@ -1,10 +1,44 @@
 from fastapi import FastAPI
+from shared.email.engine import DeliveryEngine
+from shared.email.observability import LoggingDeliveryLogSink
+from shared.email.senders import build_email_sender
+from shared.email.templates import TemplateRenderer
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
+from app.db.session import get_sessionmaker
 from app.services.auth_provider import build_auth_provider
-from app.services.notifications import LoggingTokenNotifier
+from app.services.email_delivery import SqlDeliveryStore
+from app.services.notifications import EmailTokenNotifier, LoggingTokenNotifier, TokenNotifier
+
+KNOWN_TOKEN_NOTIFIERS = ("logging", "email")
+
+
+def build_token_notifier(settings: Settings) -> TokenNotifier:
+    """Select the implementation named by TOKEN_NOTIFIER; an unknown value fails startup.
+
+    The email sender is built (and EMAIL_SENDER validated) once per process
+    either way, so a bad email configuration never waits for the first send.
+    """
+    sender = build_email_sender(settings)
+    name = settings.token_notifier.strip().lower()
+    if name == "logging":
+        return LoggingTokenNotifier(reveal_tokens=settings.app_env == "dev")
+    if name == "email":
+        engine = DeliveryEngine(
+            sender=sender,
+            renderer=TemplateRenderer(),
+            store=SqlDeliveryStore(get_sessionmaker()),
+            log_sink=LoggingDeliveryLogSink(),
+            max_attempts=settings.email_max_attempts,
+            dedup_window_seconds=settings.email_dedup_window_seconds,
+        )
+        return EmailTokenNotifier(engine, link_base_url=settings.email_link_base_url)
+    raise ValueError(
+        f"TOKEN_NOTIFIER={settings.token_notifier!r} is not known; "
+        f"expected one of: {', '.join(KNOWN_TOKEN_NOTIFIERS)}"
+    )
 
 
 def create_app() -> FastAPI:
@@ -18,7 +52,8 @@ def create_app() -> FastAPI:
         debug=settings.app_env == "dev",
     )
     application.state.auth_provider = auth_provider
-    application.state.token_notifier = LoggingTokenNotifier(reveal_tokens=settings.app_env == "dev")
+    # Resolved once per process; an unknown TOKEN_NOTIFIER or EMAIL_SENDER fails startup.
+    application.state.token_notifier = build_token_notifier(settings)
     register_error_handlers(application)
     application.include_router(api_router)
     return application

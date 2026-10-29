@@ -1,0 +1,11 @@
+Verify your email address for Hasoub Talent Bridge
+
+Hello,
+
+Please confirm your email address to activate your Hasoub Talent Bridge account by opening the link below:
+
+${verify_url}
+
+This link can be used only once and expires after a limited time. If you did not create an account, you can ignore this email.
+
+— HasoubLabs

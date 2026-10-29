@@ -5,6 +5,7 @@ from app.models.candidate_timeline import CandidateTimelineEntry
 from app.models.confirmed_cv_facts import ConfirmedCvFacts
 from app.models.cv_document import CvDocument
 from app.models.cv_version import CvVersion
+from app.models.email_delivery import EmailDeliveryRecord
 
 __all__ = [
     "CandidateRecord",
@@ -12,4 +13,5 @@ __all__ = [
     "ConfirmedCvFacts",
     "CvDocument",
     "CvVersion",
+    "EmailDeliveryRecord",
 ]

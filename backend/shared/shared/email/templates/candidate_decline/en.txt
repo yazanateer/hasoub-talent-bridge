@@ -1,0 +1,9 @@
+An update on your Hasoub Talent Bridge registration
+
+Hello,
+
+Thank you for registering with HasoubLabs. After reviewing your registration, we are not able to move forward at this time. HasoubLabs shared the following message with you:
+
+${decline_message}
+
+— HasoubLabs

@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.email.settings import EmailSettings
 
 # Six months, the cooling period applied when COOLING_PERIOD_DAYS is absent or
 # invalid (candidate-registration-and-review, Requirement 7).
@@ -37,7 +38,8 @@ def resolve_max_cv_file_size(raw: str | None) -> int:
     return size if size > 0 else DEFAULT_MAX_CV_FILE_SIZE_BYTES
 
 
-class Settings(BaseSettings):
+class Settings(BaseSettings, EmailSettings):
+    # EMAIL_* keys (transactional-email) are inherited from EmailSettings.
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str
@@ -53,7 +55,8 @@ class Settings(BaseSettings):
     # Kept as raw text so an invalid value falls back to the default instead of
     # failing startup; read it through ``cooling_period``.
     cooling_period_days: str | None = None
-    # Notification seam implementation; `logging` is the only one until spec 3.
+    # Notification seam: `logging` (log the intent only) or `email` (the shared
+    # Email_Capability). Validated by build_notifier at startup.
     notifier: str = "logging"
 
     # ai-matching-service parse contract consumed by app/clients/ai_matching.py.

@@ -1,13 +1,23 @@
 """Candidate notifications.
 
-Delivery is owned by `transactional-email` (spec 3), which will provide an
-implementation behind this interface. Until then the local implementation logs
-the intent, so the decline flow works end to end without email infrastructure.
+Two implementations of ``Notifier``, selected by NOTIFIER:
+
+- ``LoggingNotifier`` logs the intent only, so the decline flow works end to end
+  without email infrastructure.
+- ``EmailDeclineNotifier`` sends the decline message through the shared
+  Email_Capability (transactional-email).
 """
 
+import hashlib
 import logging
+from collections.abc import Callable
 from typing import Protocol
 
+from shared.email.engine import DeliveryEngine
+from shared.email.errors import EmailCapabilityError
+from shared.email.messages import PreparedMessage
+
+from app.clients.identity import IdentityClient, IdentityRecipientResolver, RecipientResolver
 from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -26,8 +36,48 @@ class LoggingNotifier:
         )
 
 
-def build_notifier(settings: Settings) -> Notifier:
+class EmailDeclineNotifier:
+    """Emails the candidate the Decline_Message, and nothing else.
+
+    Runs after the decline committed. An unresolved address is recorded by the
+    engine as a terminal ``Failed`` with no send attempt; that and any other
+    email-path failure is logged here and never reaches the committed decline.
+    """
+
+    def __init__(self, engine: DeliveryEngine, recipients: RecipientResolver) -> None:
+        self._engine = engine
+        self._recipients = recipients
+
+    async def notify_decline(self, *, account_id: str, message: str) -> None:
+        recipient = await self._recipients.resolve(account_id)
+        message_digest = hashlib.sha256(message.encode("utf-8")).hexdigest()
+        prepared = PreparedMessage(
+            recipient_email=recipient.email if recipient else None,
+            template_id="candidate_decline",
+            # Only the candidate-visible Decline_Message; no Internal_Content (5.2, 5.3).
+            data={"decline_message": message},
+            locale=recipient.locale if recipient else None,
+            idempotency_key=f"decline:{account_id}:{message_digest}",
+            correlation_ref=f"decline:{account_id}",
+        )
+        try:
+            await self._engine.submit(prepared)
+        except EmailCapabilityError as exc:
+            logger.warning("decline email for account %s not sent: %s", account_id, exc)
+
+
+# Builds the request's Notifier from the identity client and the caller's bearer
+# credentials: the email notifier resolves the recipient as the acting admin.
+NotifierFactory = Callable[[IdentityClient, str], Notifier]
+
+
+def build_notifier(settings: Settings, *, email_engine: DeliveryEngine) -> NotifierFactory:
     """Select the implementation named by NOTIFIER; an unknown value fails startup."""
     if settings.notifier == "logging":
-        return LoggingNotifier()
-    raise ValueError(f"Unknown NOTIFIER {settings.notifier!r}; supported: 'logging'")
+        logging_notifier = LoggingNotifier()
+        return lambda _identity, _credentials: logging_notifier
+    if settings.notifier == "email":
+        return lambda identity, credentials: EmailDeclineNotifier(
+            email_engine, IdentityRecipientResolver(identity, credentials)
+        )
+    raise ValueError(f"Unknown NOTIFIER {settings.notifier!r}; supported: 'logging', 'email'")

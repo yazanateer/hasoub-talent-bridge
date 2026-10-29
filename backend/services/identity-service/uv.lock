@@ -232,6 +232,30 @@ wheels = [
 ]
 
 [[package]]
+name = "hasoub-shared-notifications"
+version = "0.1.0"
+source = { editable = "../../shared" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "hypothesis", specifier = ">=6.170.1" },
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ruff" },
+]
+
+[[package]]
 name = "httpcore"
 version = "1.0.9"
 source = { registry = "https://pypi.org/simple" }
@@ -337,6 +361,7 @@ dependencies = [
     { name = "asyncpg" },
     { name = "bcrypt" },
     { name = "fastapi" },
+    { name = "hasoub-shared-notifications" },
     { name = "passlib", extra = ["bcrypt"] },
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-settings" },
@@ -362,6 +387,7 @@ requires-dist = [
     { name = "asyncpg" },
     { name = "bcrypt", specifier = ">=4.0.1,<4.1" },
     { name = "fastapi" },
+    { name = "hasoub-shared-notifications", editable = "../../shared" },
     { name = "passlib", extras = ["bcrypt"], specifier = ">=1.7.4" },
     { name = "pydantic", extras = ["email"], specifier = ">=2" },
     { name = "pydantic-settings" },

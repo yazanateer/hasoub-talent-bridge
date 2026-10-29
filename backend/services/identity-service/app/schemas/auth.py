@@ -73,6 +73,7 @@ class AccountRead(BaseModel):
     email: str
     role: Role
     account_state: AccountState
+    preferred_locale: Literal["en", "ar", "he"] = "en"
     created_at: datetime
 
 

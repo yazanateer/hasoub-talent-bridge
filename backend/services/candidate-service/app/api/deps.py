@@ -17,7 +17,7 @@ from app.db.session import get_session
 from app.services.candidates import CandidateService
 from app.services.cv import CvService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
-from app.services.notifications import Notifier
+from app.services.notifications import Notifier, NotifierFactory
 from app.services.object_storage import ObjectStore
 from app.services.session import Role, Session
 
@@ -29,9 +29,14 @@ def get_identity_client(request: Request) -> IdentityClient:
     return client
 
 
-def get_notifier(request: Request) -> Notifier:
-    notifier: Notifier = request.app.state.notifier
-    return notifier
+def get_notifier(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),  # noqa: B008
+    identity: IdentityClient = Depends(get_identity_client),  # noqa: B008
+) -> Notifier:
+    """This request's Notifier, bound to the caller's credentials for recipient lookup."""
+    factory: NotifierFactory = request.app.state.notifier_factory
+    return factory(identity, credentials.credentials if credentials else "")
 
 
 def get_object_store(request: Request) -> ObjectStore:

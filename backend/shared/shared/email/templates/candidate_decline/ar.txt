@@ -1,0 +1,9 @@
+مستجدات بشأن تسجيلك في Hasoub Talent Bridge
+
+مرحبًا،
+
+شكرًا لتسجيلك لدى HasoubLabs. بعد مراجعة طلب تسجيلك، لا يمكننا المضي قدمًا في الوقت الحالي. وقد شاركتك HasoubLabs الرسالة التالية:
+
+${decline_message}
+
+— HasoubLabs

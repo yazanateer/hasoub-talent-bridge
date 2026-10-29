@@ -37,6 +37,20 @@ async def list_accounts(
     return [AccountRead.model_validate(row) for row in rows]
 
 
+@router.get("/{account_id}", response_model=AccountRead, responses=_errors)
+async def get_account(
+    account_id: uuid.UUID,
+    session: Session = Depends(any_role),  # noqa: B008
+    accounts: AccountService = Depends(get_account_service),  # noqa: B008
+) -> AccountRead:
+    """Account resolution read: email and preferred_locale by id (transactional-email 8.1).
+
+    Admins can read any account; everyone else only their own (404 otherwise).
+    """
+    account = await accounts.get_account(actor=session, account_id=account_id)
+    return AccountRead.model_validate(account)
+
+
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=AccountRead, responses=_errors)
 async def create_account(
     body: AdminCreateAccountRequest,

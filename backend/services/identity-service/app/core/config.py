@@ -1,13 +1,15 @@
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.email.settings import EmailSettings
 
 # Local-development signing secret. Only usable while APP_ENV=dev: the provider
 # factory refuses to start with it in any other environment.
 DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me"
 
 
-class Settings(BaseSettings):
+class Settings(BaseSettings, EmailSettings):
+    # EMAIL_* keys (transactional-email) are inherited from EmailSettings.
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str
@@ -26,6 +28,10 @@ class Settings(BaseSettings):
     auth_verification_token_ttl_seconds: int = 86_400
     auth_reset_token_ttl_seconds: int = 3_600
     auth_password_min_length: int = 12
+
+    # Token delivery seam: `logging` (dev token reveal) or `email` (the shared
+    # Email_Capability). Validated by build_token_notifier at startup.
+    token_notifier: str = "logging"
 
     # Seed admin credentials, read only by `python -m app.cli seed-admin`.
     seed_admin_email: str | None = None

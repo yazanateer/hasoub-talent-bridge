@@ -1,0 +1,9 @@
+עדכון בנוגע להרשמתך ל-Hasoub Talent Bridge
+
+שלום,
+
+תודה שנרשמת ל-HasoubLabs. לאחר בחינת ההרשמה שלך, איננו יכולים להתקדם בשלב זה. צוות HasoubLabs שיתף איתך את ההודעה הבאה:
+
+${decline_message}
+
+— HasoubLabs

@@ -32,8 +32,9 @@ jobs:
       - run: npm run build
 
   # Decides which backend services the `backend` matrix checks. A change inside
-  # one service directory checks only that service; a change to shared backend
-  # code or repo-wide backend tooling checks all five.
+  # one service directory checks only that service; a change to backend/shared
+  # checks its two consumers (identity-service, candidate-service) and the
+  # `shared` job; a change to repo-wide backend tooling checks all five.
   changes:
     name: detect backend changes
     runs-on: ubuntu-latest
@@ -42,6 +43,7 @@ jobs:
       pull-requests: read
     outputs:
       services: ${{ steps.matrix.outputs.services }}
+      shared: ${{ steps.filter.outputs.shared == 'true' || steps.filter.outputs.all-services == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -53,8 +55,8 @@ jobs:
             job-service: backend/services/job-service/**
             application-service: backend/services/application-service/**
             ai-matching-service: backend/services/ai-matching-service/**
+            shared: backend/shared/**
             all-services:
-              - backend/shared/**
               - backend/.python-version
               - .github/workflows/ci.yml
       - id: matrix
@@ -65,6 +67,10 @@ jobs:
           if jq -e 'index("all-services")' <<<"$CHANGED" >/dev/null; then
             services="$all"
           else
+            # backend/shared is a path dependency of these two services only.
+            if jq -e 'index("shared")' <<<"$CHANGED" >/dev/null; then
+              CHANGED=$(jq -c '. + ["identity-service","candidate-service"] | unique' <<<"$CHANGED")
+            fi
             services=$(jq -c --argjson all "$all" '[.[] | select(. as $s | $all | index($s))]' <<<"$CHANGED")
           fi
           echo "services=$services" >> "$GITHUB_OUTPUT"
@@ -88,6 +94,28 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/services/${{ matrix.service }}/uv.lock
+      - run: uv python install
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy .
+      - run: uv run pytest -q
+
+  # The shared package (hasoub-shared-notifications), checked on its own.
+  shared:
+    name: backend (shared)
+    needs: changes
+    if: needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/shared
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/shared/uv.lock
       - run: uv python install
       - run: uv sync --frozen
       - run: uv run ruff check .
