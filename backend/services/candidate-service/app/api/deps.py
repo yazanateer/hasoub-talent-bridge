@@ -4,6 +4,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.clients.ai_matching import AiMatchingClient
 from app.clients.identity import (
     IdentityClient,
     IdentityUnauthenticatedError,
@@ -14,8 +15,10 @@ from app.core.clock import Clock, utcnow
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
 from app.services.candidates import CandidateService
+from app.services.cv import CvService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
 from app.services.notifications import Notifier
+from app.services.object_storage import ObjectStore
 from app.services.session import Role, Session
 
 _bearer = HTTPBearer(auto_error=False, description="Access token issued by identity-service")
@@ -29,6 +32,16 @@ def get_identity_client(request: Request) -> IdentityClient:
 def get_notifier(request: Request) -> Notifier:
     notifier: Notifier = request.app.state.notifier
     return notifier
+
+
+def get_object_store(request: Request) -> ObjectStore:
+    store: ObjectStore = request.app.state.object_store
+    return store
+
+
+def get_ai_matching_client(request: Request) -> AiMatchingClient:
+    client: AiMatchingClient = request.app.state.ai_matching_client
+    return client
 
 
 def get_clock() -> Clock:
@@ -75,3 +88,13 @@ def get_candidate_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> CandidateService:
     return CandidateService(db, notifier, settings, clock)
+
+
+def get_cv_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    store: ObjectStore = Depends(get_object_store),  # noqa: B008
+    ai_matching: AiMatchingClient = Depends(get_ai_matching_client),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> CvService:
+    return CvService(db, settings, store, ai_matching, clock)

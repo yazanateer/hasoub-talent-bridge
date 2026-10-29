@@ -39,7 +39,7 @@ def test_foundation_revision_does_not_create_vector_extension() -> None:
 
 @pytest.mark.integration
 @requires_db
-async def test_alembic_upgrade_head_applies_foundation_revision() -> None:
+async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     database_url = os.environ["DATABASE_URL"]
 
     result = _alembic("upgrade", "head")
@@ -52,4 +52,4 @@ async def test_alembic_upgrade_head_applies_foundation_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0001_foundation"
+    assert version == "0002_parse_artifacts"

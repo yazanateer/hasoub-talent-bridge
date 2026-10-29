@@ -3,11 +3,13 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint, event
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.models.candidate_record import lifecycle_state_enum
-from app.models.enums import LifecycleState, TimelineEventType
+from app.models.cv_document import parse_status_enum
+from app.models.enums import LifecycleState, ParseStatus, TimelineEventType
 
 
 class TimelineEntryImmutable(Exception):
@@ -38,6 +40,12 @@ class CandidateTimelineEntry(Base):
     )
     from_state: Mapped[LifecycleState | None] = mapped_column(lifecycle_state_enum)
     to_state: Mapped[LifecycleState | None] = mapped_column(lifecycle_state_enum)
+    # CV events (cv-upload-and-parsing) use these instead of the lifecycle columns,
+    # which stay null for them; lifecycle events leave these null.
+    from_parse_status: Mapped[ParseStatus | None] = mapped_column(parse_status_enum)
+    to_parse_status: Mapped[ParseStatus | None] = mapped_column(parse_status_enum)
+    # Upload / re-upload / current-version-change context for CV events.
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     # Acting Account_Identifier (Requirement 8.1).
     actor_id: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

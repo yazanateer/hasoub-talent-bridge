@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.enums import LifecycleState, TimelineEventType
+from app.models.enums import LifecycleState, ParseStatus, TimelineEventType
 
 
 class _TimelineEntryBase(BaseModel):
@@ -12,6 +12,9 @@ class _TimelineEntryBase(BaseModel):
     event_type: TimelineEventType
     from_state: LifecycleState | None
     to_state: LifecycleState | None
+    # Set on CV events instead of the lifecycle states (cv-upload-and-parsing 6.4).
+    from_parse_status: ParseStatus | None = None
+    to_parse_status: ParseStatus | None = None
     created_at: datetime
 
 

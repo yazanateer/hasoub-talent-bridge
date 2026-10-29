@@ -22,6 +22,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Local object store (uploaded CVs in dev)
+.var/
+
 # Claude Code: personal permission overrides, never shared
 .claude/settings.local.json
 

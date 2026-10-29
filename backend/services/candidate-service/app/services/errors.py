@@ -6,7 +6,7 @@ services never import FastAPI.
 
 from datetime import datetime
 
-from app.models.enums import LifecycleState
+from app.models.enums import LifecycleState, ParseStatus
 
 
 class ServiceError(Exception):
@@ -24,6 +24,36 @@ class ValidationFailed(ServiceError):
 
     code = "validation_error"
     message = "A submitted field is invalid."
+
+
+class UnsupportedCvFileType(ValidationFailed):
+    """422: the upload is not a PDF or DOCX document (CV 2.1, 2.3)."""
+
+    code = "cv_file_type_not_accepted"
+    message = "The CV must be a PDF or DOCX document."
+
+    def __init__(self) -> None:
+        super().__init__(field="file")
+
+
+class CvFileTooLarge(ValidationFailed):
+    """422: the upload exceeds the Maximum_File_Size (CV 2.4)."""
+
+    code = "cv_file_too_large"
+
+    def __init__(self, max_bytes: int) -> None:
+        super().__init__(f"The CV must be at most {max_bytes} bytes.", field="file")
+        self.max_bytes = max_bytes
+
+
+class EmptyCvFile(ValidationFailed):
+    """422: the upload is zero bytes (CV 2.5)."""
+
+    code = "cv_file_empty"
+    message = "The CV file is empty."
+
+    def __init__(self) -> None:
+        super().__init__(field="file")
 
 
 class AuthenticationRequired(ServiceError):
@@ -96,6 +126,30 @@ class TransitionNotPermitted(Conflict):
         )
         self.current = current
         self.target = target
+
+
+class ParseTransitionNotPermitted(Conflict):
+    """409: the (from, to) pair is not a permitted Parse_Status transition (CV 6.3)."""
+
+    code = "parse_transition_not_permitted"
+
+    def __init__(self, current: ParseStatus, target: ParseStatus) -> None:
+        super().__init__(
+            f"Cannot move the CV from {current.value} to {target.value}; "
+            f"it is currently {current.value}."
+        )
+        self.current = current
+        self.target = target
+
+
+class CvStatusConflict(Conflict):
+    """409: the CV version's Parse_Status does not allow the action (CV 7.5)."""
+
+    code = "cv_status_conflict"
+
+    def __init__(self, current: ParseStatus, action: str) -> None:
+        super().__init__(f"Cannot {action} while the CV is {current.value}.")
+        self.current = current
 
 
 class DependencyUnavailable(ServiceError):

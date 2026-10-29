@@ -5,9 +5,11 @@ from fastapi import FastAPI
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
+from app.clients.ai_matching import HttpAiMatchingClient
 from app.clients.identity import HttpIdentityClient
 from app.core.config import get_settings
 from app.services.notifications import build_notifier
+from app.services.object_storage import build_object_store
 
 
 def create_app() -> FastAPI:
@@ -16,11 +18,16 @@ def create_app() -> FastAPI:
         base_url=settings.identity_service_base_url,
         timeout_seconds=settings.identity_client_timeout_seconds,
     )
+    ai_matching_client = HttpAiMatchingClient(
+        base_url=settings.ai_matching_service_base_url,
+        timeout_seconds=settings.ai_matching_client_timeout_seconds,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
         await identity_client.aclose()
+        await ai_matching_client.aclose()
 
     application = FastAPI(
         title="Candidate Service",
@@ -29,8 +36,11 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     application.state.identity_client = identity_client
+    application.state.ai_matching_client = ai_matching_client
     # Resolved once per process; an unknown NOTIFIER fails startup.
     application.state.notifier = build_notifier(settings)
+    # Object_Storage_Interface, selected by OBJECT_STORE_KIND; unknown kinds fail startup.
+    application.state.object_store = build_object_store(settings)
     register_error_handlers(application)
     application.include_router(api_router)
     return application

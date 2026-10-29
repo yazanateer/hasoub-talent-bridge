@@ -22,3 +22,20 @@ class TimelineEventType(enum.StrEnum):
     DECLINED = "declined"
     # Modeled here; driven by applications-external-flow (spec 8).
     PLACED = "placed"
+    # CV events (cv-upload-and-parsing); recorded in the parse-status columns.
+    CV_UPLOADED = "cv_uploaded"
+    CV_REUPLOADED = "cv_reuploaded"
+    CV_PARSING = "cv_parsing"
+    CV_PARSED = "cv_parsed"
+    CV_PARSE_FAILED = "cv_parse_failed"
+    CV_CONFIRMED = "cv_confirmed"
+
+
+class ParseStatus(enum.StrEnum):
+    """The observable processing state of a CV_Version (cv-upload-and-parsing 6.1)."""
+
+    UPLOADED = "Uploaded"
+    PARSING = "Parsing"
+    PARSED = "Parsed"
+    CONFIRMED = "Confirmed"
+    FAILED = "Failed"

@@ -2,5 +2,14 @@
 
 from app.models.candidate_record import CandidateRecord
 from app.models.candidate_timeline import CandidateTimelineEntry
+from app.models.confirmed_cv_facts import ConfirmedCvFacts
+from app.models.cv_document import CvDocument
+from app.models.cv_version import CvVersion
 
-__all__ = ["CandidateRecord", "CandidateTimelineEntry"]
+__all__ = [
+    "CandidateRecord",
+    "CandidateTimelineEntry",
+    "ConfirmedCvFacts",
+    "CvDocument",
+    "CvVersion",
+]

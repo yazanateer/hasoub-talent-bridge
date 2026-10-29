@@ -12,9 +12,12 @@ from app.services.errors import (
     AuthenticationRequired,
     Conflict,
     CoolingPeriodActive,
+    CvFileTooLarge,
+    CvStatusConflict,
     DependencyUnavailable,
     Forbidden,
     NotFound,
+    ParseTransitionNotPermitted,
     ServiceError,
     ValidationFailed,
 )
@@ -37,6 +40,8 @@ def error_response(
     field: str | None = None,
     fields: list[str] | None = None,
     earliest_permitted_at: datetime | None = None,
+    max_file_size_bytes: int | None = None,
+    parse_status: str | None = None,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     body = ErrorResponse(
@@ -46,6 +51,8 @@ def error_response(
             field=field,
             fields=fields,
             earliest_permitted_at=earliest_permitted_at,
+            max_file_size_bytes=max_file_size_bytes,
+            parse_status=parse_status,
         )
     )
     return JSONResponse(
@@ -61,12 +68,20 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
     )
     headers = {"WWW-Authenticate": "Bearer"} if status_code == 401 else None
     earliest = exc.earliest if isinstance(exc, CoolingPeriodActive) else None
+    max_bytes = exc.max_bytes if isinstance(exc, CvFileTooLarge) else None
+    parse_status = (
+        exc.current.value
+        if isinstance(exc, CvStatusConflict | ParseTransitionNotPermitted)
+        else None
+    )
     return error_response(
         status_code,
         exc.code,
         exc.message,
         field=exc.field,
         earliest_permitted_at=earliest,
+        max_file_size_bytes=max_bytes,
+        parse_status=parse_status,
         headers=headers,
     )
 

@@ -11,6 +11,10 @@ class ErrorBody(BaseModel):
     fields: list[str] | None = None
     # Set on cooling_period_active: the earliest permitted re-registration (7.3).
     earliest_permitted_at: datetime | None = None
+    # Set on cv_file_too_large: the applicable Maximum_File_Size (CV 2.4).
+    max_file_size_bytes: int | None = None
+    # Set on CV status conflicts: the version's current Parse_Status (CV 7.5).
+    parse_status: str | None = None
 
 
 class ErrorResponse(BaseModel):

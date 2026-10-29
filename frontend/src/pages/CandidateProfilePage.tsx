@@ -4,7 +4,10 @@ import { Link, Navigate } from "react-router";
 
 import { CandidateProfileForm } from "@/components/CandidateProfileForm";
 import { EDITABLE_STATES } from "@/lib/candidates/candidatesApi";
-import { CANDIDATE_REGISTER_PATH } from "@/lib/candidates/paths";
+import {
+  CANDIDATE_CV_PATH,
+  CANDIDATE_REGISTER_PATH,
+} from "@/lib/candidates/paths";
 import {
   useCandidateRecord,
   useUpdateProfile,
@@ -49,6 +52,12 @@ export function CandidateProfilePage() {
             {t(`candidate.states.${candidate.lifecycle_state}`)}
           </span>
         </p>
+        <Link
+          to={CANDIDATE_CV_PATH}
+          className="text-primary underline-offset-4 hover:underline"
+        >
+          {t("candidate.profile.cvLink")}
+        </Link>
       </div>
       {candidate.lifecycle_state === "Declined" && (
         <section className="flex flex-col gap-2 rounded-lg border p-4">

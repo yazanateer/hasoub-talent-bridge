@@ -5,6 +5,7 @@ import { RouteGuard } from "@/components/RouteGuard";
 import { NOT_AUTHORIZED_PATH, SIGN_IN_PATH } from "@/lib/auth/navigation";
 import {
   ADMIN_REVIEW_QUEUE_PATH,
+  CANDIDATE_CV_PATH,
   CANDIDATE_PROFILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
@@ -12,6 +13,7 @@ import AccountPage from "@/pages/AccountPage";
 import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
 import AdminPage from "@/pages/AdminPage";
 import AdminReviewQueuePage from "@/pages/AdminReviewQueuePage";
+import CandidateCvPage from "@/pages/CandidateCvPage";
 import CandidateProfilePage from "@/pages/CandidateProfilePage";
 import CandidateRegistrationPage from "@/pages/CandidateRegistrationPage";
 import HomePage from "@/pages/HomePage";
@@ -38,6 +40,7 @@ export default function App() {
             path={CANDIDATE_PROFILE_PATH}
             element={<CandidateProfilePage />}
           />
+          <Route path={CANDIDATE_CV_PATH} element={<CandidateCvPage />} />
         </Route>
         <Route element={<RouteGuard roles={["HL_Admin"]} />}>
           <Route path="/admin" element={<AdminPage />} />
