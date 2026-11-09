@@ -17,8 +17,11 @@ from app.db.session import get_session
 from app.services.candidates import CandidateService
 from app.services.cv import CvService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
+from app.services.meeting_outcomes import OutcomeService
 from app.services.notifications import Notifier, NotifierFactory
 from app.services.object_storage import ObjectStore
+from app.services.scheduling import SchedulingService
+from app.services.scheduling_notifications import SchedulingNotifier
 from app.services.session import Role, Session
 
 _bearer = HTTPBearer(auto_error=False, description="Access token issued by identity-service")
@@ -37,6 +40,12 @@ def get_notifier(
     """This request's Notifier, bound to the caller's credentials for recipient lookup."""
     factory: NotifierFactory = request.app.state.notifier_factory
     return factory(identity, credentials.credentials if credentials else "")
+
+
+def get_scheduling_notifier(request: Request) -> SchedulingNotifier:
+    """The process-wide scheduling notifier; resolves recipients without a caller token."""
+    notifier: SchedulingNotifier = request.app.state.scheduling_notifier
+    return notifier
 
 
 def get_object_store(request: Request) -> ObjectStore:
@@ -103,3 +112,21 @@ def get_cv_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> CvService:
     return CvService(db, settings, store, ai_matching, clock)
+
+
+def get_scheduling_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    notifier: SchedulingNotifier = Depends(get_scheduling_notifier),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> SchedulingService:
+    return SchedulingService(db, notifier, settings, clock)
+
+
+def get_outcome_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    candidates: CandidateService = Depends(get_candidate_service),  # noqa: B008
+    notifier: SchedulingNotifier = Depends(get_scheduling_notifier),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> OutcomeService:
+    return OutcomeService(db, candidates, notifier, clock)

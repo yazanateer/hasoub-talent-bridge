@@ -1,0 +1,13 @@
+${counterparty} suggested other times for the one-on-one
+
+Hello,
+
+${counterparty} could not make the proposed times and suggested these instead (UTC):
+
+${slots}
+
+Accept one of them or reject the suggestion here:
+
+${link}
+
+— Hasoub Talent Bridge

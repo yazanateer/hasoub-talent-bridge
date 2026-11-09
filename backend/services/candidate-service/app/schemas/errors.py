@@ -15,6 +15,9 @@ class ErrorBody(BaseModel):
     max_file_size_bytes: int | None = None
     # Set on CV status conflicts: the version's current Parse_Status (CV 7.5).
     parse_status: str | None = None
+    # Set on scheduling and lifecycle conflicts: the current request status, Meeting
+    # status or Lifecycle_State (one-on-one-scheduling 1.6, 1.10, 4.5, 11.5).
+    current_status: str | None = None
 
 
 class ErrorResponse(BaseModel):

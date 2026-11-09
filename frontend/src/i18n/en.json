@@ -211,5 +211,115 @@
       "title": "Earlier versions",
       "item": "{{name}} — {{status}}"
     }
+  },
+  "scheduling": {
+    "nav": "My one-on-one",
+    "slot": {
+      "start": "Start time",
+      "duration": "Duration (minutes)",
+      "add": "Add a time",
+      "remove": "Remove",
+      "summary": "{{when}} · {{minutes}} minutes",
+      "number": "Time {{n}}"
+    },
+    "format": {
+      "label": "Meeting format",
+      "kinds": {
+        "video": "Video call",
+        "phone": "Phone call",
+        "in_person": "In person"
+      },
+      "detail": {
+        "video": "Joining link",
+        "phone": "Phone number",
+        "in_person": "Address"
+      }
+    },
+    "requestStatus": {
+      "Proposed": "Waiting for the candidate",
+      "Countered": "Candidate suggested other times",
+      "Confirmed": "Confirmed",
+      "Withdrawn": "Withdrawn",
+      "Cancelled": "Cancelled",
+      "Unresolved": "No time agreed"
+    },
+    "meetingStatus": {
+      "Confirmed": "Confirmed",
+      "Cancelled": "Cancelled",
+      "Completed": "Completed"
+    },
+    "meeting": {
+      "title": "Meeting",
+      "when": "When",
+      "format": "Format",
+      "status": "Status",
+      "cancelReason": "Cancellation reason",
+      "reason": "Reason (optional)",
+      "cancel": "Cancel the meeting",
+      "cancelled": "This meeting was cancelled."
+    },
+    "admin": {
+      "title": "One-on-one scheduling",
+      "propose": "Propose meeting times",
+      "proposeReschedule": "Propose new times to reschedule",
+      "proposeHint": "Offer 2 to 5 times. The candidate picks one or suggests other times once.",
+      "submitProposal": "Send the proposal",
+      "withdraw": "Withdraw the proposal",
+      "history": "Scheduling history",
+      "historyEmpty": "No meeting has been proposed yet.",
+      "requestCreated": "Proposed on {{when}}",
+      "proposedSlots": "Proposed times",
+      "notificationNotDelivered": "The proposal was saved, but the email to the candidate could not be delivered.",
+      "counterTitle": "Times the candidate suggested",
+      "acceptCounter": "Accept this time",
+      "rejectCounter": "Reject the suggested times",
+      "rescheduleRequests": "Reschedule requests from the candidate",
+      "noReason": "No reason given",
+      "outcomeTitle": "Record the outcome",
+      "outcomeRecorded": "Outcome",
+      "replacesMeeting": "Reschedule of the confirmed meeting"
+    },
+    "outcome": {
+      "decision": "Decision",
+      "approve": "Approve the candidate",
+      "decline": "Decline the candidate",
+      "writeUp": "Internal write-up",
+      "writeUpHint": "Visible to HL admins only. The candidate never sees it.",
+      "declineMessage": "Message to the candidate",
+      "declineMessageHint": "The candidate will see this message. Keep internal reasoning out of it.",
+      "submit": "Save the outcome"
+    },
+    "candidate": {
+      "title": "Your one-on-one",
+      "none": "HasoubLabs has not proposed a meeting yet. We will email you when they do.",
+      "choose": "HasoubLabs proposed these times. Choose one that suits you.",
+      "select": "Choose this time",
+      "counterTitle": "None of these work? Suggest other times",
+      "counterHint": "You can suggest 1 to 5 times, once.",
+      "submitCounter": "Send my times",
+      "countered": "You suggested other times. HasoubLabs will reply by email.",
+      "confirmed": "Your meeting is confirmed.",
+      "rescheduleTitle": "Ask to reschedule",
+      "requestReschedule": "Send the reschedule request",
+      "rescheduleSent": "Your reschedule request was sent to HasoubLabs.",
+      "newTimes": "HasoubLabs proposed new times for your meeting.",
+      "unresolved": "No time was agreed. HasoubLabs will contact you.",
+      "withdrawn": "The proposal was withdrawn. HasoubLabs will contact you.",
+      "cancelled": "Your meeting was cancelled."
+    },
+    "errors": {
+      "validation": "Some values are not valid. Check the highlighted fields and try again.",
+      "conflict": "This action is no longer possible because the meeting changed. Refresh and try again.",
+      "dependency_unavailable": "The service is temporarily unavailable. Try again shortly.",
+      "generic": "Something went wrong. Try again.",
+      "proposalCount": "A proposal needs 2 to 5 times.",
+      "counterCount": "You can suggest 1 to 5 times.",
+      "start": "Choose a valid date and time.",
+      "duration": "The duration must be 15 to 120 minutes.",
+      "detail": "Enter a valid joining link, phone number or address.",
+      "reason": "The reason can be at most 500 characters.",
+      "writeUp": "Enter a write-up of 1 to 10000 characters.",
+      "declineMessage": "Enter a message of 1 to 2000 characters."
+    }
   }
 }

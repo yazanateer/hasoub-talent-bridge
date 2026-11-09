@@ -16,7 +16,8 @@ class TimelineEventType(enum.StrEnum):
     REGISTERED = "registered"
     REREGISTERED = "re_registered"
     MOVED_TO_REVIEW = "moved_to_review"
-    # Modeled here; driven by one-on-one-scheduling (spec 5).
+    # Modeled by spec 2. one-on-one-scheduling records its lifecycle changes on the
+    # scheduling entries below (slot_accepted, counter_accepted, ...) instead.
     SCHEDULED_ONE_ON_ONE = "scheduled_one_on_one"
     APPROVED = "approved"
     DECLINED = "declined"
@@ -29,6 +30,18 @@ class TimelineEventType(enum.StrEnum):
     CV_PARSED = "cv_parsed"
     CV_PARSE_FAILED = "cv_parse_failed"
     CV_CONFIRMED = "cv_confirmed"
+    # Scheduling events (one-on-one-scheduling 12.1); from/to_state are set only
+    # when the action changed the Lifecycle_State.
+    SLOT_PROPOSED = "slot_proposed"
+    PROPOSAL_WITHDRAWN = "proposal_withdrawn"
+    SLOT_ACCEPTED = "slot_accepted"
+    COUNTER_PROPOSED = "counter_proposed"
+    COUNTER_ACCEPTED = "counter_accepted"
+    COUNTER_REJECTED = "counter_rejected"
+    RESCHEDULE_REQUESTED = "reschedule_requested"
+    MEETING_RESCHEDULED = "meeting_rescheduled"
+    MEETING_CANCELLED = "meeting_cancelled"
+    MEETING_OUTCOME_RECORDED = "meeting_outcome_recorded"
 
 
 class ParseStatus(enum.StrEnum):
@@ -39,3 +52,52 @@ class ParseStatus(enum.StrEnum):
     PARSED = "Parsed"
     CONFIRMED = "Confirmed"
     FAILED = "Failed"
+
+
+class SchedulingRequestStatus(enum.StrEnum):
+    """One attempt to agree a one-on-one time (one-on-one-scheduling glossary)."""
+
+    PROPOSED = "Proposed"
+    COUNTERED = "Countered"
+    CONFIRMED = "Confirmed"
+    WITHDRAWN = "Withdrawn"
+    CANCELLED = "Cancelled"
+    UNRESOLVED = "Unresolved"
+
+
+class MeetingStatus(enum.StrEnum):
+    CONFIRMED = "Confirmed"
+    CANCELLED = "Cancelled"
+    COMPLETED = "Completed"
+
+
+class MeetingFormat(enum.StrEnum):
+    VIDEO = "video"
+    PHONE = "phone"
+    IN_PERSON = "in_person"
+
+
+class SlotOrigin(enum.StrEnum):
+    """Whether a Slot belongs to the admin's proposal or the candidate's counter."""
+
+    PROPOSAL = "proposal"
+    COUNTER = "counter"
+
+
+class OutcomeDecision(enum.StrEnum):
+    APPROVE = "approve"
+    DECLINE = "decline"
+
+
+class ReminderParty(enum.StrEnum):
+    CANDIDATE = "candidate"
+    ADMIN = "admin"
+
+
+class ReminderStatus(enum.StrEnum):
+    PENDING = "Pending"
+    DISPATCHING = "Dispatching"
+    SENT = "Sent"
+    FAILED = "Failed"
+    CANCELLED = "Cancelled"
+    SKIPPED = "Skipped"

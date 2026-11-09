@@ -1,0 +1,15 @@
+הפגישה האישית עם ${counterparty} נקבעה
+
+שלום,
+
+הפגישה האישית עם ${counterparty} נקבעה.
+
+התחלה (UTC): ${start}
+משך: ${duration}
+אופן ההצטרפות: ${format_details}
+
+מצורפת הזמנה ללוח השנה. הפרטים זמינים גם כאן:
+
+${link}
+
+— Hasoub Talent Bridge

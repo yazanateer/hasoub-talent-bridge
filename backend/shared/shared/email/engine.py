@@ -10,6 +10,7 @@ import hashlib
 from collections.abc import Callable
 from datetime import datetime
 
+from .attachments import validate_attachments
 from .errors import EmailValidationError, UnknownTemplateError
 from .interface import EmailSender, OutcomeKind, SendOutcome
 from .messages import PreparedMessage, RenderedMessage
@@ -77,6 +78,9 @@ class DeliveryEngine:
             raise EmailValidationError(missing)
         if prepared.template_id not in self._renderer.registry.template_ids:
             raise UnknownTemplateError(prepared.template_id)
+        # Before any Send_Attempt and before any Delivery_Record is written.
+        if validate_attachments(prepared.attachments):
+            raise EmailValidationError(["attachments"])
 
         key = digest(prepared.idempotency_key)
         if key in self._inflight:

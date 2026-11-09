@@ -1,0 +1,13 @@
+One-on-one with ${counterparty} was cancelled
+
+Hello,
+
+The one-on-one with ${counterparty} that was set for ${start} (UTC) was cancelled.
+
+Reason: ${reason}
+
+The attached calendar update removes the event from your calendar. More information:
+
+${link}
+
+— Hasoub Talent Bridge

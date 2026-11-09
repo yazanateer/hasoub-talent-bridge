@@ -6,6 +6,13 @@ from shared.email.settings import EmailSettings
 # Local-development signing secret. Only usable while APP_ENV=dev: the provider
 # factory refuses to start with it in any other environment.
 DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me"
+# Local-development shared secret for the service-to-service `/internal` API.
+# Only usable while APP_ENV=dev: create_app() refuses it in any other environment.
+DEV_INTERNAL_API_KEY = "local-dev-identity-internal-key"
+
+
+class InternalApiKeyConfigError(RuntimeError):
+    """IDENTITY_INTERNAL_API_KEY is unusable in this environment; the service must not start."""
 
 
 class Settings(BaseSettings, EmailSettings):
@@ -33,9 +40,21 @@ class Settings(BaseSettings, EmailSettings):
     # Email_Capability). Validated by build_token_notifier at startup.
     token_notifier: str = "logging"
 
+    # Shared secret other services present as X-Internal-Api-Key on `/internal`
+    # (one-on-one-scheduling). `/internal` must never be routed publicly.
+    identity_internal_api_key: str = DEV_INTERNAL_API_KEY
+
     # Seed admin credentials, read only by `python -m app.cli seed-admin`.
     seed_admin_email: str | None = None
     seed_admin_password: str | None = None
+
+
+def check_internal_api_key(settings: Settings) -> None:
+    """Refuse the local placeholder key outside dev (one-on-one-scheduling 15.8)."""
+    if settings.app_env != "dev" and settings.identity_internal_api_key == DEV_INTERNAL_API_KEY:
+        raise InternalApiKeyConfigError(
+            "IDENTITY_INTERNAL_API_KEY must be set to a non-default value when APP_ENV is not 'dev'"
+        )
 
 
 @lru_cache

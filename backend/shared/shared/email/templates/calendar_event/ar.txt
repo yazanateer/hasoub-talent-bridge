@@ -1,0 +1,5 @@
+مقابلة فردية مع ${counterparty}
+
+مقابلة فردية عبر Hasoub Talent Bridge مع ${counterparty}.
+طريقة الانضمام: ${format_details}
+التفاصيل: ${link}

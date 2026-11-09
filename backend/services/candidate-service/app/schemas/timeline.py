@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -27,3 +28,6 @@ class TimelineEntryAdmin(_TimelineEntryBase):
     seq: int
     record_id: uuid.UUID
     actor_id: str
+    # Event context; scheduling entries carry only scheduling_request_id,
+    # meeting_id and slot_start (one-on-one-scheduling 12.7). Not on the Self view.
+    detail: dict[str, Any] | None = None

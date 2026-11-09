@@ -30,6 +30,8 @@ LOCAL_FROM_ADDRESS = "no-reply@hasoub.local"
 
 @dataclass(frozen=True)
 class RecordedEmail:
+    # The whole message, attachments included (media type, parameters such as
+    # the calendar `method`, and full bytes), so it is inspectable locally.
     message: RenderedMessage
     outcome: SendOutcome
     recorded_at: datetime
@@ -77,6 +79,15 @@ class LocalEmailSink:
                 message.subject,
                 message.body,
             )
+            for attachment in message.attachments:
+                # Never the bytes; the full content is in ``recorded``.
+                logger.info(
+                    "  attachment %s (%s, method=%s, %d bytes)",
+                    attachment.filename,
+                    attachment.media_type,
+                    attachment.parameters.get("method", "-"),
+                    len(attachment.content),
+                )
             outcome = SendOutcome(OutcomeKind.SENT, "recorded by local console sink")
         else:
             outcome = await asyncio.to_thread(self._send_smtp, message)
@@ -90,6 +101,15 @@ class LocalEmailSink:
         mime["Subject"] = message.subject
         mime["Content-Language"] = message.locale
         mime.set_content(message.body)
+        for attachment in message.attachments:
+            maintype, _, subtype = attachment.media_type.partition("/")
+            mime.add_attachment(
+                attachment.content,
+                maintype=maintype,
+                subtype=subtype,
+                filename=attachment.filename,
+                params=dict(attachment.parameters),
+            )
         try:
             with smtplib.SMTP(self._smtp_host, self._smtp_port, timeout=10) as smtp:
                 smtp.send_message(mime)

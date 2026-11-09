@@ -1,0 +1,5 @@
+פגישה אישית עם ${counterparty}
+
+פגישה אישית ב-Hasoub Talent Bridge עם ${counterparty}.
+אופן ההצטרפות: ${format_details}
+פרטים: ${link}

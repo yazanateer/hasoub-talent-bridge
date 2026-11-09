@@ -1,8 +1,9 @@
 import math
+import re
 from datetime import timedelta
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from shared.email.settings import EmailSettings
 
@@ -16,6 +17,18 @@ MAX_AI_MATCHING_TIMEOUT_SECONDS = 30.0
 # 10 MiB, the Maximum_File_Size applied when MAX_CV_FILE_SIZE_BYTES is absent or
 # invalid (cv-upload-and-parsing, Requirement 2.2).
 DEFAULT_MAX_CV_FILE_SIZE_BYTES = 10 * 1024 * 1024
+# Local-development shared secret for identity-service's `/internal` API
+# (one-on-one-scheduling). Refused at startup outside APP_ENV=dev.
+DEV_INTERNAL_API_KEY = "local-dev-identity-internal-key"
+# REMINDER_TRIGGER values (one-on-one-scheduling); a cloud trigger is added by
+# infra-baseline (spec 12).
+KNOWN_REMINDER_TRIGGERS = ("local", "disabled")
+# Syntactic email check (local@domain.tld, no whitespace).
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class InternalApiKeyConfigError(RuntimeError):
+    """IDENTITY_INTERNAL_API_KEY is unusable in this environment; the service must not start."""
 
 
 def resolve_cooling_period(raw: str | None) -> timedelta:
@@ -77,6 +90,36 @@ class Settings(BaseSettings, EmailSettings):
     # Raw text, read through ``max_cv_file_size``.
     max_cv_file_size_bytes: str | None = None
 
+    # one-on-one-scheduling. Raw text, read through
+    # ``reminder_rules.resolve_reminder_lead``: an
+    # invalid value falls back to 24 hours instead of failing startup (8.2).
+    reminder_lead_time_minutes: str | None = None
+    # Reminder trigger selection: `local` (in-process interval) or `disabled`.
+    reminder_trigger: str = "local"
+    reminder_poll_interval_seconds: int = Field(default=30, ge=1, le=120)
+    reminder_batch_size: int = Field(default=50, ge=1, le=500)
+    # ORGANIZER of every Calendar_Invitation.
+    scheduling_organizer_email: str = "no-reply@hasoub.local"
+    # Presented as X-Internal-Api-Key on identity-service's contact lookup.
+    identity_internal_api_key: str = DEV_INTERNAL_API_KEY
+
+    @field_validator("reminder_trigger")
+    @classmethod
+    def _known_reminder_trigger(cls, value: str) -> str:
+        if value.strip().lower() not in KNOWN_REMINDER_TRIGGERS:
+            raise ValueError(
+                f"REMINDER_TRIGGER={value!r} is not known; "
+                f"expected one of: {', '.join(KNOWN_REMINDER_TRIGGERS)}"
+            )
+        return value.strip().lower()
+
+    @field_validator("scheduling_organizer_email")
+    @classmethod
+    def _organizer_email(cls, value: str) -> str:
+        if not _EMAIL_RE.match(value.strip()):
+            raise ValueError("SCHEDULING_ORGANIZER_EMAIL must be a valid email address")
+        return value.strip()
+
     @property
     def cooling_period(self) -> timedelta:
         return resolve_cooling_period(self.cooling_period_days)
@@ -84,6 +127,14 @@ class Settings(BaseSettings, EmailSettings):
     @property
     def max_cv_file_size(self) -> int:
         return resolve_max_cv_file_size(self.max_cv_file_size_bytes)
+
+
+def check_internal_api_key(settings: Settings) -> None:
+    """Refuse the local placeholder key outside dev (one-on-one-scheduling 15.8)."""
+    if settings.app_env != "dev" and settings.identity_internal_api_key == DEV_INTERNAL_API_KEY:
+        raise InternalApiKeyConfigError(
+            "IDENTITY_INTERNAL_API_KEY must be set to a non-default value when APP_ENV is not 'dev'"
+        )
 
 
 @lru_cache

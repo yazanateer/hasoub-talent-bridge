@@ -8,6 +8,7 @@ import {
   CANDIDATE_CV_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
+import { CANDIDATE_SCHEDULING_PATH } from "@/lib/scheduling/paths";
 import {
   useCandidateRecord,
   useUpdateProfile,
@@ -57,6 +58,12 @@ export function CandidateProfilePage() {
           className="text-primary underline-offset-4 hover:underline"
         >
           {t("candidate.profile.cvLink")}
+        </Link>
+        <Link
+          to={CANDIDATE_SCHEDULING_PATH}
+          className="text-primary underline-offset-4 hover:underline"
+        >
+          {t("scheduling.nav")}
         </Link>
       </div>
       {candidate.lifecycle_state === "Declined" && (

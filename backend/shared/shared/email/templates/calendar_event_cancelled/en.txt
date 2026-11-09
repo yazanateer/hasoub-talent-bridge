@@ -1,0 +1,4 @@
+Cancelled: one-on-one with ${counterparty}
+
+This Hasoub Talent Bridge one-on-one with ${counterparty} was cancelled.
+Details: ${link}

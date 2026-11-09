@@ -9,6 +9,7 @@ import {
   CANDIDATE_PROFILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
+import { CANDIDATE_SCHEDULING_PATH } from "@/lib/scheduling/paths";
 import AccountPage from "@/pages/AccountPage";
 import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
 import AdminPage from "@/pages/AdminPage";
@@ -16,6 +17,7 @@ import AdminReviewQueuePage from "@/pages/AdminReviewQueuePage";
 import CandidateCvPage from "@/pages/CandidateCvPage";
 import CandidateProfilePage from "@/pages/CandidateProfilePage";
 import CandidateRegistrationPage from "@/pages/CandidateRegistrationPage";
+import CandidateSchedulingPage from "@/pages/CandidateSchedulingPage";
 import HomePage from "@/pages/HomePage";
 import NotAuthorizedPage from "@/pages/NotAuthorizedPage";
 import SignInPage from "@/pages/SignInPage";
@@ -41,6 +43,10 @@ export default function App() {
             element={<CandidateProfilePage />}
           />
           <Route path={CANDIDATE_CV_PATH} element={<CandidateCvPage />} />
+          <Route
+            path={CANDIDATE_SCHEDULING_PATH}
+            element={<CandidateSchedulingPage />}
+          />
         </Route>
         <Route element={<RouteGuard roles={["HL_Admin"]} />}>
           <Route path="/admin" element={<AdminPage />} />

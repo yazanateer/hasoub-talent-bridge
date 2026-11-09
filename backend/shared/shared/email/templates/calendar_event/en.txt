@@ -1,0 +1,5 @@
+One-on-one with ${counterparty}
+
+Hasoub Talent Bridge one-on-one with ${counterparty}.
+How to join: ${format_details}
+Details: ${link}

@@ -1,0 +1,4 @@
+ملغاة: مقابلة فردية مع ${counterparty}
+
+أُلغيت هذه المقابلة الفردية عبر Hasoub Talent Bridge مع ${counterparty}.
+التفاصيل: ${link}

@@ -1,0 +1,15 @@
+Your suggested time was accepted: one-on-one confirmed
+
+Hello,
+
+${counterparty} accepted one of the times you suggested. Your one-on-one is confirmed.
+
+Start (UTC): ${start}
+Duration: ${duration}
+How to join: ${format_details}
+
+A calendar invitation is attached. Details are also here:
+
+${link}
+
+— HasoubLabs

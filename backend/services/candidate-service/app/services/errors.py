@@ -25,6 +25,17 @@ class ValidationFailed(ServiceError):
     code = "validation_error"
     message = "A submitted field is invalid."
 
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        field: str | None = None,
+        fields: list[str] | None = None,
+    ) -> None:
+        # ``fields`` names every offending field when there is more than one.
+        super().__init__(message, field=field or (fields[0] if fields else None))
+        self.fields = fields
+
 
 class UnsupportedCvFileType(ValidationFailed):
     """422: the upload is not a PDF or DOCX document (CV 2.1, 2.3)."""
@@ -150,6 +161,51 @@ class CvStatusConflict(Conflict):
     def __init__(self, current: ParseStatus, action: str) -> None:
         super().__init__(f"Cannot {action} while the CV is {current.value}.")
         self.current = current
+
+
+class SchedulingConflict(Conflict):
+    """409: a scheduling action conflicts with the request's or Meeting's current state.
+
+    ``code`` is one of SCHEDULING_CONFLICT_CODES; ``current_status`` is the current
+    request status, Meeting status or Lifecycle_State the conflict is about.
+    """
+
+    def __init__(self, code: str, message: str, *, current_status: str | None = None) -> None:
+        if code not in SCHEDULING_CONFLICT_CODES:
+            raise ValueError(f"unknown scheduling conflict code {code!r}")
+        super().__init__(message)
+        self.code = code
+        self.current_status = current_status
+
+
+SCHEDULING_CONFLICT_CODES = frozenset(
+    {
+        "scheduling_request_exists",
+        "scheduling_request_status_conflict",
+        "counter_proposal_exists",
+        "slot_unavailable",
+        "meeting_not_started",
+        "meeting_not_cancellable",
+        "meeting_not_reschedulable",
+        "outcome_exists",
+    }
+)
+
+
+class SlotNotInProposal(ValidationFailed):
+    """422: the selected Slot is not part of the proposal or counter-proposal (3.2, 4.8)."""
+
+    code = "slot_not_in_proposal"
+    message = "The selected slot is not part of the proposal."
+
+    def __init__(self) -> None:
+        super().__init__(field="slot_id")
+
+
+# The fixed actor recorded for a scheduling action the system performs on its own
+# (one-on-one-scheduling 12.8). Reserved: no scheduling action is system-initiated
+# yet, and Reminders append no timeline entry (12.6).
+SYSTEM_ACTOR_ID = "system:scheduling"
 
 
 class DependencyUnavailable(ServiceError):

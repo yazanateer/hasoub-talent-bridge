@@ -211,5 +211,115 @@
       "title": "גרסאות קודמות",
       "item": "{{name}} — {{status}}"
     }
+  },
+  "scheduling": {
+    "nav": "הפגישה האישית שלי",
+    "slot": {
+      "start": "שעת התחלה",
+      "duration": "משך (בדקות)",
+      "add": "הוספת מועד",
+      "remove": "הסרה",
+      "summary": "{{when}} · {{minutes}} דקות",
+      "number": "מועד {{n}}"
+    },
+    "format": {
+      "label": "אופן הפגישה",
+      "kinds": {
+        "video": "שיחת וידאו",
+        "phone": "שיחת טלפון",
+        "in_person": "פגישה פרונטלית"
+      },
+      "detail": {
+        "video": "קישור להצטרפות",
+        "phone": "מספר טלפון",
+        "in_person": "כתובת"
+      }
+    },
+    "requestStatus": {
+      "Proposed": "ממתין למועמד",
+      "Countered": "המועמד הציע מועדים אחרים",
+      "Confirmed": "מאושר",
+      "Withdrawn": "ההצעה נמשכה",
+      "Cancelled": "בוטל",
+      "Unresolved": "לא סוכם מועד"
+    },
+    "meetingStatus": {
+      "Confirmed": "מאושרת",
+      "Cancelled": "בוטלה",
+      "Completed": "הסתיימה"
+    },
+    "meeting": {
+      "title": "פגישה",
+      "when": "מתי",
+      "format": "אופן",
+      "status": "סטטוס",
+      "cancelReason": "סיבת הביטול",
+      "reason": "סיבה (לא חובה)",
+      "cancel": "ביטול הפגישה",
+      "cancelled": "הפגישה הזו בוטלה."
+    },
+    "admin": {
+      "title": "תיאום פגישה אישית",
+      "propose": "הצעת מועדים לפגישה",
+      "proposeReschedule": "הצעת מועדים חדשים לשינוי המועד",
+      "proposeHint": "הציעו 2 עד 5 מועדים. המועמד בוחר אחד או מציע מועדים אחרים פעם אחת.",
+      "submitProposal": "שליחת ההצעה",
+      "withdraw": "משיכת ההצעה",
+      "history": "היסטוריית התיאום",
+      "historyEmpty": "עדיין לא הוצעה פגישה.",
+      "requestCreated": "הוצע ב-{{when}}",
+      "proposedSlots": "מועדים מוצעים",
+      "notificationNotDelivered": "ההצעה נשמרה, אבל לא ניתן היה לשלוח את המייל למועמד.",
+      "counterTitle": "מועדים שהמועמד הציע",
+      "acceptCounter": "אישור המועד הזה",
+      "rejectCounter": "דחיית המועדים שהוצעו",
+      "rescheduleRequests": "בקשות לשינוי מועד מהמועמד",
+      "noReason": "לא צוינה סיבה",
+      "outcomeTitle": "תיעוד התוצאה",
+      "outcomeRecorded": "תוצאה",
+      "replacesMeeting": "שינוי מועד של הפגישה המאושרת"
+    },
+    "outcome": {
+      "decision": "החלטה",
+      "approve": "אישור המועמד",
+      "decline": "דחיית המועמד",
+      "writeUp": "סיכום פנימי",
+      "writeUpHint": "גלוי למנהלי HL בלבד. המועמד לעולם לא רואה אותו.",
+      "declineMessage": "הודעה למועמד",
+      "declineMessageHint": "המועמד יראה את ההודעה הזו. אל תכללו בה שיקולים פנימיים.",
+      "submit": "שמירת התוצאה"
+    },
+    "candidate": {
+      "title": "הפגישה האישית שלך",
+      "none": "HasoubLabs עדיין לא הציעו פגישה. נעדכן אותך במייל כשיציעו.",
+      "choose": "HasoubLabs הציעו את המועדים האלה. בחרו מועד שמתאים לכם.",
+      "select": "בחירת המועד הזה",
+      "counterTitle": "אף מועד לא מתאים? הציעו מועדים אחרים",
+      "counterHint": "אפשר להציע 1 עד 5 מועדים, פעם אחת.",
+      "submitCounter": "שליחת המועדים שלי",
+      "countered": "הצעתם מועדים אחרים. HasoubLabs ישיבו במייל.",
+      "confirmed": "הפגישה שלכם אושרה.",
+      "rescheduleTitle": "בקשה לשינוי מועד",
+      "requestReschedule": "שליחת הבקשה לשינוי מועד",
+      "rescheduleSent": "הבקשה לשינוי מועד נשלחה ל-HasoubLabs.",
+      "newTimes": "HasoubLabs הציעו מועדים חדשים לפגישה שלכם.",
+      "unresolved": "לא סוכם מועד. HasoubLabs ייצרו איתכם קשר.",
+      "withdrawn": "ההצעה נמשכה. HasoubLabs ייצרו איתכם קשר.",
+      "cancelled": "הפגישה שלכם בוטלה."
+    },
+    "errors": {
+      "validation": "חלק מהערכים אינם תקינים. בדקו את השדות המסומנים ונסו שוב.",
+      "conflict": "הפעולה כבר לא אפשרית כי הפגישה השתנתה. רעננו ונסו שוב.",
+      "dependency_unavailable": "השירות אינו זמין כרגע. נסו שוב בעוד רגע.",
+      "generic": "משהו השתבש. נסו שוב.",
+      "proposalCount": "הצעה צריכה לכלול 2 עד 5 מועדים.",
+      "counterCount": "אפשר להציע 1 עד 5 מועדים.",
+      "start": "בחרו תאריך ושעה תקינים.",
+      "duration": "המשך צריך להיות בין 15 ל-120 דקות.",
+      "detail": "הזינו קישור הצטרפות, מספר טלפון או כתובת תקינים.",
+      "reason": "הסיבה יכולה להכיל עד 500 תווים.",
+      "writeUp": "הזינו סיכום של 1 עד 10000 תווים.",
+      "declineMessage": "הזינו הודעה של 1 עד 2000 תווים."
+    }
   }
 }

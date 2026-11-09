@@ -1,0 +1,15 @@
+Reminder: one-on-one with ${counterparty} at ${start} (UTC)
+
+Hello,
+
+This is a reminder of your upcoming one-on-one with ${counterparty}.
+
+Start (UTC): ${start}
+Duration: ${duration}
+How to join: ${format_details}
+
+Your calendar application shows the time in your local time zone. Details:
+
+${link}
+
+— Hasoub Talent Bridge

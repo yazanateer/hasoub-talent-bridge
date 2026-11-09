@@ -1,0 +1,15 @@
+Choose a time for your HasoubLabs one-on-one
+
+Hello,
+
+${counterparty} proposed the following times for your one-on-one. Times are in UTC; your calendar shows them in your local time.
+
+${slots}
+
+How to join: ${format_details}
+
+Choose one of these times, or suggest other times once, here:
+
+${link}
+
+— HasoubLabs

@@ -1,0 +1,4 @@
+בוטלה: פגישה אישית עם ${counterparty}
+
+הפגישה האישית הזו ב-Hasoub Talent Bridge עם ${counterparty} בוטלה.
+פרטים: ${link}

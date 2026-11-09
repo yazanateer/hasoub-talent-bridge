@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { z } from "zod";
 
+import { AdminSchedulingPanel } from "@/components/scheduling/AdminSchedulingPanel";
 import { Button } from "@/components/ui/button";
 import { errorBody } from "@/lib/candidates/candidatesApi";
 import { ADMIN_REVIEW_QUEUE_PATH } from "@/lib/candidates/paths";
@@ -173,6 +174,9 @@ export function AdminCandidateRecordPage() {
             {t("review.record.decline")}
           </Button>
         </form>
+      )}
+      {state !== "Registered" && (
+        <AdminSchedulingPanel recordId={candidate.id} lifecycleState={state} />
       )}
     </main>
   );

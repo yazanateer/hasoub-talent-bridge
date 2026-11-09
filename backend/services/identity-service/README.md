@@ -47,6 +47,18 @@ Errors use one envelope: `{"error": {"code", "message", "field"}}`.
 Until `transactional-email` (spec 3) delivers email, verification and reset
 tokens are written to the service log when `APP_ENV=dev`.
 
+## Internal contact lookup (one-on-one-scheduling)
+
+`GET /internal/accounts/{account_id}/contact` returns exactly
+`{email, preferred_locale}` for an `Active` account, so another service can
+address email without a user's token (candidate-service's scheduling
+notifications and Reminders). It is authenticated by the `X-Internal-Api-Key`
+header, compared in constant time with `IDENTITY_INTERNAL_API_KEY`: 401 for a
+missing or wrong key, 404 for an unknown or non-`Active` account. No role, state
+or password data is returned. The default key is a local placeholder; outside
+`APP_ENV=dev` the service refuses to start with it. **The `/internal` path must
+never be routed publicly** by the production ingress.
+
 ## Configuration
 
 Every setting the service reads is documented in `.env.example`; copy it to

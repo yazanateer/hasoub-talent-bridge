@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +21,14 @@ from app.services.tokens import TokenService
 
 # States an admin may set directly. Unverified is reached only by registration.
 ADMIN_SETTABLE_STATES = frozenset({AccountState.ACTIVE, AccountState.DISABLED})
+
+
+@dataclass(frozen=True)
+class AccountContact:
+    """The only account facts the internal contact lookup returns."""
+
+    email: str
+    preferred_locale: str
 
 
 def _require_admin(actor: Session) -> None:
@@ -63,6 +72,17 @@ class AccountService:
         if account is None:
             raise NotFound()
         return account
+
+    async def get_contact(self, *, account_id: uuid.UUID) -> AccountContact:
+        """Email and preferred locale of an Active account, for a trusted service caller.
+
+        No actor and no row-level rule: the caller authenticated with the internal
+        API key. Unknown and non-Active accounts are both NotFound.
+        """
+        account = await self._db.get(Account, account_id)
+        if account is None or account.account_state is not AccountState.ACTIVE:
+            raise NotFound()
+        return AccountContact(email=account.email, preferred_locale=account.preferred_locale)
 
     async def admin_create_account(
         self, *, actor: Session, email: str, password: str, role: Role

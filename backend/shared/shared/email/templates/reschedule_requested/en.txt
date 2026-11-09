@@ -1,0 +1,13 @@
+${counterparty} asked to reschedule the one-on-one
+
+Hello,
+
+${counterparty} asked to reschedule the one-on-one that starts at ${start} (UTC). The meeting stays confirmed until a new time is agreed.
+
+Reason: ${reason}
+
+Propose new times here:
+
+${link}
+
+— Hasoub Talent Bridge

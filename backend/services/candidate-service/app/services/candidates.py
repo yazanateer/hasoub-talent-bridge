@@ -9,8 +9,9 @@ import logging
 import uuid
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,8 +31,9 @@ from app.services.errors import (
     TransitionNotPermitted,
     ValidationFailed,
 )
-from app.services.lifecycle import LifecycleStateMachine
+from app.services.lifecycle import LifecycleStateMachine, TransitionCause
 from app.services.notifications import Notifier
+from app.services.scheduling_data import withdraw_open_requests
 from app.services.session import Role, Session
 from app.services.timeline import TimelineService
 
@@ -188,17 +190,26 @@ class CandidateService:
         return record
 
     async def list_review_queue(self, *, session: Session) -> Sequence[CandidateRecord]:
-        """Under_Review records, oldest entry into review first (4.1)."""
+        """Under_Review records, oldest entry into review first (4.1).
+
+        A record re-enters review when its Meeting is cancelled
+        (one-on-one-scheduling 11.2), so it queues once, from its latest entry.
+        """
         _require_admin(session)
-        entered_review = CandidateTimelineEntry
+        entered = (
+            select(
+                CandidateTimelineEntry.record_id,
+                func.max(CandidateTimelineEntry.created_at).label("entered_at"),
+            )
+            .where(CandidateTimelineEntry.to_state == LifecycleState.UNDER_REVIEW)
+            .group_by(CandidateTimelineEntry.record_id)
+            .subquery()
+        )
         result = await self._db.scalars(
             select(CandidateRecord)
-            .join(entered_review, entered_review.record_id == CandidateRecord.id)
-            .where(
-                CandidateRecord.lifecycle_state == LifecycleState.UNDER_REVIEW,
-                entered_review.to_state == LifecycleState.UNDER_REVIEW,
-            )
-            .order_by(entered_review.created_at, CandidateRecord.id)
+            .join(entered, entered.c.record_id == CandidateRecord.id)
+            .where(CandidateRecord.lifecycle_state == LifecycleState.UNDER_REVIEW)
+            .order_by(entered.c.entered_at, CandidateRecord.id)
         )
         return result.all()
 
@@ -214,6 +225,8 @@ class CandidateService:
         record_id: uuid.UUID,
         target: LifecycleState,
         event_type: TimelineEventType,
+        cause: TransitionCause | None = None,
+        detail: dict[str, Any] | None = None,
     ) -> CandidateRecord:
         """Apply one admin-driven transition with its timeline entry, atomically.
 
@@ -226,7 +239,7 @@ class CandidateService:
         record = await self.get_visible_record(session=session, record_id=record_id, lock=True)
         current = record.lifecycle_state
         try:
-            self._lifecycle.transition(current, target)
+            self._lifecycle.transition(current, target, cause=cause)
         except TransitionNotPermitted:
             await self._db.rollback()  # release the row lock
             raise
@@ -240,6 +253,7 @@ class CandidateService:
             to_state=target,
             actor_id=session.account_identifier,
             at=now,
+            detail=detail,
         )
         return record
 
@@ -254,24 +268,46 @@ class CandidateService:
         await self._db.commit()
         return record
 
-    async def approve(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
-        """One_on_One_Scheduled -> Approved_Active, only by explicit admin action (5.1, 3.5)."""
-        record = await self._transition(
+    async def approve_uncommitted(
+        self,
+        *,
+        session: Session,
+        record_id: uuid.UUID,
+        event_type: TimelineEventType = TimelineEventType.APPROVED,
+        detail: dict[str, Any] | None = None,
+    ) -> CandidateRecord:
+        """The approve transition without committing, so a caller can add to the transaction.
+
+        One_on_One_Scheduled -> Approved_Active, only by explicit admin action (5.1, 3.5).
+        """
+        return await self._transition(
             session=session,
             record_id=record_id,
             target=LifecycleState.APPROVED_ACTIVE,
-            event_type=TimelineEventType.APPROVED,
+            event_type=event_type,
+            detail=detail,
         )
+
+    async def approve(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
+        """One_on_One_Scheduled -> Approved_Active, only by explicit admin action (5.1, 3.5)."""
+        record = await self.approve_uncommitted(session=session, record_id=record_id)
         await self._db.commit()
         return record
 
-    async def decline(
-        self, *, session: Session, record_id: uuid.UUID, message: str
+    async def decline_uncommitted(
+        self,
+        *,
+        session: Session,
+        record_id: uuid.UUID,
+        message: str,
+        event_type: TimelineEventType = TimelineEventType.DECLINED,
+        detail: dict[str, Any] | None = None,
     ) -> CandidateRecord:
-        """Under_Review / One_on_One_Scheduled -> Declined with a candidate-visible message.
+        """The decline transition without committing or notifying.
 
-        The decline commits before the notification is issued; a notification
-        failure is logged and never undoes it (6.6).
+        Also withdraws an open scheduling request in the same transaction
+        (one-on-one-scheduling 11.8). The caller commits, then calls
+        ``notify_decline``.
         """
         _require_admin(session)
         message = message.strip()
@@ -284,16 +320,38 @@ class CandidateService:
             session=session,
             record_id=record_id,
             target=LifecycleState.DECLINED,
-            event_type=TimelineEventType.DECLINED,
+            event_type=event_type,
+            detail=detail,
         )
         record.decline_message = message
         record.declined_at = record.updated_at
-        account_id = record.account_identifier
-        await self._db.commit()
+        await withdraw_open_requests(
+            self._db, record.id, session.account_identifier, record.updated_at
+        )
+        return record
+
+    async def notify_decline(self, record: CandidateRecord) -> None:
+        """Send the committed decline's message; a failure is logged, never raised (6.6)."""
         try:
-            await self._notifier.notify_decline(account_id=account_id, message=message)
+            await self._notifier.notify_decline(
+                account_id=record.account_identifier, message=record.decline_message or ""
+            )
         except Exception:
             logger.exception("decline notification failed for record %s", record.id)
+
+    async def decline(
+        self, *, session: Session, record_id: uuid.UUID, message: str
+    ) -> CandidateRecord:
+        """Under_Review / One_on_One_Scheduled -> Declined with a candidate-visible message.
+
+        The decline commits before the notification is issued; a notification
+        failure is logged and never undoes it (6.6).
+        """
+        record = await self.decline_uncommitted(
+            session=session, record_id=record_id, message=message
+        )
+        await self._db.commit()
+        await self.notify_decline(record)
         return record
 
     async def get_timeline(

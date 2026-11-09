@@ -11,6 +11,14 @@ Contracts consumed, each with the caller's bearer token:
 - ``GET /accounts/{account_id}`` returns that account (``email``,
   ``preferred_locale``, ...); an admin may read any account, anyone else only
   their own (404 otherwise). Used to address transactional email.
+
+Service-to-service, with the shared ``X-Internal-Api-Key`` instead of a user token
+(one-on-one-scheduling):
+
+- ``GET /internal/accounts/{account_id}/contact`` returns ``{email,
+  preferred_locale}`` of an Active account; 401 for a missing or wrong key, 404
+  for an unknown or non-Active account. Used where no caller token exists (the
+  Reminder) and for every scheduling notification.
 """
 
 import logging
@@ -70,17 +78,25 @@ class IdentityClient(Protocol):
     async def get_recipient(self, credentials: str, account_id: str) -> ResolvedRecipient: ...
 
 
+class IdentityContactClient(Protocol):
+    async def get_contact(self, account_id: str) -> ResolvedRecipient:
+        """Raises AccountNotFoundError (404) or IdentityUnavailableError (anything else)."""
+        ...
+
+
 class HttpIdentityClient:
     def __init__(
         self,
         *,
         base_url: str,
         timeout_seconds: float,
+        internal_api_key: str = "",
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._http = httpx.AsyncClient(
             base_url=base_url, timeout=timeout_seconds, transport=transport
         )
+        self._internal_api_key = internal_api_key
 
     async def aclose(self) -> None:
         await self._http.aclose()
@@ -135,6 +151,33 @@ class HttpIdentityClient:
             locale=locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE,
         )
 
+    async def get_contact(self, account_id: str) -> ResolvedRecipient:
+        """Contact lookup without a user token, through the internal contract."""
+        try:
+            response = await self._http.get(
+                f"/internal/accounts/{account_id}/contact",
+                headers={"X-Internal-Api-Key": self._internal_api_key},
+            )
+        except httpx.HTTPError as exc:
+            raise IdentityUnavailableError("identity-service request failed") from exc
+        if response.status_code == httpx.codes.NOT_FOUND:
+            raise AccountNotFoundError("identity-service has no such active account")
+        if response.status_code == httpx.codes.UNAUTHORIZED:
+            # Not a user error: the two services disagree on IDENTITY_INTERNAL_API_KEY.
+            logger.error("identity-service rejected the internal API key; check configuration")
+            raise IdentityUnavailableError("identity-service rejected the internal API key")
+        if response.status_code != httpx.codes.OK:
+            raise IdentityUnavailableError("identity-service returned an unexpected status")
+        try:
+            account = _RecipientRead.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise IdentityUnavailableError("identity-service returned an invalid body") from exc
+        locale = account.preferred_locale
+        return ResolvedRecipient(
+            email=account.email,
+            locale=locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE,
+        )
+
 
 class RecipientResolver(Protocol):
     async def resolve(self, account_id: str) -> ResolvedRecipient | None:
@@ -157,6 +200,21 @@ class IdentityRecipientResolver:
             IdentityUnauthenticatedError,
             AccountNotFoundError,
         ) as exc:
+            logger.warning("recipient for account %s not resolved: %s", account_id, exc)
+            return None
+        return recipient if recipient.email else None
+
+
+class ServiceRecipientResolver:
+    """Resolves recipients through the internal contact lookup; needs no caller token."""
+
+    def __init__(self, client: IdentityContactClient) -> None:
+        self._client = client
+
+    async def resolve(self, account_id: str) -> ResolvedRecipient | None:
+        try:
+            recipient = await self._client.get_contact(account_id)
+        except (IdentityUnavailableError, AccountNotFoundError) as exc:
             logger.warning("recipient for account %s not resolved: %s", account_id, exc)
             return None
         return recipient if recipient.email else None

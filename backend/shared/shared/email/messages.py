@@ -32,6 +32,25 @@ def direction_for(locale: Locale) -> Direction:
 
 
 @dataclass(frozen=True)
+class Attachment:
+    """One file attached to a message, carried through to the sender unchanged.
+
+    Validated by ``attachments.validate_attachments`` before any Send_Attempt.
+    """
+
+    # Basename only: at most 100 characters, no path separators or control characters.
+    filename: str
+    # "type/subtype"; must be in ``attachments.ALLOWED_ATTACHMENT_MEDIA_TYPES``.
+    media_type: str
+    content: bytes
+    # Content-Type parameters, e.g. {"method": "REQUEST", "charset": "utf-8"}.
+    parameters: Mapping[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "parameters", MappingProxyType(dict(self.parameters)))
+
+
+@dataclass(frozen=True)
 class PreparedMessage:
     # None only for an account-addressed trigger whose address could not be resolved.
     recipient_email: str | None
@@ -44,6 +63,8 @@ class PreparedMessage:
     # Ties the send to the triggering event; must not contain a plaintext token.
     correlation_ref: str
     actor_id: str | None = None
+    # Empty for every message that carries no file.
+    attachments: tuple[Attachment, ...] = ()
 
     def __post_init__(self) -> None:
         # Copy into a read-only mapping so the frozen object is immutable in depth.
@@ -60,3 +81,4 @@ class RenderedMessage:
     idempotency_key: str
     correlation_ref: str
     actor_id: str | None = field(default=None)
+    attachments: tuple[Attachment, ...] = ()

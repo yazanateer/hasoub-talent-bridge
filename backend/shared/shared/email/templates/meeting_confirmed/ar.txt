@@ -1,0 +1,15 @@
+تم تأكيد المقابلة الفردية مع ${counterparty}
+
+مرحبًا،
+
+تم تأكيد المقابلة الفردية مع ${counterparty}.
+
+البداية (UTC): ${start}
+المدة: ${duration}
+طريقة الانضمام: ${format_details}
+
+مرفقة دعوة تقويم. التفاصيل متاحة أيضًا هنا:
+
+${link}
+
+— Hasoub Talent Bridge

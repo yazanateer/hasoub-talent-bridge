@@ -1,0 +1,15 @@
+تذكير: مقابلة فردية مع ${counterparty} في ${start} (UTC)
+
+مرحبًا،
+
+هذا تذكير بمقابلتك الفردية القادمة مع ${counterparty}.
+
+البداية (UTC): ${start}
+المدة: ${duration}
+طريقة الانضمام: ${format_details}
+
+يعرض تطبيق التقويم الوقت بتوقيتك المحلي. التفاصيل:
+
+${link}
+
+— Hasoub Talent Bridge
