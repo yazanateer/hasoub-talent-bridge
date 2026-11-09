@@ -67,6 +67,10 @@ class Settings(BaseSettings, EmailSettings):
     # Signs the per-parse status-callback token ai-matching-service presents on
     # the internal callback endpoint. Local-only placeholder default.
     internal_callback_signing_key: str = "local-dev-callback-key"
+    # Shared key ai-matching-service presents in the X-Internal-Key header on the
+    # /internal/matching/* contract (matching-and-scoring). Local-only placeholder
+    # default; infra-baseline replaces it with network policy and SSM.
+    internal_service_key: str = "dev-internal-key"
     # Object_Storage_Interface selection; `local` is the only implementation until
     # infra-baseline adds `s3`.
     object_store_kind: str = "local"

@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
     ai_matching_client = HttpAiMatchingClient(
         base_url=settings.ai_matching_service_base_url,
         timeout_seconds=settings.ai_matching_client_timeout_seconds,
+        internal_key=settings.internal_service_key,
     )
 
     @asynccontextmanager

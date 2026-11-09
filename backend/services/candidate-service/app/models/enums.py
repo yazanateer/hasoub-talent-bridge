@@ -29,6 +29,10 @@ class TimelineEventType(enum.StrEnum):
     CV_PARSED = "cv_parsed"
     CV_PARSE_FAILED = "cv_parse_failed"
     CV_CONFIRMED = "cv_confirmed"
+    # Matching events (matching-and-scoring); written by ai-matching-service through
+    # the internal matching contract when an HL_Admin recommends a candidate whose
+    # band for a job is below Recommended (PRD A7).
+    MATCH_OVERRIDE_RECOMMENDED = "match_override_recommended"
 
 
 class ParseStatus(enum.StrEnum):

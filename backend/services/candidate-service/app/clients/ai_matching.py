@@ -13,8 +13,15 @@ Contract consumed:
   resolves it against its configured candidate-service base URL.
 - ``GET /cv-versions/{cv_version_id}/extraction`` answers ``200 {cv_version_id,
   fields: [{name, value, confidence, provenance: {start, end, text}}]}``.
+- ``POST /internal/profile-events`` with ``{record_id, facts_version_id,
+  occurred_at}`` and the shared ``X-Internal-Key`` header answers ``202
+  {accepted: true}`` (matching-and-scoring C3). Idempotent on the matching side;
+  the caller logs a failure and never raises it to the Candidate, since the
+  matching reconcile heals a missed event.
 """
 
+import uuid
+from datetime import datetime
 from typing import Protocol
 
 import httpx
@@ -64,10 +71,22 @@ class StructuredExtraction(BaseModel):
     fields: list[ExtractedField]
 
 
+class ProfileConfirmedEvent(BaseModel):
+    """C3 body: identifiers only, as opaque strings on the wire."""
+
+    record_id: str
+    facts_version_id: str
+    occurred_at: datetime
+
+
 class AiMatchingClient(Protocol):
     async def request_parse(self, req: ParseRequest) -> ParseAccepted: ...
 
     async def get_structured_extraction(self, cv_version_id: str) -> StructuredExtraction: ...
+
+    async def notify_profile_confirmed(
+        self, *, record_id: uuid.UUID, facts_version_id: uuid.UUID, occurred_at: datetime
+    ) -> None: ...
 
 
 class HttpAiMatchingClient:
@@ -76,11 +95,14 @@ class HttpAiMatchingClient:
         *,
         base_url: str,
         timeout_seconds: float,
+        internal_key: str,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._http = httpx.AsyncClient(
             base_url=base_url, timeout=timeout_seconds, transport=transport
         )
+        # Presented only on the /internal/* contract, never on the parse routes.
+        self._internal_headers = {"X-Internal-Key": internal_key}
 
     async def aclose(self) -> None:
         await self._http.aclose()
@@ -108,3 +130,22 @@ class HttpAiMatchingClient:
             return StructuredExtraction.model_validate_json(response.content)
         except ValidationError as exc:
             raise AiMatchingUnavailableError(_BAD_BODY) from exc
+
+    async def notify_profile_confirmed(
+        self, *, record_id: uuid.UUID, facts_version_id: uuid.UUID, occurred_at: datetime
+    ) -> None:
+        event = ProfileConfirmedEvent(
+            record_id=str(record_id),
+            facts_version_id=str(facts_version_id),
+            occurred_at=occurred_at,
+        )
+        try:
+            response = await self._http.post(
+                "/internal/profile-events",
+                json=event.model_dump(mode="json"),
+                headers=self._internal_headers,
+            )
+        except httpx.HTTPError as exc:
+            raise AiMatchingUnavailableError(_FAILED) from exc
+        if response.status_code not in (httpx.codes.OK, httpx.codes.ACCEPTED):
+            raise AiMatchingUnavailableError(_BAD_STATUS)

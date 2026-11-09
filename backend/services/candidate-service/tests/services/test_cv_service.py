@@ -296,6 +296,42 @@ async def test_review_correct_and_confirm(db_session: AsyncSession) -> None:
     assert await _facts_count(db_session) == 1
 
 
+async def test_confirm_notifies_matching_after_commit_and_survives_its_failure(
+    db_session: AsyncSession,
+) -> None:
+    """matching-and-scoring C3: confirmation never depends on ai-matching being up."""
+    for notify_available in (True, False):
+        account = f"acct-{uuid.uuid4()}"
+        record = await _record(db_session, account)
+        env = Env(db_session)
+        env.ai.notify_available = notify_available
+        version = await env.service.upload(
+            session=_candidate(account), file=UploadedFile("cv.pdf", PDF_BYTES)
+        )
+        await env.service.apply_reported_status(
+            version_id=version.id,
+            attempt=1,
+            status=ParseStatus.PARSED,
+            token=env.service.callback_token(version.id, 1),
+        )
+
+        confirmed = await env.service.confirm(
+            session=_candidate(account), version_id=version.id, corrections={}
+        )
+
+        assert confirmed.parse_status is ParseStatus.CONFIRMED
+        facts = await db_session.scalar(
+            select(ConfirmedCvFacts).where(ConfirmedCvFacts.version_id == version.id)
+        )
+        assert facts is not None
+        if notify_available:
+            [(record_id, facts_version_id, occurred_at)] = env.ai.confirmed
+            assert record_id == record.id and facts_version_id == version.id
+            assert occurred_at == facts.confirmed_at
+        else:
+            assert env.ai.confirmed == []
+
+
 async def test_confirm_requires_parsed_and_ownership(db_session: AsyncSession) -> None:
     owner, other = f"acct-{uuid.uuid4()}", f"acct-{uuid.uuid4()}"
     await _record(db_session, owner)

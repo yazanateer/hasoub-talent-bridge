@@ -15,12 +15,13 @@ SERVICE_DIR = Path(__file__).resolve().parents[2]
 
 
 def test_revisions_form_one_linear_chain() -> None:
-    # cv-upload-and-parsing and transactional-email each add a revision; they must
-    # chain one after the other, never fork into two heads.
+    # cv-upload-and-parsing, transactional-email and matching-and-scoring each add a
+    # revision; they must chain one after the other, never fork into two heads.
     script = ScriptDirectory.from_config(Config(str(SERVICE_DIR / "alembic.ini")))
     chain = [rev.revision for rev in script.walk_revisions()]
-    assert script.get_heads() == ["0004_email_delivery"]
+    assert script.get_heads() == ["0005_match_override_event"]
     assert chain == [
+        "0005_match_override_event",
         "0004_email_delivery",
         "0003_cv_upload",
         "0002_candidate_registration",

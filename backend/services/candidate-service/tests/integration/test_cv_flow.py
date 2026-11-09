@@ -38,10 +38,21 @@ class FakeAiMatchingPeer:
     def __init__(self) -> None:
         self.available = True
         self.jobs: list[dict[str, object]] = []
+        # C3 profile-confirmed events, as received (matching-and-scoring).
+        self.profile_events: list[dict[str, object]] = []
+        # False fails only the C3 route while parsing and extraction stay up.
+        self.accepts_profile_events = True
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         if not self.available:
             raise httpx.ConnectError("refused", request=request)
+        if request.method == "POST" and request.url.path == "/internal/profile-events":
+            if not self.accepts_profile_events:
+                raise httpx.ConnectError("refused", request=request)
+            if request.headers.get("X-Internal-Key") != "dev-internal-key":
+                return httpx.Response(401)
+            self.profile_events.append(httpx.Response(200, content=request.content).json())
+            return httpx.Response(202, json={"accepted": True})
         if request.method == "POST" and request.url.path == "/parse-jobs":
             job = httpx.Response(200, content=request.content).json()
             self.jobs.append(job)
@@ -105,6 +116,7 @@ async def flow(
     app.state.ai_matching_client = HttpAiMatchingClient(
         base_url="http://ai-matching.internal",
         timeout_seconds=5,
+        internal_key="dev-internal-key",
         transport=httpx.MockTransport(peer.handle),
     )
     app.dependency_overrides[get_session] = lambda: db_session

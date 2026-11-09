@@ -1,6 +1,7 @@
+import hmac
 from collections.abc import Awaitable, Callable
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +18,7 @@ from app.db.session import get_session
 from app.services.candidates import CandidateService
 from app.services.cv import CvService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
+from app.services.matching_export import MatchingExportService
 from app.services.notifications import Notifier, NotifierFactory
 from app.services.object_storage import ObjectStore
 from app.services.session import Role, Session
@@ -86,6 +88,24 @@ def require_role(*allowed: Role) -> Callable[..., Awaitable[Session]]:
     return check
 
 
+def require_internal_key(
+    x_internal_key: str | None = Header(default=None, alias="X-Internal-Key"),
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> None:
+    """Service-to-service guard for the /internal/matching/* contract (matching-and-scoring).
+
+    The caller (ai-matching-service) presents INTERNAL_SERVICE_KEY in the
+    X-Internal-Key header. The comparison is constant-time; a missing or wrong key
+    is 401, so nothing downstream runs. Production ingress must not route
+    /internal/* publicly.
+    """
+    presented = x_internal_key or ""
+    if not presented or not hmac.compare_digest(
+        presented.encode("utf-8"), settings.internal_service_key.encode("utf-8")
+    ):
+        raise AuthenticationRequired("A valid internal service key is required.")
+
+
 def get_candidate_service(
     db: AsyncSession = Depends(get_session),  # noqa: B008
     notifier: Notifier = Depends(get_notifier),  # noqa: B008
@@ -103,3 +123,10 @@ def get_cv_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> CvService:
     return CvService(db, settings, store, ai_matching, clock)
+
+
+def get_matching_export_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> MatchingExportService:
+    return MatchingExportService(db, clock)

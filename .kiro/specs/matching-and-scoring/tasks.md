@@ -37,18 +37,20 @@ frontend TypeScript/React (npm). Checks per affected service: `uv run ruff check
 run build`. The one new runtime dependency is `pgvector` (MIT).
 
 - [ ] 1. candidate-service: internal matching contract (C1, C2 stub, C6)
-  - [ ] 1.1 Configuration and the internal-key dependency
+  - [x] 1.1 Configuration and the internal-key dependency
     - Add `INTERNAL_SERVICE_KEY` (default `dev-internal-key`) to
       `backend/services/candidate-service/app/core/config.py` and `.env.example`;
       add `require_internal_key` to `app/api/deps.py` (constant-time compare of
       the `X-Internal-Key` header, 401 on mismatch)
     - _Requirements: 8.5, NFR 1.1_
-  - [ ] 1.2 Timeline event type for the override
+  - [x] 1.2 Timeline event type for the override
     - Add `TimelineEventType.MATCH_OVERRIDE_RECOMMENDED = "match_override_recommended"`
-      to `app/models/enums.py`; no table change (the enum is stored as a string
-      column; verify with the existing enum tests)
+      to `app/models/enums.py`. Spec deviation found at execution: the column is a
+      native PostgreSQL enum (`candidate_timeline_event_type`), so the value needs
+      an Alembic revision (`0005_match_override_event`) adding it with
+      `ALTER TYPE ... ADD VALUE IF NOT EXISTS`, the same pattern as `0003`
     - _Requirements: 4.5, NFR 2.1_
-  - [ ] 1.3 MatchingExportService
+  - [x] 1.3 MatchingExportService
     - Create `app/services/matching_export.py` with `list_eligible(since, cursor,
       limit)` and `get_eligible(record_id)` building `EligibleProfile` from
       `CandidateRecord` (current rows only) plus `CvService.current_confirmed_facts`;
@@ -58,29 +60,49 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       and is written as a query with the predicate `tier = 'ai_usable'` ready for
       the spec-6 table; `append_override_event(event)` reuses `TimelineService.append`
       and is idempotent on `detail.idempotency_key`
+    - Done 2026-11-09. The service returns dataclasses (`EligibleProfile`,
+      `EligibleProfilePage`, `AiUsableNotes`, `OverrideEvent`); 1.4 maps them to
+      the Pydantic schemas. `updated_at` on an item is the later of the profile
+      change and the facts confirmation so a `since` pull sees confirmations.
+      The C2 statement is defined but gated by `NOTES_TABLE_EXISTS = False`
+      until spec 6 creates `candidate_admin_note` (columns assumed: id, body,
+      updated_at, record_id, tier); spec 6 flips the flag.
     - _Requirements: 5.9, 6.1, 4.5, NFR 1.3_
-  - [ ] 1.4 Internal router and schemas
+  - [x] 1.4 Internal router and schemas
     - Create `app/schemas/matching_export.py` (`EligibleProfileOut`,
       `EligibleProfilePageOut`, `NotesOut`, `TimelineEventIn`) and
       `app/api/internal_matching.py` with `GET /internal/matching/profiles`,
       `GET /internal/matching/profiles/{record_id}`, `GET /internal/matching/notes`,
       `POST /internal/matching/timeline-events` (204, idempotent), all behind
       `require_internal_key`; include it in `app/api/router.py`
+    - Done 2026-11-09. `limit` is `Query(ge=1, le=200)`, default 100; `since` is an
+      ISO datetime; `TimelineEventIn.event_type` is the literal
+      `match_override_recommended`. Router-level dependency makes the key check
+      run before body validation, so a wrong key is always 401.
     - _Requirements: 5.9, 6.1, 4.5_
-  - [ ] 1.5 Profile-confirmed notification (C3)
+  - [x] 1.5 Profile-confirmed notification (C3)
     - Extend `app/clients/ai_matching.py` (`AiMatchingClient` Protocol +
       `HttpAiMatchingClient`) with `notify_profile_confirmed(record_id,
       facts_version_id)` posting to `/internal/profile-events` with the internal
       key; call it at the end of `CvService.confirm` after the commit, catching
       `AiMatchingUnavailableError` and logging it so confirmation never fails
       because matching is down
+    - Done 2026-11-09. `HttpAiMatchingClient` takes `internal_key` (from
+      `INTERNAL_SERVICE_KEY`) and sends it only on `/internal/profile-events`,
+      never on the parse routes. The C3 body also carries `occurred_at` =
+      `confirmed_at`, as the design's contract shows.
     - _Requirements: 7.1_
-  - [ ] 1.6 candidate-service tests for the contract
+  - [x] 1.6 candidate-service tests for the contract
     - Unit: export excludes contact fields and unconfirmed records; notes query
       text contains the `ai_usable` predicate; timeline event idempotency.
       Integration (marked, skipped without `DATABASE_URL`): the four endpoints
       with and without the internal key; `confirm` still succeeds when the fake
       ai-matching client raises
+    - Done 2026-11-09. Unit coverage lives in `tests/services/test_matching_export.py`,
+      `tests/api/test_internal_matching_api.py` and `tests/clients/test_ai_matching.py`;
+      the marked integration flow is `tests/integration/test_internal_matching_flow.py`
+      (eight tests over the real app and database). The integration tests were
+      written without a local PostgreSQL and first run in CI.
     - _Requirements: 5.9, 6.1, 4.5, 7.1, NFR 1.3_
 
 - [ ] 2. ai-matching-service: dependencies and configuration
