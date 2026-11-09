@@ -1,0 +1,483 @@
+# Implementation Plan
+
+**Status:** approved (2026-11-09)
+
+<!--
+Rules for this file (Kiro parses this syntax; keep it exact):
+- Every task is a coding activity: write, modify or test code. No deployment,
+  no "gather user feedback", no manual QA steps.
+- Tasks are ordered so each one builds on the previous and leaves the project
+  in a working state.
+- Every task references the requirement(s) it satisfies.
+- Sub-tasks use decimal numbering (2.1, 2.2). Keep nesting to two levels.
+- `- [ ]*` marks an optional task (nice-to-have; can be skipped).
+- Mark a task `[x]` only after it is implemented and verified.
+-->
+
+## Overview
+
+This plan implements `matching-and-scoring` across `ai-matching-service` (the
+owner of every new artifact: snapshots, match results, guidance, search,
+shortlist, override log), two small additive contracts in `candidate-service`
+(eligible confirmed profiles, the ai-usable notes contract, the override timeline
+event, and a profile-confirmed notification), and three frontend pages. Jobs and
+admin notes do not exist yet (specs 7 and 6): this plan consumes their published
+contracts through typed clients with a `fixture` job source and a `none` notes
+source selected by configuration, so the whole feature runs and is tested locally
+with no cloud account and no dependency on those specs' timing.
+
+The scoring core is deterministic; the `Model_Client_Interface` only phrases
+explanations, guidance and parses the admin's query, and every model output passes
+a grounding step that drops anything not backed by provided evidence. Human-only
+notes are excluded by data path: the only notes endpoint filters
+`tier = 'ai_usable'` at the owner's database. Backend is Python 3.12 (uv),
+frontend TypeScript/React (npm). Checks per affected service: `uv run ruff check
+.`, `uv run ruff format --check .`, `uv run mypy .`, `uv run pytest`; frontend:
+`npm run lint && npm run format:check && npm run typecheck && npm run test && npm
+run build`. The one new runtime dependency is `pgvector` (MIT).
+
+- [ ] 1. candidate-service: internal matching contract (C1, C2 stub, C6)
+  - [ ] 1.1 Configuration and the internal-key dependency
+    - Add `INTERNAL_SERVICE_KEY` (default `dev-internal-key`) to
+      `backend/services/candidate-service/app/core/config.py` and `.env.example`;
+      add `require_internal_key` to `app/api/deps.py` (constant-time compare of
+      the `X-Internal-Key` header, 401 on mismatch)
+    - _Requirements: 8.5, NFR 1.1_
+  - [ ] 1.2 Timeline event type for the override
+    - Add `TimelineEventType.MATCH_OVERRIDE_RECOMMENDED = "match_override_recommended"`
+      to `app/models/enums.py`; no table change (the enum is stored as a string
+      column; verify with the existing enum tests)
+    - _Requirements: 4.5, NFR 2.1_
+  - [ ] 1.3 MatchingExportService
+    - Create `app/services/matching_export.py` with `list_eligible(since, cursor,
+      limit)` and `get_eligible(record_id)` building `EligibleProfile` from
+      `CandidateRecord` (current rows only) plus `CvService.current_confirmed_facts`;
+      `facts_version_id`/`facts` are null until a version is Confirmed; contact
+      fields (`contact_email`, `phone_number`) are never included;
+      `ai_usable_notes(record_id)` returns an empty list with fingerprint `"none"`
+      and is written as a query with the predicate `tier = 'ai_usable'` ready for
+      the spec-6 table; `append_override_event(event)` reuses `TimelineService.append`
+      and is idempotent on `detail.idempotency_key`
+    - _Requirements: 5.9, 6.1, 4.5, NFR 1.3_
+  - [ ] 1.4 Internal router and schemas
+    - Create `app/schemas/matching_export.py` (`EligibleProfileOut`,
+      `EligibleProfilePageOut`, `NotesOut`, `TimelineEventIn`) and
+      `app/api/internal_matching.py` with `GET /internal/matching/profiles`,
+      `GET /internal/matching/profiles/{record_id}`, `GET /internal/matching/notes`,
+      `POST /internal/matching/timeline-events` (204, idempotent), all behind
+      `require_internal_key`; include it in `app/api/router.py`
+    - _Requirements: 5.9, 6.1, 4.5_
+  - [ ] 1.5 Profile-confirmed notification (C3)
+    - Extend `app/clients/ai_matching.py` (`AiMatchingClient` Protocol +
+      `HttpAiMatchingClient`) with `notify_profile_confirmed(record_id,
+      facts_version_id)` posting to `/internal/profile-events` with the internal
+      key; call it at the end of `CvService.confirm` after the commit, catching
+      `AiMatchingUnavailableError` and logging it so confirmation never fails
+      because matching is down
+    - _Requirements: 7.1_
+  - [ ] 1.6 candidate-service tests for the contract
+    - Unit: export excludes contact fields and unconfirmed records; notes query
+      text contains the `ai_usable` predicate; timeline event idempotency.
+      Integration (marked, skipped without `DATABASE_URL`): the four endpoints
+      with and without the internal key; `confirm` still succeeds when the fake
+      ai-matching client raises
+    - _Requirements: 5.9, 6.1, 4.5, 7.1, NFR 1.3_
+
+- [ ] 2. ai-matching-service: dependencies and configuration
+  - [ ] 2.1 Add `pgvector` and the new settings
+    - Add `pgvector` (MIT) to `backend/services/ai-matching-service/pyproject.toml`
+      and run `uv sync`; extend `app/core/config.py` with
+      `IDENTITY_SERVICE_BASE_URL`, `IDENTITY_CLIENT_TIMEOUT_SECONDS` (≤ 10),
+      `INTERNAL_SERVICE_KEY`, `JOB_SOURCE_KIND` (`fixture`), `JOB_SERVICE_BASE_URL`,
+      `JOB_FIXTURE_PATH`, `NOTES_SOURCE_KIND` (`none`), `EMBEDDING_CLIENT_KIND`
+      (`local`), `EMBEDDING_DIMENSION` (`1024`), `BAND_RECOMMENDED_MIN` (`70`),
+      `BAND_POSSIBLE_MIN` (`50`), `MATCH_RECONCILE_INTERVAL_SECONDS` (`300`),
+      `MATCH_MAX_ATTEMPTS` (`3`), `SEARCH_MIN_SIMILARITY` (`0.25`),
+      `SEARCH_PAGE_SIZE_MAX` (`100`), each with a local default; add a
+      `BandThresholds` value object with validation `possible < recommended`
+    - _Requirements: 1.2, 8.5, 8.6_
+  - [ ] 2.2 Document every key in `.env.example`
+    - Add the keys above with their local defaults and one-line comments to
+      `backend/services/ai-matching-service/.env.example`; no secret values
+    - _Requirements: 8.5_
+  - [ ] 2.3 Config tests
+    - Extend `tests/core/test_config.py`: defaults load with no env; invalid band
+      ordering and unknown kinds are rejected at startup with messages naming the
+      supported values
+    - _Requirements: 8.5, 8.6_
+
+- [ ] 3. ai-matching-service: models and the `0003_matching` migration
+  - [ ] 3.1 Define the matching models
+    - Create `app/models/candidate_snapshot.py` (`CandidateSnapshot`: `record_id`
+      PK, `account_identifier` indexed, `lifecycle_state`, `eligible`,
+      `facts_version_id`, `profile` JSONB without contact fields, `facts` JSONB,
+      `skills` ARRAY(Text) with GIN index, `location_norm`, `years_experience`,
+      `search_text`, generated `search_tsv` tsvector ('simple') with GIN index,
+      `embedding` `Vector(EMBEDDING_DIMENSION)`, `notes_fingerprint`,
+      `synced_at`), `app/models/job_snapshot.py` (`JobSnapshot`),
+      `app/models/match_result.py` (`MatchResult` with `UniqueConstraint(record_id,
+      job_id)`, `CHECK score BETWEEN 0 AND 100`, `Band` enum, `explanation` and
+      `components` JSONB, input identifiers, `stale`, `failure_count`),
+      `app/models/cv_guidance.py` (`CvGuidance`), `app/models/shortlist.py`
+      (`JobShortlist`, `OverrideLog` append-only), `app/models/match_task.py`
+      (`MatchTask` with the partial unique index on pending tasks),
+      `app/models/model_invocation.py` (`ModelInvocation`); export all from
+      `app/models/__init__.py`
+    - _Requirements: 1.1, 1.2, 4.3, 4.5, 7.4, 7.6, 7.7, 8.4, NFR 2.1, NFR 2.2_
+  - [ ] 3.2 Generate and hand-review the Alembic revision
+    - `uv run alembic revision --autogenerate -m "matching snapshots, results, shortlist"`;
+      review the vector column (import `pgvector.sqlalchemy`), the generated
+      tsvector column, the GIN indexes, the partial unique index and the CHECK;
+      `uv run alembic upgrade head` against the compose database
+    - _Requirements: 7.4, 7.8_
+  - [ ] 3.3 Migration test
+    - Extend `tests/alembic/test_migrations.py`: offline SQL render includes
+      `0003`, creates no `EXTENSION`; integration upgrade head succeeds and the
+      `candidate_snapshot.embedding` column has type `vector`
+    - _Requirements: 7.8, 8.2_
+
+- [ ] 4. ai-matching-service: identity client and request auth
+  - [ ] 4.1 Session resolution and role dependencies
+    - Create `app/services/session.py` (`Role`, `Session`), `app/clients/identity.py`
+      (`IdentityClient` Protocol, `HttpIdentityClient` calling `GET /auth/me` with
+      timeout and fixed error strings, mirroring candidate-service), and extend
+      `app/api/deps.py` with `get_identity_client`, `get_current_session`,
+      `require_role`, `require_internal_key`; add `app/services/errors.py`
+      (`AuthenticationRequired`, `Forbidden`, `NotFound`, `DependencyUnavailable`,
+      `BelowThresholdConfirmation`) and an exception handler producing the spec-2
+      error envelope in `app/main.py`
+    - _Requirements: 3.6, 3.8, 5.10, NFR 1.1_
+  - [ ] 4.2 Tests
+    - Unit: 401 before 403 ordering, unrecognised role → 403, error strings never
+      contain the base URL; fake identity client in `tests/fakes.py`
+    - _Requirements: 5.10, NFR 1.1_
+
+- [ ] 5. ai-matching-service: peer clients for profiles, jobs and notes
+  - [ ] 5.1 CandidateProfileClient (C1)
+    - Create `app/clients/candidate_profiles.py` with `list_profiles(since,
+      cursor)` and `get_profile(record_id)` against `/internal/matching/profiles`,
+      sending `X-Internal-Key`; typed `EligibleProfile`/`ProfilePage` models;
+      `CandidateServiceUnavailableError` on failure
+    - _Requirements: 5.9, 7.1_
+  - [ ] 5.2 JobClient with http and fixture implementations (C4)
+    - Create `app/clients/jobs.py` with `JobRead`, `JobPage`, `JobClient`
+      Protocol, `HttpJobClient` (`GET /jobs?status=Open...`, `GET /jobs/{id}`) and
+      `FixtureJobClient` reading `JOB_FIXTURE_PATH`; `build_job_client(settings)`
+      rejects unknown kinds; add `app/fixtures/jobs.json` with at least six
+      invented jobs (junior and mid, EN/AR/HE titles, required and nice-to-have
+      skills)
+    - _Requirements: 1.3, 8.1, 8.2, 8.6, 8.8_
+  - [ ] 5.3 NotesClient with http and none implementations (C2)
+    - Create `app/clients/notes.py` with `NotesRead(record_id, notes, fingerprint)`
+      as the only notes type in the service, `HttpNotesClient` and `NoNotesClient`
+      (empty, fingerprint `"none"`); `build_notes_client(settings)`
+    - _Requirements: 6.1, 6.3, 8.1, 8.6_
+  - [ ] 5.4 Timeline event on the existing candidate client (C6)
+    - Extend `app/clients/candidate.py` with `post_timeline_event(event)` sending
+      the internal key; `TimelineEventOut` schema; retries as `report_status`
+    - _Requirements: 4.5, NFR 2.1_
+  - [ ] 5.5 Contract tests
+    - `tests/clients/`: each client against a stub transport implementing the
+      contract plus timeout / 5xx / connection-refused fixtures; fixture job file
+      validates against `JobRead`; `NoNotesClient` returns the `none` fingerprint
+    - _Requirements: 8.2, 8.3_
+
+- [ ] 6. ai-matching-service: skill normalisation and local embeddings
+  - [ ] 6.1 SkillNormalizer and vocabulary
+    - Create `app/data/skills.json` (canonical token → aliases in EN/AR/HE,
+      e.g. `kubernetes: [k8s, كوبرنيتس, קוברנטיס]`) and `app/data/cities.json`;
+      create `app/services/skills.py` with `normalize(term)`, `find_skills(fields,
+      free_text) -> list[SkillEvidence]` (whole-word, case-insensitive, strength
+      `listed` / `context` / `academic` by the field it was found in), and
+      `normalize_location`
+    - _Requirements: 2.6, 1.7, 1.8, 5.5_
+  - [ ] 6.2 Embedding_Client_Interface
+    - Create `app/services/embeddings.py` with `EmbeddingClient` Protocol,
+      `LocalEmbeddingClient` (deterministic hashed character n-gram vectors,
+      L2-normalised, padded to `EMBEDDING_DIMENSION`, pure Python, no network) and
+      `build_embedding_client(settings)` (`local` only; `bedrock` is a future
+      switch); `cosine(a, b)` helper
+    - _Requirements: 8.1, 8.2, 8.3, 8.6_
+  - [ ] 6.3 Tests
+    - Unit: aliases and three scripts normalise to one token; whole-word
+      boundaries (`c` vs `c++`); local embedding is deterministic, fixed-length
+      and ranks a paraphrase above an unrelated text
+    - _Requirements: 2.6, 8.2_
+
+- [ ] 7. ai-matching-service: deterministic scorer
+  - [ ] 7.1 MatchScorer
+    - Create `app/services/scorer.py` with `ScoreBreakdown`, `Strength`, `Gap`,
+      `Uncertainty`, `EvidenceRef`, `band_for(score, thresholds)` and
+      `score(candidate, job, notes, thresholds)`: required coverage 55, nice-to-have
+      15, semantic similarity 15, education/project evidence 15; a requirement
+      with `context`/`academic` evidence is a Strength, with `listed` only an
+      Uncertainty, absent a Gap with severity by requirement type; years never
+      subtract; clamp to 0–100; pure and deterministic
+    - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.11, 2.1_
+  - [ ] 7.2 Scorer tests
+    - Unit: band boundaries 49/50/69/70 with default and custom thresholds;
+      required gap vs nice-to-have gap; listed-only → Uncertainty; academic
+      evidence → Strength. Property (Hypothesis, ≥ 100 examples, tagged P1–P4):
+      range, determinism, every required skill in exactly one list, years never
+      lower the score
+    - _Requirements: 1.1, 1.2, 1.5, 1.6, 1.7, 1.8, 1.11_
+
+- [ ] 8. ai-matching-service: Model_Client_Interface extension and grounding
+  - [ ] 8.1 Extend ModelClient and the stub
+    - In `app/services/model_client.py` add `explain(breakdown, language) ->
+      ExplanationDraft`, `guide(profile, gaps, language) -> list[GuidanceDraft]`,
+      `parse_query(query) -> QueryIntent` to the Protocol; implement them in
+      `StubModelClient`: template sentences from `app/data/templates/{en,ar,he}.json`
+      (reason ≤ 3 sentences), rule-based guidance drafts, and a rule-based query
+      parser (list-intent words in EN/AR/HE, skills and cities via
+      `SkillNormalizer`, job reference by title substring); the query is a data
+      field of the structured input, never concatenated into instructions
+    - _Requirements: 1.4, 2.5, 3.3, 5.5, 5.8, 8.1, 8.2_
+  - [ ] 8.2 Grounding
+    - Create `app/services/grounding.py` with `ground_explanation(draft,
+      breakdown) -> Explanation` (drops items whose `evidence_key` is not in the
+      breakdown, and any item naming a skill/employer/date/number absent from the
+      input strings; trims the reason to three sentences) and
+      `ground_guidance(drafts, profile, gaps) -> list[GuidanceItem]` (≤ 7,
+      each with `why` and an evidence reference or a gap reference)
+    - _Requirements: 2.1, 2.2, 2.3, 3.3_
+  - [ ] 8.3 Model invocation logging
+    - Create `app/services/invocations.py`: an async wrapper recording
+      `ModelInvocation(purpose, input_ids, duration_ms, outcome)` around every
+      `ModelClient`/`EmbeddingClient` call; `input_ids` carries identifiers and a
+      query hash only; the wrapper accepts notes only as a `NotesRead` produced by
+      `NotesClient` and rejects (raises and records an `outcome=rejected_input`
+      row) any call that passes raw note text or an unknown notes type
+    - _Requirements: 8.4, 6.6_
+  - [ ] 8.4 Tests
+    - Unit: stub explain/guide/parse_query in three languages; instruction-like
+      query text yields a plain intent; grounding drops ungrounded items and keeps
+      grounded ones; invocation log holds no personal data; passing raw note
+      text into a model input is rejected and recorded. Property P5: any draft,
+      after grounding, cites only input evidence keys
+    - _Requirements: 2.1, 2.2, 2.5, 5.8, 8.4, 6.6_
+
+- [ ] 9. ai-matching-service: snapshot synchronisation
+  - [ ] 9.1 SnapshotSync
+    - Create `app/services/snapshot.py` with `sync_candidate`, `sync_candidates`,
+      `sync_job`, `sync_jobs`, `mark_stale_for_candidate`, `mark_stale_for_job`:
+      build `eligible` (not Declined and `facts_version_id` present), normalised
+      `skills`, `location_norm`, `search_text` (profile + facts + ai-usable note
+      texts), embedding, `notes_fingerprint`; when `facts_version_id`, `job.version`
+      or the notes fingerprint changes, mark dependent `MatchResult`/`CvGuidance`
+      rows Stale
+    - _Requirements: 1.3, 4.3, 5.9, 6.3, 6.4, 7.4, 7.5_
+  - [ ] 9.2 Tests
+    - Unit with fake clients: eligibility rules; contact fields never land in the
+      snapshot; fingerprint change marks results Stale. Property P6: a human-only
+      text injected into the fake candidate-service (outside C2) never appears in
+      `search_text`, `facts`, `profile`, the embedding input or any recorded model
+      input
+    - _Requirements: 4.3, 5.9, 6.1, 6.2, 6.4, 6.5, NFR 1.3_
+
+- [ ] 10. ai-matching-service: MatchService
+  - [ ] 10.1 Compute and read paths
+    - Create `app/services/matching.py` with `compute(record_id, job_id)`
+      (scorer → explain → ground → persist with input identifiers, `stale=False`;
+      skip when the stored identifiers already equal the inputs; a job that is not
+      Open does not get a new result), `get_self`, `list_self` (Approved_Active
+      only, open jobs only, own `account_identifier`), `ranking(job_id, band)`
+      (eligible only, ordered by Band then score desc), `request_recompute`
+    - _Requirements: 1.1, 1.4, 1.9, 1.10, 1.11, 2.4, 3.1, 3.6, 3.7, 3.8, 4.1, 4.2, 4.3, 4.8, 7.3, 7.7_
+  - [ ] 10.2 Schemas
+    - Create `app/schemas/matching.py` with the self and admin shapes from the
+      design (`MatchSelf`, `MatchAdmin`, `ExplanationSelf`, `ExplanationAdmin`,
+      `NotConfirmedOut`, `JobSummaryOut`, `BandOut`); self shapes carry no
+      components, notes, other record ids or ranking position
+    - _Requirements: 3.7, 6.3, NFR 1.2, NFR 1.3_
+  - [ ] 10.3 Tests
+    - Unit: ordering, band filter, not-confirmed path, lifecycle gate, own-record
+      rule → not found, no recompute on equal identifiers. Integration: compute
+      persists one row per pair; a counting fake model asserts zero invocations on
+      reads
+    - _Requirements: 1.9, 1.10, 3.1, 3.6, 3.8, 4.1, 4.3, 7.3, 7.7_
+
+- [ ] 11. ai-matching-service: GuidanceService
+  - [ ] 11.1 Guidance computation and reads
+    - Create `app/services/guidance.py` with `compute(record_id, job_id | None)`
+      (candidates from required gaps of the target job or the most frequent
+      required skills across open jobs, missing profile sections, listed-only
+      skills → `model.guide` → `ground_guidance` → ≤ 7 items) and `get_self`
+      (not-confirmed path, own-record rule); schemas `CvGuidanceSelf`,
+      `GuidanceItemOut`
+    - _Requirements: 3.3, 3.4, 3.5, 3.6, 2.2_
+  - [ ] 11.2 Tests
+    - Unit: ≤ 7 items each with `why`; job-specific guidance leads with that job's
+      required gaps; not-confirmed returns `NotConfirmedOut`; another candidate's
+      guidance → not found
+    - _Requirements: 3.3, 3.4, 3.5, 3.6_
+
+- [ ] 12. ai-matching-service: SearchService
+  - [ ] 12.1 Filters, list intent, rank intent
+    - Create `app/services/search.py` with `search(filters, query, page)`: SQL
+      predicates over `candidate_snapshot` (eligible only) for Filters; for a
+      query obtain `QueryIntent` via the model client; `list` intent → exhaustive
+      `skills @> ...` / `location_norm` query; `rank` intent → reciprocal-rank
+      fusion of `ts_rank(search_tsv)` and `embedding <=> query_embedding` top-50
+      each, or Match_Result order when a job is referenced (with `job_band`);
+      keep a hit only with a lexical/skill match or similarity ≥
+      `SEARCH_MIN_SIMILARITY`; build `SearchExplanation` (matched filters, matched
+      facts with Evidence); `no_match=True` when nothing qualifies; schemas
+      `SearchIn` (query ≤ 500 chars), `SearchResultPageOut`
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 7.8_
+  - [ ] 12.2 Tests
+    - Integration (DB): filters exact set; list intent returns every matching
+      eligible snapshot and none other (property P7 over seeded data); rank intent
+      with job reference uses match scores; no-match path; a query whose words
+      exist only in a human-only text (seeded outside C2) returns nothing;
+      1,000 seeded snapshots answer within 5 s
+    - _Requirements: 5.1, 5.3, 5.4, 5.7, 6.2, 7.8_
+
+- [ ] 13. ai-matching-service: ShortlistService (Recommendation_Action)
+  - [ ] 13.1 Recommend with the below-threshold gate
+    - Create `app/services/shortlist.py` with `recommend(session, job_id,
+      record_id, confirm_below_threshold)`: Band below Recommended and no
+      confirmation → raise `BelowThresholdConfirmation(score, band)`; otherwise
+      insert `JobShortlist` and, when below threshold, `OverrideLog` in one
+      transaction, then `post_timeline_event` (failure → enqueue
+      `MatchTask(kind=timeline_retry)`); `list_for_job`; schemas `ShortlistIn`,
+      `ShortlistEntryOut`, `BelowThresholdOut`
+    - _Requirements: 4.4, 4.5, 4.6, 4.7, NFR 2.1_
+  - [ ] 13.2 Tests
+    - Unit and integration: 409 payload carries score and band and writes
+      nothing; confirmation writes shortlist + override log and posts C6 with the
+      override id as idempotency key; Recommended band needs no confirmation and
+      writes no override; no path changes a candidate or application state
+    - _Requirements: 4.4, 4.5, 4.6, 4.7_
+
+- [ ] 14. ai-matching-service: MatchWorker and Reconciler
+  - [ ] 14.1 Task processing
+    - Create `app/worker/match_worker.py` (`MatchWorker.handle(task_id)`:
+      `candidate_changed` → sync candidate, compute every open job pair and
+      guidance; `job_changed` → sync job, compute every eligible candidate;
+      `pair`; `timeline_retry`; bounded by `MATCH_MAX_ATTEMPTS`, last good result
+      kept Stale on failure, `failure_count` incremented) and
+      `app/services/tasks.py` (`MatchTaskService.enqueue(kind, record_id,
+      job_id)` idempotent on the pending-task index, using the existing `JobQueue`)
+    - _Requirements: 7.1, 7.2, 7.5, 7.6, 7.7_
+  - [ ] 14.2 Reconciler
+    - Create `app/worker/reconciler.py` (`run_once`: pull C1 and C4 with `since`
+      = last run, enqueue tasks for changed identifiers; `start`/`stop` with
+      `MATCH_RECONCILE_INTERVAL_SECONDS`, `0` disables)
+    - _Requirements: 7.1, 7.2, 7.5_
+  - [ ] 14.3 Tests
+    - Integration: event → task → results computed and previous ones Stale during
+      recompute; job edit recomputes all pairs; unchanged inputs produce no second
+      compute; failing model → Stale kept, retries bounded; reconcile heals a
+      missed event
+    - _Requirements: 7.1, 7.2, 7.5, 7.6, 7.7_
+
+- [ ] 15. ai-matching-service: routers and wiring
+  - [ ] 15.1 User-facing and internal routers
+    - Create `app/api/matches.py` (`GET /matches/me`, `GET /matches/me/jobs/{job_id}`),
+      `app/api/guidance.py` (`GET /guidance/me`, `GET /guidance/me/jobs/{job_id}`),
+      `app/api/admin_matching.py` (`GET /admin/jobs/{job_id}/ranking`,
+      `POST /admin/jobs/{job_id}/ranking/recompute` 202, `POST/GET
+      /admin/jobs/{job_id}/shortlist`, `POST /admin/search`,
+      `GET /admin/candidates/{record_id}/matches`), `app/api/internal_events.py`
+      (`POST /internal/profile-events`, `POST /internal/job-events`, 202, behind
+      `require_internal_key`); role dependencies at the router; include all in
+      `app/api/router.py`
+    - _Requirements: 3.1, 3.5, 4.1, 4.2, 4.4, 4.8, 5.10, 7.1, 7.2_
+  - [ ] 15.2 Application wiring
+    - In `app/main.py` build the identity, profile, job, notes and embedding
+      clients, the `MatchWorker` and `Reconciler`, register them in the lifespan
+      next to `ParseWorker`, and expose services through `app/api/deps.py`
+      factories (`get_match_service`, `get_guidance_service`, `get_search_service`,
+      `get_shortlist_service`, `get_task_service`)
+    - _Requirements: 8.1, 8.3, 8.6_
+  - [ ] 15.3 API tests
+    - `tests/api/test_matching_api.py`: 401/403/404 matrix for self and admin
+      endpoints; self payloads contain no admin-only fields; internal endpoints
+      refuse without the key; 202 on events
+    - _Requirements: 3.6, 3.7, 3.8, 5.10, NFR 1.1, NFR 1.2_
+
+- [ ] 16. ai-matching-service: evaluation set
+  - [ ] 16.1 Eval data and runner
+    - Create `tests/evals/matching_eval.json` (≥ 10 invented candidate–job pairs
+      with expected Band and expected `required` gaps; ≥ 5 natural-language
+      queries with expected result sets, in EN/AR/HE) and
+      `tests/evals/test_eval_set.py` running them through the stub model and
+      local embeddings, printing a scoreboard and failing on any mismatch
+    - _Requirements: 8.7, 8.8, 1.2, 1.5, 5.3_
+
+- [ ] 17. Frontend: matching API, hooks and candidate matches page
+  - [ ] 17.1 API module and hooks
+    - Create `frontend/src/lib/matching/matchingApi.ts` (base `/ai`: matches,
+      guidance, ranking, recompute, shortlist, search) and
+      `frontend/src/lib/matching/useMatching.ts` (TanStack Query hooks; 409
+      `below_threshold_confirmation_required` surfaced to the caller)
+    - _Requirements: 3.1, 4.4, 5.2_
+  - [ ] 17.2 CandidateMatchesPage
+    - Create `frontend/src/pages/CandidateMatchesPage.tsx` (route
+      `/candidate/matches`, Candidate guard in `App.tsx`): open jobs with own
+      score, `BandBadge`, expandable `ExplanationList` (reason, strengths, gaps,
+      uncertainties), `GuidanceList` panel (general and per job), not-confirmed
+      and stale states; no warning tied to the score; i18n keys in `en.json`,
+      `ar.json`, `he.json`; RTL-safe layout
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 7.5, NFR 3_
+  - [ ] 17.3 Tests
+    - Vitest: score and band render, explanation lists, not-confirmed state,
+      stale note, RTL render with `dir="rtl"`; all strings via `t()`
+    - _Requirements: 3.1, 3.5, NFR 3_
+
+- [ ] 18. Frontend: admin ranking and search pages
+  - [ ] 18.1 AdminJobRankingPage
+    - Create `frontend/src/pages/AdminJobRankingPage.tsx` (route
+      `/admin/jobs/:jobId/ranking`, HL_Admin guard): ordered table, Band filter,
+      Stale label with recompute button, "Recommend" action using
+      `BelowThresholdDialog` on 409 then confirming; link from
+      `AdminCandidateRecordPage` to the candidate's matches
+    - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.6, 4.8, NFR 3_
+  - [ ] 18.2 AdminSearchPage
+    - Create `frontend/src/pages/AdminSearchPage.tsx` (route `/admin/search`):
+      Filters form (skills, education, location, stage, min years, availability),
+      query box (≤ 500 chars), results with `SearchExplanation`, `no_match` state;
+      link from `AdminPage`
+    - _Requirements: 5.1, 5.2, 5.6, 5.7, NFR 3_
+  - [ ] 18.3 Tests
+    - Vitest: ranking order and band filter; 409 → dialog → confirm → success;
+      declined dialog sends nothing; search results and no-match state; RTL render
+    - _Requirements: 4.4, 4.6, 5.7, NFR 3_
+
+- [ ] 19. Cross-service integration and full-suite verification (no cloud)
+  - [ ] 19.1 End-to-end local flow with fixtures
+    - Add marked `integration` tests exercising: candidate confirm in
+      `candidate-service` → C3 → `MatchTask` → snapshot → results for every
+      fixture job → `GET /matches/me`; admin ranking, search (filter, list, rank),
+      recommend below threshold → 409 → confirm → override log → C6 timeline entry
+      visible through the existing admin timeline endpoint; PRD A1 (unconfirmed
+      candidate absent from search) and A5 (human-only text never matches); the
+      whole suite runs with `JOB_SOURCE_KIND=fixture`, `NOTES_SOURCE_KIND=none`,
+      `EMBEDDING_CLIENT_KIND=local`, `MODEL_CLIENT_KIND=stub` and no network to
+      any external provider
+    - _Requirements: 4.5, 5.9, 6.2, 7.1, 8.2, 8.3_
+  - [ ] 19.2 Roadmap and documentation sync
+    - Update `docs/roadmap.md` row 10 status, document the C1–C6 contracts in
+      `backend/services/ai-matching-service/README.md` and
+      `backend/services/candidate-service/README.md`, and note the `fixture`/`none`
+      switches that specs 6 and 7 replace
+    - _Requirements: 8.3, 8.5_
+
+- [ ] 20. Final checkpoint: full stack green, local providers, no cloud
+  - Ensure the backend suites for `ai-matching-service` and `candidate-service`
+    (`uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .`,
+    `uv run pytest`) and the frontend suite (`npm run lint && npm run
+    format:check && npm run typecheck && npm run test && npm run build`) pass
+    with no cloud environment, that the eval set passes, and that the contract
+    and integration tests pass. Ask the user if questions arise.
+  - _Requirements: 8.2, 8.7_
+
+## Notes
+
+- Specs 6 and 7 replace `NoNotesClient` and `FixtureJobClient` by implementing
+  contracts C2 and C4 and flipping `NOTES_SOURCE_KIND=http` /
+  `JOB_SOURCE_KIND=http`; no change to scoring, search or guidance logic.
+- `bedrock` implementations of `ModelClient` and `EmbeddingClient` belong to
+  `infra-baseline` (spec 12); the `EMBEDDING_DIMENSION` default of 1024 matches
+  Cohere embed-multilingual-v3 so no migration is needed at switch time.
