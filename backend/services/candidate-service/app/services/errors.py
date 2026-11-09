@@ -6,7 +6,7 @@ services never import FastAPI.
 
 from datetime import datetime
 
-from app.models.enums import LifecycleState, ParseStatus
+from app.models.enums import DeletionStatus, LifecycleState, ParseStatus
 
 
 class ServiceError(Exception):
@@ -213,3 +213,63 @@ class DependencyUnavailable(ServiceError):
 
     code = "dependency_unavailable"
     message = "A required service is unavailable. Try again shortly."
+
+
+class AuditUnavailable(ServiceError):
+    """503: the File_View_Audit_Log entry could not be written, so no data is returned (9.7)."""
+
+    code = "audit_unavailable"
+    message = "The request could not be recorded. Try again shortly."
+
+
+class DeletionConflict(Conflict):
+    """409: the Deletion_Request's current status does not allow the action."""
+
+    def __init__(self, current: DeletionStatus, message: str) -> None:
+        super().__init__(message)
+        self.current = current
+
+
+class DeletionAlreadyOpen(Conflict):
+    """409: the record already has an open Deletion_Request (12.2)."""
+
+    code = "deletion_already_open"
+    message = "A deletion request is already open for this candidate."
+
+
+class DeletionNotCancellable(DeletionConflict):
+    """409: only a Requested deletion request can be cancelled (12.5)."""
+
+    code = "deletion_not_cancellable"
+
+    def __init__(self, current: DeletionStatus) -> None:
+        super().__init__(
+            current, f"The deletion request cannot be cancelled; it is {current.value}."
+        )
+
+
+class DeletionNotFulfillable(DeletionConflict):
+    """409: only a Requested deletion request can be fulfilled (13.2)."""
+
+    code = "deletion_not_fulfillable"
+
+    def __init__(self, current: DeletionStatus) -> None:
+        super().__init__(
+            current, f"The deletion request cannot be fulfilled; it is {current.value}."
+        )
+
+
+class DeletionNotRetryable(DeletionConflict):
+    """409: retry applies to Erasing, Completed_Pending_Downstream and Completed (design D2)."""
+
+    code = "deletion_not_retryable"
+
+    def __init__(self, current: DeletionStatus) -> None:
+        super().__init__(current, f"The deletion request cannot be retried; it is {current.value}.")
+
+
+class ErasureStorageFailed(ServiceError):
+    """502: an Original_File could not be deleted; status stays Erasing (13.10)."""
+
+    code = "erasure_storage_failed"
+    message = "Stored CV files could not be deleted. Retry the erasure."

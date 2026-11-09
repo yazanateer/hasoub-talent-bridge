@@ -6,6 +6,7 @@ import { CandidateProfileForm } from "@/components/CandidateProfileForm";
 import { EDITABLE_STATES } from "@/lib/candidates/candidatesApi";
 import {
   CANDIDATE_CV_PATH,
+  CANDIDATE_FILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
 import { CANDIDATE_SCHEDULING_PATH } from "@/lib/scheduling/paths";
@@ -64,6 +65,12 @@ export function CandidateProfilePage() {
           className="text-primary underline-offset-4 hover:underline"
         >
           {t("scheduling.nav")}
+        </Link>
+        <Link
+          to={CANDIDATE_FILE_PATH}
+          className="text-primary underline-offset-4 hover:underline"
+        >
+          {t("file.selfLink")}
         </Link>
       </div>
       {candidate.lifecycle_state === "Declined" && (

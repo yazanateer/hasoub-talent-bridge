@@ -13,18 +13,26 @@ from app.schemas.parse import (
     ParseRequestIn,
     StructuredExtractionOut,
 )
-from app.services.parsing import ExtractionNotFound, ParseJobService
+from app.services.parsing import CvVersionErased, ExtractionNotFound, ParseJobService
 
 router = APIRouter()
 
 
-@router.post("/parse-jobs", status_code=status.HTTP_202_ACCEPTED, response_model=ParseAcceptedOut)
+@router.post(
+    "/parse-jobs",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=ParseAcceptedOut,
+    responses={409: {"description": "The CV version was erased."}},
+)
 async def create_parse_job(
     body: ParseRequestIn,
     parsing: ParseJobService = Depends(get_parse_job_service),  # noqa: B008
 ) -> ParseAcceptedOut:
     # Idempotent per (cv_version_id, attempt): a repeat returns the same acceptance.
-    job = await parsing.submit(**body.model_dump())
+    try:
+        job = await parsing.submit(**body.model_dump())
+    except CvVersionErased as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This CV version was erased.") from exc
     return ParseAcceptedOut(cv_version_id=job.cv_version_id)
 
 

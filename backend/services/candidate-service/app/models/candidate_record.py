@@ -60,6 +60,9 @@ class CandidateRecord(Base):
     decline_message: Mapped[str | None] = mapped_column(Text)
     # Recorded decline time for cooling-period evaluation (Requirements 6.5, 7.3).
     declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set once the record is erased (candidate-file-and-admin-notes 13.16): the row
+    # stays as an inert shell for its timeline, and every query treats it as absent.
+    erased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from app import models  # noqa: F401  (registers every table on Base.metadata)
 from app.core.config import get_settings
 from app.db.base import Base
+from app.models import human_only_note  # noqa: F401  (kept out of app.models on purpose)
 
 config = context.config
 

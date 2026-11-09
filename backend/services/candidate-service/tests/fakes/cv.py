@@ -5,6 +5,8 @@ import zipfile
 
 from app.clients.ai_matching import (
     AiMatchingUnavailableError,
+    ErasureAck,
+    ErasureRequest,
     ExtractedField,
     FieldProvenance,
     ParseAccepted,
@@ -37,6 +39,12 @@ class FakeObjectStore:
     async def open(self, *, ref: str) -> bytes:
         return self.objects[ref][0]
 
+    async def delete(self, *, ref: str) -> None:
+        self.objects.pop(ref, None)
+
+    async def exists(self, *, ref: str) -> bool:
+        return ref in self.objects
+
 
 class FakeAiMatching:
     def __init__(self, *, available: bool = True) -> None:
@@ -67,3 +75,8 @@ class FakeAiMatching:
         if not self.available:
             raise AiMatchingUnavailableError("ai-matching-service request failed")
         return StructuredExtraction(cv_version_id=cv_version_id, fields=self.fields)
+
+    async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck:
+        if not self.available:
+            raise AiMatchingUnavailableError("ai-matching-service request failed")
+        return ErasureAck(erasure_id=req.erasure_id, erased_cv_version_ids=req.cv_version_ids)

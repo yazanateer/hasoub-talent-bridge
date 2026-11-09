@@ -321,5 +321,179 @@
       "writeUp": "Enter a write-up of 1 to 10000 characters.",
       "declineMessage": "Enter a message of 1 to 2000 characters."
     }
+  },
+  "file": {
+    "adminTitle": "Candidate file",
+    "selfTitle": "Your file",
+    "selfIntro": "What HasoubLabs holds about you and where you stand.",
+    "openFile": "Open the full candidate file",
+    "selfLink": "Your file",
+    "backToRecord": "Back to the candidate record",
+    "tabs": {
+      "file": "File",
+      "notes": "Notes",
+      "audit": "Access log"
+    },
+    "sections": {
+      "profile": "Profile",
+      "status": "Status",
+      "declineMessage": "Message from HasoubLabs",
+      "cv": "CV",
+      "timeline": "Timeline",
+      "deletion": "Deletion request"
+    },
+    "cv": {
+      "empty": "No CV has been uploaded.",
+      "current": "Current version",
+      "uploadedAt": "Uploaded {{date}}",
+      "facts": "Confirmed CV information",
+      "noFacts": "No CV information has been confirmed yet.",
+      "openOriginal": "Open the original file",
+      "unavailable": "The original file is unavailable."
+    },
+    "timeline": {
+      "empty": "No events yet.",
+      "by": "by <bdi>{{actor}}</bdi>",
+      "events": {
+        "registered": "Registered",
+        "re_registered": "Registered again",
+        "moved_to_review": "Moved to review",
+        "scheduled_one_on_one": "One-on-one scheduled",
+        "approved": "Approved",
+        "declined": "Declined",
+        "placed": "Placed",
+        "cv_uploaded": "CV uploaded",
+        "cv_reuploaded": "New CV version uploaded",
+        "cv_parsing": "CV processing started",
+        "cv_parsed": "CV ready for review",
+        "cv_parse_failed": "CV processing failed",
+        "cv_confirmed": "CV information confirmed",
+        "note_created": "Note added",
+        "note_edited": "Note edited",
+        "note_deleted": "Note deleted",
+        "deletion_requested": "Data deletion requested",
+        "deletion_cancelled": "Data deletion request cancelled",
+        "deletion_erasing": "Data erasure started",
+        "deletion_completed": "Data erasure completed",
+        "deletion_completed_pending_downstream": "Data erased; AI data erasure pending",
+        "other": "Other event"
+      }
+    },
+    "deletionStatus": "Status: {{status}}",
+    "errors": {
+      "not_found": "This candidate file was not found.",
+      "audit_unavailable": "The view could not be recorded, so the file is not shown. Try again shortly.",
+      "dependency_unavailable": "A required service is unavailable. Try again shortly.",
+      "generic": "The file could not be loaded. Try again."
+    }
+  },
+  "notes": {
+    "title": "Admin notes",
+    "intro": "Only HasoubLabs admins see notes. Candidates never see them.",
+    "empty": "No notes yet.",
+    "add": "Add a note",
+    "body": "Note",
+    "tierLegend": "Who may use this note?",
+    "tier": {
+      "AI_Usable": "AI may use this note",
+      "Human_Only": "Human only, never used by AI"
+    },
+    "tierHelp": {
+      "AI_Usable": "Later matching and search may use it.",
+      "Human_Only": "Excluded from every AI input, search and match."
+    },
+    "save": "Save note",
+    "saving": "Saving...",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "saveEdit": "Save changes",
+    "meta": "<bdi>{{author}}</bdi> · {{date}}",
+    "edited": "edited",
+    "count": "{{count}} / 5000",
+    "errors": {
+      "tier": "Choose who may use this note.",
+      "body": "Write 1 to 5000 characters.",
+      "validation_error": "Check the note: choose who may use it and write 1 to 5000 characters.",
+      "forbidden": "Only the author can change this note.",
+      "not_found": "This note or candidate no longer exists.",
+      "dependency_unavailable": "A required service is unavailable. Try again shortly.",
+      "generic": "The note could not be saved. Try again."
+    }
+  },
+  "audit": {
+    "title": "Access log",
+    "intro": "Every time an HL admin viewed this candidate's data.",
+    "empty": "No views recorded.",
+    "columns": {
+      "admin": "Admin",
+      "view": "Viewed",
+      "time": "When"
+    },
+    "viewTypes": {
+      "file": "Full file",
+      "timeline": "Timeline",
+      "notes": "Notes",
+      "cv": "CV",
+      "cv_original_file": "Original CV file"
+    },
+    "loadMore": "Load more",
+    "loading": "Loading...",
+    "errors": {
+      "generic": "The access log could not be loaded. Try again."
+    }
+  },
+  "deletion": {
+    "status": {
+      "Requested": "Requested",
+      "Erasing": "Erasing",
+      "Completed": "Completed",
+      "Completed_Pending_Downstream": "Completed, AI data pending",
+      "Cancelled": "Cancelled"
+    },
+    "admin": {
+      "title": "Deletion requests",
+      "intro": "Candidates who asked HasoubLabs to erase their data.",
+      "link": "Deletion requests",
+      "filter": "Status",
+      "all": "All",
+      "empty": "No deletion requests.",
+      "columns": {
+        "record": "Candidate record",
+        "status": "Status",
+        "requestedAt": "Requested",
+        "updatedAt": "Updated",
+        "actions": "Actions"
+      },
+      "fulfil": "Fulfil and erase",
+      "retry": "Retry",
+      "working": "Working...",
+      "lastError": "Last attempt failed: {{code}}"
+    },
+    "self": {
+      "title": "Delete my data",
+      "intro": "You can ask HasoubLabs to erase the data it holds about you.",
+      "request": "Ask HasoubLabs to delete my data",
+      "confirmTitle": "Confirm your request",
+      "confirmBody": "This asks HasoubLabs to erase your data: your profile, your CVs and the information derived from them. Once HasoubLabs fulfils it, it cannot be undone.",
+      "confirmCheck": "I understand and want HasoubLabs to erase my data.",
+      "confirm": "Send the deletion request",
+      "back": "Go back",
+      "statusLabel": "Your deletion request: {{status}}",
+      "requestedAt": "Requested {{date}}",
+      "cancel": "Cancel my request",
+      "cancelling": "Cancelling...",
+      "sending": "Sending..."
+    },
+    "errors": {
+      "deletion_already_open": "A deletion request is already open.",
+      "deletion_not_cancellable": "The request can no longer be cancelled; it is {{status}}.",
+      "deletion_not_fulfillable": "The request cannot be fulfilled; it is {{status}}.",
+      "deletion_not_retryable": "The request cannot be retried; it is {{status}}.",
+      "erasure_storage_failed": "Stored CV files could not be deleted. Retry the erasure.",
+      "not_found": "The request or candidate was not found.",
+      "dependency_unavailable": "A required service is unavailable. Try again shortly.",
+      "generic": "The action could not be completed. Try again."
+    }
   }
 }

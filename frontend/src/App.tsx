@@ -4,17 +4,22 @@ import { AuthNavigationBridge } from "@/components/AuthNavigationBridge";
 import { RouteGuard } from "@/components/RouteGuard";
 import { NOT_AUTHORIZED_PATH, SIGN_IN_PATH } from "@/lib/auth/navigation";
 import {
+  ADMIN_DELETION_REQUESTS_PATH,
   ADMIN_REVIEW_QUEUE_PATH,
   CANDIDATE_CV_PATH,
+  CANDIDATE_FILE_PATH,
   CANDIDATE_PROFILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
 import { CANDIDATE_SCHEDULING_PATH } from "@/lib/scheduling/paths";
 import AccountPage from "@/pages/AccountPage";
+import AdminCandidateFilePage from "@/pages/AdminCandidateFilePage";
 import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
+import AdminDeletionRequestsPage from "@/pages/AdminDeletionRequestsPage";
 import AdminPage from "@/pages/AdminPage";
 import AdminReviewQueuePage from "@/pages/AdminReviewQueuePage";
 import CandidateCvPage from "@/pages/CandidateCvPage";
+import CandidateFilePage from "@/pages/CandidateFilePage";
 import CandidateProfilePage from "@/pages/CandidateProfilePage";
 import CandidateRegistrationPage from "@/pages/CandidateRegistrationPage";
 import CandidateSchedulingPage from "@/pages/CandidateSchedulingPage";
@@ -47,6 +52,7 @@ export default function App() {
             path={CANDIDATE_SCHEDULING_PATH}
             element={<CandidateSchedulingPage />}
           />
+          <Route path={CANDIDATE_FILE_PATH} element={<CandidateFilePage />} />
         </Route>
         <Route element={<RouteGuard roles={["HL_Admin"]} />}>
           <Route path="/admin" element={<AdminPage />} />
@@ -57,6 +63,14 @@ export default function App() {
           <Route
             path="/admin/candidates/:recordId"
             element={<AdminCandidateRecordPage />}
+          />
+          <Route
+            path="/admin/candidates/:recordId/file"
+            element={<AdminCandidateFilePage />}
+          />
+          <Route
+            path={ADMIN_DELETION_REQUESTS_PATH}
+            element={<AdminDeletionRequestsPage />}
           />
         </Route>
       </Routes>

@@ -17,6 +17,9 @@ MAX_AI_MATCHING_TIMEOUT_SECONDS = 30.0
 # 10 MiB, the Maximum_File_Size applied when MAX_CV_FILE_SIZE_BYTES is absent or
 # invalid (cv-upload-and-parsing, Requirement 2.2).
 DEFAULT_MAX_CV_FILE_SIZE_BYTES = 10 * 1024 * 1024
+# File_View_Audit_Log page bounds (candidate-file-and-admin-notes, Requirement 10.2).
+DEFAULT_AUDIT_LOG_PAGE_SIZE = 50
+MAX_AUDIT_LOG_PAGE_SIZE = 100
 # Local-development shared secret for identity-service's `/internal` API
 # (one-on-one-scheduling). Refused at startup outside APP_ENV=dev.
 DEV_INTERNAL_API_KEY = "local-dev-identity-internal-key"
@@ -49,6 +52,29 @@ def resolve_max_cv_file_size(raw: str | None) -> int:
     except ValueError:
         size = 0
     return size if size > 0 else DEFAULT_MAX_CV_FILE_SIZE_BYTES
+
+
+def _clamp_page_size(size: int) -> int:
+    return max(1, min(MAX_AUDIT_LOG_PAGE_SIZE, size))
+
+
+def resolve_audit_page_size(raw: str | None, requested_limit: int | None = None) -> int:
+    """The audit page size, always in 1..100.
+
+    A requested ``limit`` wins and is clamped. Otherwise AUDIT_LOG_PAGE_SIZE is used:
+    out of range clamps to the nearest bound; absent or non-numeric falls back to 50.
+    """
+    if requested_limit is not None:
+        return _clamp_page_size(requested_limit)
+    try:
+        size = float(raw) if raw is not None else math.nan
+    except ValueError:
+        size = math.nan
+    if math.isnan(size):
+        return DEFAULT_AUDIT_LOG_PAGE_SIZE
+    if math.isinf(size):
+        return MAX_AUDIT_LOG_PAGE_SIZE if size > 0 else 1
+    return _clamp_page_size(int(size))
 
 
 class Settings(BaseSettings, EmailSettings):
@@ -89,6 +115,11 @@ class Settings(BaseSettings, EmailSettings):
     presigned_url_ttl_seconds: int = Field(default=300, gt=0)
     # Raw text, read through ``max_cv_file_size``.
     max_cv_file_size_bytes: str | None = None
+    # Credential an internal caller presents on the AI_Notes_Contract
+    # (X-Internal-Credential). No code default: absent or empty disables the contract.
+    internal_ai_notes_token: str | None = None
+    # Raw text, read through ``audit_page_size``.
+    audit_log_page_size: str | None = None
 
     # one-on-one-scheduling. Raw text, read through
     # ``reminder_rules.resolve_reminder_lead``: an
@@ -127,6 +158,9 @@ class Settings(BaseSettings, EmailSettings):
     @property
     def max_cv_file_size(self) -> int:
         return resolve_max_cv_file_size(self.max_cv_file_size_bytes)
+
+    def audit_page_size(self, requested_limit: int | None = None) -> int:
+        return resolve_audit_page_size(self.audit_log_page_size, requested_limit)
 
 
 def check_internal_api_key(settings: Settings) -> None:

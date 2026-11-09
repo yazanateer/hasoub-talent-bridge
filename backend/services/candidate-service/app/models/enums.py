@@ -42,6 +42,17 @@ class TimelineEventType(enum.StrEnum):
     MEETING_RESCHEDULED = "meeting_rescheduled"
     MEETING_CANCELLED = "meeting_cancelled"
     MEETING_OUTCOME_RECORDED = "meeting_outcome_recorded"
+    # Admin note events (candidate-file-and-admin-notes); ``detail`` carries the
+    # note id and tier, never the body. Admin-only on the timeline.
+    NOTE_CREATED = "note_created"
+    NOTE_EDITED = "note_edited"
+    NOTE_DELETED = "note_deleted"
+    # Deletion_Request status changes (candidate-file-and-admin-notes).
+    DELETION_REQUESTED = "deletion_requested"
+    DELETION_CANCELLED = "deletion_cancelled"
+    DELETION_ERASING = "deletion_erasing"
+    DELETION_COMPLETED = "deletion_completed"
+    DELETION_COMPLETED_PENDING_DOWNSTREAM = "deletion_completed_pending_downstream"
 
 
 class ParseStatus(enum.StrEnum):
@@ -101,3 +112,28 @@ class ReminderStatus(enum.StrEnum):
     FAILED = "Failed"
     CANCELLED = "Cancelled"
     SKIPPED = "Skipped"
+
+
+class NoteTier(enum.StrEnum):
+    """The tier of an Admin_Note: which of the two note tables holds it."""
+
+    AI_USABLE = "AI_Usable"
+    HUMAN_ONLY = "Human_Only"
+
+
+class ViewType(enum.StrEnum):
+    """What an HL_Admin was shown, per File_View_Audit_Log entry."""
+
+    FILE = "file"
+    TIMELINE = "timeline"
+    NOTES = "notes"
+    CV = "cv"
+    CV_ORIGINAL_FILE = "cv_original_file"
+
+
+class DeletionStatus(enum.StrEnum):
+    REQUESTED = "Requested"
+    ERASING = "Erasing"
+    COMPLETED = "Completed"
+    COMPLETED_PENDING_DOWNSTREAM = "Completed_Pending_Downstream"
+    CANCELLED = "Cancelled"

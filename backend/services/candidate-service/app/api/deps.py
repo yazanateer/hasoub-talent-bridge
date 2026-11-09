@@ -1,14 +1,17 @@
+import hmac
 from collections.abc import Awaitable, Callable
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_matching import AiMatchingClient
 from app.clients.identity import (
     IdentityClient,
+    IdentityRecipientResolver,
     IdentityUnauthenticatedError,
     IdentityUnavailableError,
+    RecipientResolver,
     UnrecognizedRoleError,
 )
 from app.core.clock import Clock, utcnow
@@ -46,6 +49,14 @@ def get_scheduling_notifier(request: Request) -> SchedulingNotifier:
     """The process-wide scheduling notifier; resolves recipients without a caller token."""
     notifier: SchedulingNotifier = request.app.state.scheduling_notifier
     return notifier
+
+
+def get_recipient_resolver(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),  # noqa: B008
+    identity: IdentityClient = Depends(get_identity_client),  # noqa: B008
+) -> RecipientResolver:
+    """Resolves recipients with the caller's credentials, bound per request."""
+    return IdentityRecipientResolver(identity, credentials.credentials if credentials else "")
 
 
 def get_object_store(request: Request) -> ObjectStore:
@@ -93,6 +104,26 @@ def require_role(*allowed: Role) -> Callable[..., Awaitable[Session]]:
         return session
 
     return check
+
+
+async def require_internal_caller(
+    credential: str | None = Header(default=None, alias="X-Internal-Credential"),  # noqa: B008
+    bearer: HTTPAuthorizationCredentials | None = Depends(_bearer),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> None:
+    """Authorize an internal service on the AI_Notes_Contract (7.4, 7.5).
+
+    Accepts only the configured INTERNAL_AI_NOTES_TOKEN; when it is unset or empty
+    nobody is accepted. A user session of any Role may never use the contract, so
+    a bearer token without the credential is 403; nothing valid at all is 401.
+    Never calls identity-service.
+    """
+    token = settings.internal_ai_notes_token
+    if token and credential is not None and hmac.compare_digest(credential, token):
+        return
+    if bearer is not None and bearer.credentials:
+        raise Forbidden()
+    raise AuthenticationRequired("A valid internal credential is required.")
 
 
 def get_candidate_service(

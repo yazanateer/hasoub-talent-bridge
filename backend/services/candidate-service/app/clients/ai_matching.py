@@ -13,6 +13,12 @@ Contract consumed:
   resolves it against its configured candidate-service base URL.
 - ``GET /cv-versions/{cv_version_id}/extraction`` answers ``200 {cv_version_id,
   fields: [{name, value, confidence, provenance: {start, end, text}}]}``.
+- ``POST /erasure-requests`` with ``{erasure_id, record_id, cv_version_ids}``
+  answers ``200 {erasure_id, erased_cv_version_ids}``; idempotent, so a repeat
+  returns the same body (candidate-file-and-admin-notes 13.5, design D1).
+
+This module carries only opaque identifiers and CV parse inputs. It must never
+import the human-only note model or the admin notes service (Requirement 6.1).
 """
 
 from typing import Protocol
@@ -64,10 +70,23 @@ class StructuredExtraction(BaseModel):
     fields: list[ExtractedField]
 
 
+class ErasureRequest(BaseModel):
+    erasure_id: str
+    record_id: str
+    cv_version_ids: list[str]
+
+
+class ErasureAck(BaseModel):
+    erasure_id: str
+    erased_cv_version_ids: list[str]
+
+
 class AiMatchingClient(Protocol):
     async def request_parse(self, req: ParseRequest) -> ParseAccepted: ...
 
     async def get_structured_extraction(self, cv_version_id: str) -> StructuredExtraction: ...
+
+    async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck: ...
 
 
 class HttpAiMatchingClient:
@@ -108,3 +127,18 @@ class HttpAiMatchingClient:
             return StructuredExtraction.model_validate_json(response.content)
         except ValidationError as exc:
             raise AiMatchingUnavailableError(_BAD_BODY) from exc
+
+    async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck:
+        try:
+            response = await self._http.post("/erasure-requests", json=req.model_dump())
+        except httpx.HTTPError as exc:
+            raise AiMatchingUnavailableError(_FAILED) from exc
+        if response.status_code != httpx.codes.OK:
+            raise AiMatchingUnavailableError(_BAD_STATUS)
+        try:
+            ack = ErasureAck.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise AiMatchingUnavailableError(_BAD_BODY) from exc
+        if ack.erasure_id != req.erasure_id:
+            raise AiMatchingUnavailableError(_BAD_BODY)
+        return ack

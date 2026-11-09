@@ -15,12 +15,14 @@ SERVICE_DIR = Path(__file__).resolve().parents[2]
 
 
 def test_revisions_form_one_linear_chain() -> None:
-    # cv-upload-and-parsing, transactional-email and one-on-one-scheduling each add
-    # a revision; they must chain one after the other, never fork into two heads.
+    # cv-upload-and-parsing, transactional-email, one-on-one-scheduling and
+    # candidate-file-and-admin-notes each add a revision; they must chain one
+    # after the other, never fork into two heads.
     script = ScriptDirectory.from_config(Config(str(SERVICE_DIR / "alembic.ini")))
     chain = [rev.revision for rev in script.walk_revisions()]
-    assert script.get_heads() == ["0005_one_on_one_scheduling"]
+    assert script.get_heads() == ["0006_candidate_file_tables"]
     assert chain == [
+        "0006_candidate_file_tables",
         "0005_one_on_one_scheduling",
         "0004_email_delivery",
         "0003_cv_upload",
@@ -50,4 +52,4 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0005_one_on_one_scheduling"
+    assert version == "0006_candidate_file_tables"

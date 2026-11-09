@@ -64,3 +64,14 @@ async def test_refs_cannot_escape_the_root(tmp_path: Path) -> None:
     store = LocalObjectStore(root=tmp_path / "store", signing_key="k")
     with pytest.raises(ObjectNotFound):
         await store.open(ref="../outside")
+
+
+async def test_delete_is_idempotent_and_exists_tracks_it(tmp_path: Path) -> None:
+    store = LocalObjectStore(root=tmp_path, signing_key="k")
+    ref = await store.put(key="cv/r/v/original", data=b"%PDF-1", content_type="application/pdf")
+    assert await store.exists(ref=ref) is True
+    await store.delete(ref=ref)
+    assert await store.exists(ref=ref) is False
+    assert list(tmp_path.rglob("*.*")) == []  # the content-type sidecar is gone too
+    await store.delete(ref=ref)  # a missing object is success (erasure, 13.9)
+    assert await store.exists(ref="../outside") is False

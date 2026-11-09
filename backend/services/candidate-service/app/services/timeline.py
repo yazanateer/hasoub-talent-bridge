@@ -2,7 +2,9 @@
 
 ``append`` is always called inside the transaction of the mutation it records, so
 the entry and the state change commit together or not at all. There is no update
-or delete method; the model rejects ORM updates and deletes as well.
+or delete method; the model rejects ORM updates and deletes as well. The single
+sanctioned exception is ``scrub_for_erasure``, called only by the erasure
+transaction (candidate-file-and-admin-notes 13.4).
 """
 
 import uuid
@@ -10,11 +12,23 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.candidate_timeline import CandidateTimelineEntry
 from app.models.enums import LifecycleState, ParseStatus, TimelineEventType
+
+# Actor recorded in place of an erased Candidate's own Account_Identifier.
+ERASED_ACTOR = "erased"
+
+# Deletion status entries keep their detail through erasure: it holds no personal data.
+_DELETION_EVENTS = (
+    TimelineEventType.DELETION_REQUESTED,
+    TimelineEventType.DELETION_CANCELLED,
+    TimelineEventType.DELETION_ERASING,
+    TimelineEventType.DELETION_COMPLETED,
+    TimelineEventType.DELETION_COMPLETED_PENDING_DOWNSTREAM,
+)
 
 
 class TimelineService:
@@ -94,3 +108,22 @@ class TimelineService:
             .order_by(CandidateTimelineEntry.created_at, CandidateTimelineEntry.seq)
         )
         return result.all()
+
+    async def scrub_for_erasure(self, *, record_id: uuid.UUID, candidate_actor_id: str) -> None:
+        """Remove the free-text and personal content of a record's entries (13.4).
+
+        Nulls ``detail`` on every non-deletion event and replaces the Candidate's own
+        Account_Identifier as actor with ``erased``. A Core UPDATE: the ORM
+        append-only guard stays in force everywhere else. Erasure only.
+        """
+        entry = CandidateTimelineEntry
+        await self._db.execute(
+            update(entry)
+            .where(entry.record_id == record_id, entry.event_type.not_in(_DELETION_EVENTS))
+            .values(detail=None)
+        )
+        await self._db.execute(
+            update(entry)
+            .where(entry.record_id == record_id, entry.actor_id == candidate_actor_id)
+            .values(actor_id=ERASED_ACTOR)
+        )

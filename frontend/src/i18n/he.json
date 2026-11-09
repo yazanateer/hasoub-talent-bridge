@@ -321,5 +321,179 @@
       "writeUp": "הזינו סיכום של 1 עד 10000 תווים.",
       "declineMessage": "הזינו הודעה של 1 עד 2000 תווים."
     }
+  },
+  "file": {
+    "adminTitle": "תיק המועמד/ת",
+    "selfTitle": "התיק שלך",
+    "selfIntro": "מה ש-HasoubLabs שומרת עליך והיכן את/ה עומד/ת.",
+    "openFile": "פתיחת תיק המועמד/ת המלא",
+    "selfLink": "התיק שלך",
+    "backToRecord": "חזרה לרשומת המועמד/ת",
+    "tabs": {
+      "file": "תיק",
+      "notes": "הערות",
+      "audit": "יומן גישה"
+    },
+    "sections": {
+      "profile": "פרופיל",
+      "status": "סטטוס",
+      "declineMessage": "הודעה מ-HasoubLabs",
+      "cv": "קורות חיים",
+      "timeline": "ציר זמן",
+      "deletion": "בקשת מחיקה"
+    },
+    "cv": {
+      "empty": "לא הועלו קורות חיים.",
+      "current": "הגרסה הנוכחית",
+      "uploadedAt": "הועלה ב-{{date}}",
+      "facts": "פרטי קורות חיים מאושרים",
+      "noFacts": "עדיין לא אושרו פרטים מקורות החיים.",
+      "openOriginal": "פתיחת הקובץ המקורי",
+      "unavailable": "הקובץ המקורי אינו זמין."
+    },
+    "timeline": {
+      "empty": "אין עדיין אירועים.",
+      "by": "על ידי <bdi>{{actor}}</bdi>",
+      "events": {
+        "registered": "נרשם/ה",
+        "re_registered": "נרשם/ה מחדש",
+        "moved_to_review": "הועבר/ה לבדיקה",
+        "scheduled_one_on_one": "נקבעה פגישה אישית",
+        "approved": "אושר/ה",
+        "declined": "נדחה/תה",
+        "placed": "שובץ/ה בעבודה",
+        "cv_uploaded": "קורות החיים הועלו",
+        "cv_reuploaded": "הועלתה גרסה חדשה של קורות החיים",
+        "cv_parsing": "עיבוד קורות החיים התחיל",
+        "cv_parsed": "קורות החיים מוכנים לבדיקה",
+        "cv_parse_failed": "עיבוד קורות החיים נכשל",
+        "cv_confirmed": "פרטי קורות החיים אושרו",
+        "note_created": "נוספה הערה",
+        "note_edited": "הערה נערכה",
+        "note_deleted": "הערה נמחקה",
+        "deletion_requested": "התבקשה מחיקת נתונים",
+        "deletion_cancelled": "בקשת מחיקת הנתונים בוטלה",
+        "deletion_erasing": "מחיקת הנתונים התחילה",
+        "deletion_completed": "מחיקת הנתונים הושלמה",
+        "deletion_completed_pending_downstream": "הנתונים נמחקו; מחיקת נתוני ה-AI ממתינה",
+        "other": "אירוע אחר"
+      }
+    },
+    "deletionStatus": "סטטוס: {{status}}",
+    "errors": {
+      "not_found": "תיק המועמד/ת לא נמצא.",
+      "audit_unavailable": "לא ניתן היה לתעד את הצפייה, ולכן התיק אינו מוצג. נסו שוב בעוד מעט.",
+      "dependency_unavailable": "שירות נדרש אינו זמין. נסו שוב בעוד מעט.",
+      "generic": "לא ניתן היה לטעון את התיק. נסו שוב."
+    }
+  },
+  "notes": {
+    "title": "הערות מנהלים",
+    "intro": "רק מנהלי HasoubLabs רואים הערות. מועמדים לעולם אינם רואים אותן.",
+    "empty": "אין עדיין הערות.",
+    "add": "הוספת הערה",
+    "body": "הערה",
+    "tierLegend": "מי רשאי להשתמש בהערה הזו?",
+    "tier": {
+      "AI_Usable": "ה-AI רשאי להשתמש בהערה הזו",
+      "Human_Only": "לבני אדם בלבד, לעולם לא בשימוש ה-AI"
+    },
+    "tierHelp": {
+      "AI_Usable": "התאמה וחיפוש עשויים להשתמש בה בהמשך.",
+      "Human_Only": "מוחרגת מכל קלט AI, חיפוש והתאמה."
+    },
+    "save": "שמירת ההערה",
+    "saving": "שומר...",
+    "edit": "עריכה",
+    "delete": "מחיקה",
+    "cancel": "ביטול",
+    "saveEdit": "שמירת השינויים",
+    "meta": "<bdi>{{author}}</bdi> · {{date}}",
+    "edited": "נערכה",
+    "count": "{{count}} / 5000",
+    "errors": {
+      "tier": "בחרו מי רשאי להשתמש בהערה.",
+      "body": "כתבו בין 1 ל-5000 תווים.",
+      "validation_error": "בדקו את ההערה: בחרו מי רשאי להשתמש בה וכתבו בין 1 ל-5000 תווים.",
+      "forbidden": "רק כותב/ת ההערה יכול/ה לשנות אותה.",
+      "not_found": "ההערה או המועמד/ת כבר לא קיימים.",
+      "dependency_unavailable": "שירות נדרש אינו זמין. נסו שוב בעוד מעט.",
+      "generic": "לא ניתן היה לשמור את ההערה. נסו שוב."
+    }
+  },
+  "audit": {
+    "title": "יומן גישה",
+    "intro": "כל פעם שמנהל/ת של HasoubLabs צפה בנתוני המועמד/ת.",
+    "empty": "לא תועדו צפיות.",
+    "columns": {
+      "admin": "מנהל/ת",
+      "view": "במה צפו",
+      "time": "מתי"
+    },
+    "viewTypes": {
+      "file": "התיק המלא",
+      "timeline": "ציר הזמן",
+      "notes": "הערות",
+      "cv": "קורות חיים",
+      "cv_original_file": "קובץ קורות החיים המקורי"
+    },
+    "loadMore": "טעינת עוד",
+    "loading": "טוען...",
+    "errors": {
+      "generic": "לא ניתן היה לטעון את יומן הגישה. נסו שוב."
+    }
+  },
+  "deletion": {
+    "status": {
+      "Requested": "התבקשה",
+      "Erasing": "במחיקה",
+      "Completed": "הושלמה",
+      "Completed_Pending_Downstream": "הושלמה, נתוני AI ממתינים",
+      "Cancelled": "בוטלה"
+    },
+    "admin": {
+      "title": "בקשות מחיקה",
+      "intro": "מועמדים שביקשו מ-HasoubLabs למחוק את הנתונים שלהם.",
+      "link": "בקשות מחיקה",
+      "filter": "סטטוס",
+      "all": "הכול",
+      "empty": "אין בקשות מחיקה.",
+      "columns": {
+        "record": "רשומת מועמד/ת",
+        "status": "סטטוס",
+        "requestedAt": "תאריך הבקשה",
+        "updatedAt": "עודכן",
+        "actions": "פעולות"
+      },
+      "fulfil": "ביצוע ומחיקה",
+      "retry": "ניסיון חוזר",
+      "working": "מבצע...",
+      "lastError": "הניסיון האחרון נכשל: {{code}}"
+    },
+    "self": {
+      "title": "מחיקת הנתונים שלי",
+      "intro": "אפשר לבקש מ-HasoubLabs למחוק את הנתונים שהיא שומרת עליך.",
+      "request": "בקשה מ-HasoubLabs למחוק את הנתונים שלי",
+      "confirmTitle": "אישור הבקשה",
+      "confirmBody": "הבקשה הזו מבקשת מ-HasoubLabs למחוק את הנתונים שלך: הפרופיל, קורות החיים והמידע שהופק מהם. לאחר ש-HasoubLabs תבצע אותה, לא ניתן לבטל.",
+      "confirmCheck": "הבנתי ואני רוצה ש-HasoubLabs תמחק את הנתונים שלי.",
+      "confirm": "שליחת בקשת המחיקה",
+      "back": "חזרה",
+      "statusLabel": "בקשת המחיקה שלך: {{status}}",
+      "requestedAt": "התבקשה ב-{{date}}",
+      "cancel": "ביטול הבקשה שלי",
+      "cancelling": "מבטל...",
+      "sending": "שולח..."
+    },
+    "errors": {
+      "deletion_already_open": "כבר קיימת בקשת מחיקה פתוחה.",
+      "deletion_not_cancellable": "כבר לא ניתן לבטל את הבקשה; הסטטוס שלה {{status}}.",
+      "deletion_not_fulfillable": "לא ניתן לבצע את הבקשה; הסטטוס שלה {{status}}.",
+      "deletion_not_retryable": "לא ניתן לנסות שוב את הבקשה; הסטטוס שלה {{status}}.",
+      "erasure_storage_failed": "לא ניתן היה למחוק את קובצי קורות החיים השמורים. נסו שוב את המחיקה.",
+      "not_found": "הבקשה או המועמד/ת לא נמצאו.",
+      "dependency_unavailable": "שירות נדרש אינו זמין. נסו שוב בעוד מעט.",
+      "generic": "לא ניתן היה להשלים את הפעולה. נסו שוב."
+    }
   }
 }

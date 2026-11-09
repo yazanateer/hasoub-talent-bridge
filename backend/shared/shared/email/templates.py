@@ -43,6 +43,8 @@ TEMPLATE_IDS = (
     "meeting_reminder",
     "calendar_event",
     "calendar_event_cancelled",
+    # candidate-file-and-admin-notes. No personal data; needs no template data.
+    "candidate_erasure_completed",
 )
 
 

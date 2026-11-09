@@ -2,9 +2,12 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, status
 
+from app.api.candidate_file import get_candidate_file_service
 from app.api.deps import get_candidate_service, get_current_session, require_role
 from app.schemas.candidate import CandidateProfileIn, CandidateRecordSelf
+from app.schemas.candidate_file import CandidateFileSelf
 from app.schemas.errors import ErrorResponse
+from app.services.candidate_file import CandidateFileService
 from app.services.candidates import CandidateService
 from app.services.session import Role, Session
 
@@ -49,3 +52,12 @@ async def update_me(
 ) -> CandidateRecordSelf:
     record = await candidates.update_own_profile(session=session, profile=body)
     return CandidateRecordSelf.model_validate(record)
+
+
+@router.get("/me/file", response_model=CandidateFileSelf, responses=_errors)
+async def read_my_file(
+    session: Session = Depends(candidate_only),  # noqa: B008
+    files: CandidateFileService = Depends(get_candidate_file_service),  # noqa: B008
+) -> CandidateFileSelf:
+    # The target is the session's own record; no record id is accepted (3.2).
+    return await files.get_self_file(session=session)
