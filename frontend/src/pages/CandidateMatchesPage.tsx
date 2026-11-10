@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+
+import { BandBadge } from "@/components/BandBadge";
+import { ExplanationList } from "@/components/ExplanationList";
+import { GuidanceList } from "@/components/GuidanceList";
+import { Button } from "@/components/ui/button";
+import { CANDIDATE_CV_PATH } from "@/lib/candidates/paths";
+import {
+  type MatchSelf,
+  isNotConfirmed,
+  isNotFound,
+} from "@/lib/matching/matchingApi";
+import { useOwnGuidance, useOwnMatches } from "@/lib/matching/useMatching";
+
+function errorKey(error: unknown): string {
+  return isNotFound(error)
+    ? "matching.errors.notAvailable"
+    : "matching.errors.generic";
+}
+
+/** CV_Guidance, general (jobId null) or for one job. */
+function GuidancePanel({ jobId }: { jobId: string | null }) {
+  const { t } = useTranslation();
+  const guidance = useOwnGuidance(jobId);
+  if (guidance.isPending) {
+    return <p role="status">{t("common.loading")}</p>;
+  }
+  if (guidance.isError) {
+    return (
+      <p role="alert" className="text-destructive">
+        {t(errorKey(guidance.error))}
+      </p>
+    );
+  }
+  if (isNotConfirmed(guidance.data)) return null;
+  return <GuidanceList guidance={guidance.data} />;
+}
+
+function MatchCard({ match }: { match: MatchSelf }) {
+  const { t } = useTranslation();
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [showGuidance, setShowGuidance] = useState(false);
+  const { job } = match;
+  const where = [job.location, job.remote].filter(Boolean).join(" · ");
+  const explanationId = `explanation-${job.job_id}`;
+  const guidanceId = `guidance-${job.job_id}`;
+
+  return (
+    <li
+      data-testid="match-card"
+      className="flex flex-col gap-3 rounded-lg border p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col">
+          <h3 className="font-semibold">{job.title}</h3>
+          <p className="text-muted-foreground text-sm">
+            {where ? `${job.company_name} · ${where}` : job.company_name}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span data-testid="match-score" className="font-medium">
+            {t("matching.score", { score: match.score })}
+          </span>
+          <BandBadge band={match.band} />
+        </div>
+      </div>
+      {match.stale && (
+        <p className="text-muted-foreground text-sm">
+          {t("matching.candidate.updating")}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          aria-expanded={showExplanation}
+          aria-controls={explanationId}
+          onClick={() => setShowExplanation((open) => !open)}
+        >
+          {showExplanation
+            ? t("matching.candidate.hideExplanation")
+            : t("matching.candidate.showExplanation")}
+        </Button>
+        <Button
+          variant="outline"
+          aria-expanded={showGuidance}
+          aria-controls={guidanceId}
+          onClick={() => setShowGuidance((open) => !open)}
+        >
+          {showGuidance
+            ? t("matching.candidate.hideJobGuidance")
+            : t("matching.candidate.showJobGuidance")}
+        </Button>
+      </div>
+      {showExplanation && (
+        <div id={explanationId}>
+          <ExplanationList explanation={match.explanation} />
+        </div>
+      )}
+      {showGuidance && (
+        <section id={guidanceId} className="flex flex-col gap-2">
+          <h4 className="font-medium">
+            {t("matching.guidance.jobTitle", { title: job.title })}
+          </h4>
+          <GuidancePanel jobId={job.job_id} />
+        </section>
+      )}
+    </li>
+  );
+}
+
+/**
+ * The candidate's own Suitability_Score per open job, with explanations and CV
+ * guidance. Scores are a coaching aid: nothing here warns about or blocks an
+ * application because of a score.
+ */
+export function CandidateMatchesPage() {
+  const { t } = useTranslation();
+  const matches = useOwnMatches();
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold">
+          {t("matching.candidate.title")}
+        </h1>
+        <p className="text-muted-foreground">{t("matching.candidate.intro")}</p>
+      </div>
+      {matches.isPending ? (
+        <p role="status">{t("common.loading")}</p>
+      ) : matches.isError ? (
+        <p role="alert" className="text-destructive">
+          {t(errorKey(matches.error))}
+        </p>
+      ) : isNotConfirmed(matches.data) ? (
+        <section
+          data-testid="cv-not-confirmed"
+          className="flex flex-col gap-2 rounded-lg border p-4"
+        >
+          <p>{t("matching.candidate.notConfirmed")}</p>
+          <Link
+            to={CANDIDATE_CV_PATH}
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            {t("matching.candidate.reviewCv")}
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xl font-semibold">
+              {t("matching.candidate.jobsTitle")}
+            </h2>
+            {matches.data.length === 0 ? (
+              <p className="text-muted-foreground">
+                {t("matching.candidate.empty")}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {matches.data.map((match) => (
+                  <MatchCard key={match.job.job_id} match={match} />
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="flex flex-col gap-2 rounded-lg border p-4">
+            <h2 className="text-xl font-semibold">
+              {t("matching.guidance.title")}
+            </h2>
+            <GuidancePanel jobId={null} />
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
+
+export default CandidateMatchesPage;
