@@ -406,14 +406,14 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       local embeddings, printing a scoreboard and failing on any mismatch
     - _Requirements: 8.7, 8.8, 1.2, 1.5, 5.3_
 
-- [ ] 17. Frontend: matching API, hooks and candidate matches page
-  - [ ] 17.1 API module and hooks
+- [x] 17. Frontend: matching API, hooks and candidate matches page
+  - [x] 17.1 API module and hooks
     - Create `frontend/src/lib/matching/matchingApi.ts` (base `/ai`: matches,
       guidance, ranking, recompute, shortlist, search) and
       `frontend/src/lib/matching/useMatching.ts` (TanStack Query hooks; 409
       `below_threshold_confirmation_required` surfaced to the caller)
     - _Requirements: 3.1, 4.4, 5.2_
-  - [ ] 17.2 CandidateMatchesPage
+  - [x] 17.2 CandidateMatchesPage
     - Create `frontend/src/pages/CandidateMatchesPage.tsx` (route
       `/candidate/matches`, Candidate guard in `App.tsx`): open jobs with own
       score, `BandBadge`, expandable `ExplanationList` (reason, strengths, gaps,
@@ -421,7 +421,7 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       and stale states; no warning tied to the score; i18n keys in `en.json`,
       `ar.json`, `he.json`; RTL-safe layout
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 7.5, NFR 3_
-  - [ ] 17.3 Tests
+  - [x] 17.3 Tests
     - Vitest: score and band render, explanation lists, not-confirmed state,
       stale note, RTL render with `dir="rtl"`; all strings via `t()`
     - _Requirements: 3.1, 3.5, NFR 3_
@@ -434,13 +434,13 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `BelowThresholdDialog` on 409 then confirming; link from
       `AdminCandidateRecordPage` to the candidate's matches
     - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.6, 4.8, NFR 3_
-  - [ ] 18.2 AdminSearchPage
+  - [x] 18.2 AdminSearchPage
     - Create `frontend/src/pages/AdminSearchPage.tsx` (route `/admin/search`):
       Filters form (skills, education, location, stage, min years, availability),
       query box (≤ 500 chars), results with `SearchExplanation`, `no_match` state;
       link from `AdminPage`
     - _Requirements: 5.1, 5.2, 5.6, 5.7, NFR 3_
-  - [ ] 18.3 Tests
+  - [x] 18.3 Tests
     - Vitest: ranking order and band filter; 409 → dialog → confirm → success;
       declined dialog sends nothing; search results and no-match state; RTL render
     - _Requirements: 4.4, 4.6, 5.7, NFR 3_
