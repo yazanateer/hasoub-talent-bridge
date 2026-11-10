@@ -9,11 +9,19 @@ import {
   CANDIDATE_PROFILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
+import {
+  ADMIN_JOB_RANKING_ROUTE,
+  ADMIN_SEARCH_PATH,
+  CANDIDATE_MATCHES_PATH,
+} from "@/lib/matching/paths";
 import AccountPage from "@/pages/AccountPage";
 import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
+import AdminJobRankingPage from "@/pages/AdminJobRankingPage";
 import AdminPage from "@/pages/AdminPage";
 import AdminReviewQueuePage from "@/pages/AdminReviewQueuePage";
+import AdminSearchPage from "@/pages/AdminSearchPage";
 import CandidateCvPage from "@/pages/CandidateCvPage";
+import CandidateMatchesPage from "@/pages/CandidateMatchesPage";
 import CandidateProfilePage from "@/pages/CandidateProfilePage";
 import CandidateRegistrationPage from "@/pages/CandidateRegistrationPage";
 import HomePage from "@/pages/HomePage";
@@ -41,6 +49,10 @@ export default function App() {
             element={<CandidateProfilePage />}
           />
           <Route path={CANDIDATE_CV_PATH} element={<CandidateCvPage />} />
+          <Route
+            path={CANDIDATE_MATCHES_PATH}
+            element={<CandidateMatchesPage />}
+          />
         </Route>
         <Route element={<RouteGuard roles={["HL_Admin"]} />}>
           <Route path="/admin" element={<AdminPage />} />
@@ -52,6 +64,11 @@ export default function App() {
             path="/admin/candidates/:recordId"
             element={<AdminCandidateRecordPage />}
           />
+          <Route
+            path={ADMIN_JOB_RANKING_ROUTE}
+            element={<AdminJobRankingPage />}
+          />
+          <Route path={ADMIN_SEARCH_PATH} element={<AdminSearchPage />} />
         </Route>
       </Routes>
     </>
