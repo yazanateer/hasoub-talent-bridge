@@ -211,5 +211,113 @@
       "title": "גרסאות קודמות",
       "item": "{{name}} — {{status}}"
     }
+  },
+  "matching": {
+    "bands": {
+      "Recommended": "מומלץ/ת",
+      "Possible_Fit": "התאמה אפשרית",
+      "Stretch": "מאתגר"
+    },
+    "score": "ציון: {{score}} / 100",
+    "evidence": "על סמך: „{{snippet}}”",
+    "explanation": {
+      "strengths": "חוזקות",
+      "gaps": "פערים",
+      "uncertainties": "לא ודאי",
+      "gap": {
+        "required": "נדרש: {{requirement}}",
+        "nice_to_have": "יתרון: {{requirement}}"
+      }
+    },
+    "guidance": {
+      "title": "טיפים לשיפור קורות החיים",
+      "jobTitle": "טיפים עבור {{title}}",
+      "why": "למה זה חשוב: {{why}}",
+      "empty": "אין הצעות כרגע.",
+      "updating": "הטיפים מתעדכנים."
+    },
+    "candidate": {
+      "title": "ההתאמה שלך למשרות",
+      "intro": "עד כמה הפרטים שאישרת מתאימים לכל משרה פתוחה, ולמה. אפשר להגיש מועמדות לכל משרה, בכל ציון.",
+      "jobsTitle": "משרות פתוחות",
+      "empty": "אין משרות פתוחות כרגע.",
+      "updating": "הציון הזה מתעדכן.",
+      "showExplanation": "הצגת ההסבר",
+      "hideExplanation": "הסתרת ההסבר",
+      "showJobGuidance": "טיפים למשרה הזו",
+      "hideJobGuidance": "הסתרת הטיפים למשרה הזו",
+      "notConfirmed": "קודם יש לבדוק ולאשר את קורות החיים. הציונים והטיפים מבוססים רק על פרטים שאישרת.",
+      "reviewCv": "מעבר לקורות החיים"
+    },
+    "ranking": {
+      "title": "דירוג המועמדים למשרה",
+      "intro": "מסודר לפי רמת התאמה ואז לפי ציון. הדירוג מכוון אותך, אבל לא מחליט במקומך.",
+      "bandFilter": "רמת התאמה",
+      "allBands": "כל הרמות",
+      "sort": "מיון לפי",
+      "sortOrders": {
+        "ranking": "רמת התאמה ואז ציון",
+        "scoreDesc": "ציון, מהגבוה לנמוך",
+        "scoreAsc": "ציון, מהנמוך לגבוה"
+      },
+      "recompute": "חישוב מחדש",
+      "recomputing": "מחשב מחדש...",
+      "recomputeRequested": "החישוב מחדש התבקש. הציונים יתעדכנו בקרוב.",
+      "state": "סטטוס",
+      "scoreColumn": "ציון",
+      "bandColumn": "רמת התאמה",
+      "actions": "פעולות",
+      "stale": "לא מעודכן",
+      "showDetails": "פרטים",
+      "hideDetails": "הסתרת הפרטים",
+      "recommend": "המלצה",
+      "recommended": "כבר הומלץ/ה",
+      "recommendDone": "{{name}} הומלץ/ה למשרה הזו.",
+      "empty": "עדיין אין ציון למשרה הזו לאף מועמד/ת עם קורות חיים מאושרים."
+    },
+    "belowThreshold": {
+      "title": "להמליץ מתחת לסף?",
+      "body": "{{name}} ברמת התאמה {{band}} למשרה הזו, עם ציון {{score}}. עדיין אפשר להמליץ, וההחלטה שלך תתועד.",
+      "cancel": "ביטול",
+      "confirm": "להמליץ בכל זאת"
+    },
+    "search": {
+      "title": "חיפוש מועמדים",
+      "intro": "אפשר לסנן את מאגר המועמדים, לתאר במילים שלך את מי שמחפשים, או את שניהם. החיפוש כולל רק מועמדים עם קורות חיים מאושרים.",
+      "query": "תיאור של מי שמחפשים",
+      "queryPlaceholder": "לדוגמה: מפתחי צד שרת בחיפה שמכירים קוברנטיס",
+      "queryCounter": "{{count}} / {{max}} תווים",
+      "filtersTitle": "מסננים",
+      "filters": {
+        "skills": "כישורים",
+        "education": "השכלה",
+        "location": "מיקום",
+        "lifecycle_state": "שלב",
+        "min_years": "מינימום שנות ניסיון",
+        "available": "זמינות"
+      },
+      "any": "הכול",
+      "yes": "כן",
+      "no": "לא",
+      "submit": "חיפוש",
+      "searching": "מחפש...",
+      "noMatch": "אין מועמד/ת שמתאים/ה לחיפוש הזה.",
+      "resultsTitle": "תוצאות: {{total}}",
+      "jobBand": "רמת התאמה למשרה:",
+      "matchedFilters": "מסננים שהתקיימו:",
+      "matchedFacts": "פרטים שהתאימו:",
+      "previous": "הקודם",
+      "next": "הבא",
+      "page": "עמוד {{page}} מתוך {{total}}",
+      "errors": {
+        "queryTooLong": "עד {{max}} תווים.",
+        "minYears": "יש להזין מספר שלם של שנים."
+      }
+    },
+    "errors": {
+      "generic": "משהו השתבש. נסו שוב.",
+      "notAvailable": "התוכן הזה אינו זמין.",
+      "jobNotFound": "המשרה לא נמצאה."
+    }
   }
 }
