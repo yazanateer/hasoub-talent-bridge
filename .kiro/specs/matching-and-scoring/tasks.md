@@ -105,8 +105,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       written without a local PostgreSQL and first run in CI.
     - _Requirements: 5.9, 6.1, 4.5, 7.1, NFR 1.3_
 
-- [ ] 2. ai-matching-service: dependencies and configuration
-  - [ ] 2.1 Add `pgvector` and the new settings
+- [x] 2. ai-matching-service: dependencies and configuration
+  - [x] 2.1 Add `pgvector` and the new settings
     - Add `pgvector` (MIT) to `backend/services/ai-matching-service/pyproject.toml`
       and run `uv sync`; extend `app/core/config.py` with
       `IDENTITY_SERVICE_BASE_URL`, `IDENTITY_CLIENT_TIMEOUT_SECONDS` (≤ 10),
@@ -117,12 +117,17 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `MATCH_MAX_ATTEMPTS` (`3`), `SEARCH_MIN_SIMILARITY` (`0.25`),
       `SEARCH_PAGE_SIZE_MAX` (`100`), each with a local default; add a
       `BandThresholds` value object with validation `possible < recommended`
+    - Done 2026-11-11. pgvector 0.5.1 (MIT). The three new kinds are validated in
+      `Settings` itself, so an unknown value fails at startup before any factory
+      exists; `EMBEDDING_CLIENT_KIND` accepts only `local` until infra-baseline
+      adds `bedrock`, like `MODEL_CLIENT_KIND`. Band rule is
+      `0 <= possible < recommended <= 100`.
     - _Requirements: 1.2, 8.5, 8.6_
-  - [ ] 2.2 Document every key in `.env.example`
+  - [x] 2.2 Document every key in `.env.example`
     - Add the keys above with their local defaults and one-line comments to
       `backend/services/ai-matching-service/.env.example`; no secret values
     - _Requirements: 8.5_
-  - [ ] 2.3 Config tests
+  - [x] 2.3 Config tests
     - Extend `tests/core/test_config.py`: defaults load with no env; invalid band
       ordering and unknown kinds are rejected at startup with messages naming the
       supported values
