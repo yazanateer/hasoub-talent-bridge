@@ -201,8 +201,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       generated) pass against a local database (see Notes).
     - _Requirements: 7.8, 8.2_
 
-- [ ] 4. ai-matching-service: identity client and request auth
-  - [ ] 4.1 Session resolution and role dependencies
+- [x] 4. ai-matching-service: identity client and request auth
+  - [x] 4.1 Session resolution and role dependencies
     - Create `app/services/session.py` (`Role`, `Session`), `app/clients/identity.py`
       (`IdentityClient` Protocol, `HttpIdentityClient` calling `GET /auth/me` with
       timeout and fixed error strings, mirroring candidate-service), and extend
@@ -211,10 +211,21 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       (`AuthenticationRequired`, `Forbidden`, `NotFound`, `DependencyUnavailable`,
       `BelowThresholdConfirmation`) and an exception handler producing the spec-2
       error envelope in `app/main.py`
+    - Done 2026-11-11. The envelope handler lives in `app/api/errors.py`
+      (`register_error_handlers`, called from `app/main.py`) with the schema in
+      `app/schemas/errors.py`. It maps only `ServiceError`: the existing parse and
+      erasure routes keep FastAPI's default error bodies, because
+      candidate-service's typed client is written against them.
+      `BelowThresholdConfirmation` is 409 and carries `detail {score, band}`.
     - _Requirements: 3.6, 3.8, 5.10, NFR 1.1_
-  - [ ] 4.2 Tests
+  - [x] 4.2 Tests
     - Unit: 401 before 403 ordering, unrecognised role → 403, error strings never
       contain the base URL; fake identity client in `tests/fakes.py`
+    - Done 2026-11-11. `tests/clients/test_identity.py` (contract stub and fault
+      fixtures) and `tests/api/test_auth_deps.py`, which mounts the real
+      dependencies on a minimal app because the matching routers arrive in task
+      15. Also covered: the internal key guard, a user token is not an internal
+      credential, and the parse routes' error body is unchanged.
     - _Requirements: 5.10, NFR 1.1_
 
 - [ ] 5. ai-matching-service: peer clients for profiles, jobs and notes

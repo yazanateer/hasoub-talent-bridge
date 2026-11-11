@@ -1,4 +1,4 @@
-"""Fakes for candidate-service and the OCR engine."""
+"""Fakes for candidate-service, identity-service and the OCR engine."""
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -7,6 +7,12 @@ from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.candidate import FileFetchError
+from app.clients.identity import (
+    IdentityUnauthenticatedError,
+    IdentityUnavailableError,
+    UnrecognizedRoleError,
+)
+from app.services.session import Role, Session
 
 
 class FakeCandidateService:
@@ -41,3 +47,31 @@ def sessions_for(db: AsyncSession) -> Callable[[], AbstractAsyncContextManager[A
         yield db
 
     return factory
+
+
+class FakeIdentity:
+    """An IdentityClient that resolves known tokens; every other token is rejected.
+
+    ``available=False`` makes identity-service unreachable; a token listed in
+    ``unknown_role_tokens`` resolves to an account whose role is not recognized.
+    """
+
+    def __init__(self, sessions: dict[str, Session] | None = None) -> None:
+        self.sessions = sessions or {
+            "admin-token": Session(account_identifier="acc-admin", role=Role.HL_ADMIN),
+            "candidate-token": Session(account_identifier="acc-candidate", role=Role.CANDIDATE),
+            "referrer-token": Session(account_identifier="acc-referrer", role=Role.REFERRER),
+        }
+        self.available = True
+        self.unknown_role_tokens: set[str] = set()
+        self.calls: list[str] = []
+
+    async def resolve_session(self, credentials: str) -> Session:
+        self.calls.append(credentials)
+        if not self.available:
+            raise IdentityUnavailableError("identity-service request failed")
+        if credentials in self.unknown_role_tokens:
+            raise UnrecognizedRoleError("identity-service returned an unknown role")
+        if credentials not in self.sessions:
+            raise IdentityUnauthenticatedError("identity-service rejected the credentials")
+        return self.sessions[credentials]

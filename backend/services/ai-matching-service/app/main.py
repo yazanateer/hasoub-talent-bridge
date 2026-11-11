@@ -3,8 +3,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.errors import register_error_handlers
 from app.api.router import api_router
 from app.clients.candidate import HttpStatusCallbackClient
+from app.clients.identity import HttpIdentityClient
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker
 from app.services.model_client import build_model_client
@@ -23,6 +25,11 @@ def create_app() -> FastAPI:
         base_url=settings.candidate_service_base_url,
         timeout_seconds=settings.candidate_client_timeout_seconds,
     )
+    # Resolves the caller's session for the matching, guidance and search routes.
+    identity_client = HttpIdentityClient(
+        base_url=settings.identity_service_base_url,
+        timeout_seconds=settings.identity_client_timeout_seconds,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -39,6 +46,7 @@ def create_app() -> FastAPI:
         yield
         await queue.stop()
         await candidate_client.aclose()
+        await identity_client.aclose()
 
     application = FastAPI(
         title="AI Matching Service",
@@ -47,6 +55,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     application.state.queue = queue
+    application.state.identity_client = identity_client
+    register_error_handlers(application)
     application.include_router(api_router)
     return application
 
