@@ -13,6 +13,15 @@
 > `0007_match_override_event`, chained after spec 6's `0006`. One new
 > `ai-matching-service` key: `INTERNAL_AI_NOTES_TOKEN`. Requirements are
 > unchanged; 6.1 is met more strongly, by table rather than by predicate.
+>
+> **Revision 2026-11-11 (task 3).** The matching revision is `0004_matching`,
+> chained after spec 6's `0003_erased_cv_versions`. The vector columns have the
+> fixed width 1024 (`EMBEDDING_COLUMN_DIMENSION`); `EMBEDDING_DIMENSION` must
+> equal it. `MatchTaskKind` includes `timeline_retry`. **Open item, not yet
+> designed:** erasure. Spec 6's erasure contract passes `record_id`, and this
+> spec's record-keyed artifacts (`candidate_snapshot`, `match_result`,
+> `cv_guidance`, `job_shortlist`) must be deleted for an erased record; the
+> audit tables need an explicit decision. See tasks.md Notes.
 
 ## Overview
 
@@ -629,7 +638,7 @@ class AiMatchingClient(Protocol):            # existing, extended
 
 ## Data Models
 
-### ai-matching-service (own schema; one additive Alembic revision `0003_matching`)
+### ai-matching-service (own schema; one additive Alembic revision `0004_matching`)
 
 ```python
 # app/models/candidate_snapshot.py
@@ -905,7 +914,7 @@ run typecheck && npm run test && npm run build`.
   reference uses match scores, `no_match` path, 403 for non-admin (5.x).
 - Read endpoints never call the model: a counting `ModelClient` fake asserts zero
   invocations across `GET` requests (7.3).
-- Alembic `upgrade head` applies `0003_matching`; the `vector` type resolves
+- Alembic `upgrade head` applies `0004_matching`; the `vector` type resolves
   against the compose database.
 - candidate-service: C1 excludes contact fields, unconfirmed facts and erased
   records; the export module imports no note model; C6 idempotent 204;

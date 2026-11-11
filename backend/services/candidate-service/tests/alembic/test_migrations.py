@@ -53,4 +53,4 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0006_candidate_file_tables"
+    assert version == "0007_match_override_event"
