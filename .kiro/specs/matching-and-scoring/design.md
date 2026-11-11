@@ -2,6 +2,18 @@
 
 **Status:** approved (2026-11-09)
 
+> **Revision 2026-11-11 (after candidate-file-and-admin-notes landed on main).**
+> Contract C2 no longer adds an endpoint in this spec. It is the AI_Notes_Contract
+> that spec 6 already ships: `GET /internal/candidates/{record_id}/ai-notes`,
+> authorized by `X-Internal-Credential` (`INTERNAL_AI_NOTES_TOKEN`), reading only
+> the `admin_note_ai_usable` table. The notes fingerprint is computed by
+> `ai-matching-service` from that response. `candidate-service` therefore exposes
+> C1 and C6 only under `/internal/matching/*`, and C1 and C6 treat an erased
+> record (`erased_at` set) as absent. The override-event migration is
+> `0007_match_override_event`, chained after spec 6's `0006`. One new
+> `ai-matching-service` key: `INTERNAL_AI_NOTES_TOKEN`. Requirements are
+> unchanged; 6.1 is met more strongly, by table rather than by predicate.
+
 ## Overview
 
 This design implements `matching-and-scoring` (requirements approved
@@ -40,7 +52,8 @@ Key decisions, each with the alternative it replaced:
    impossible within 7.8.
 3. **Human-only notes excluded by data path, not by filtering.** The only notes
    `ai-matching-service` can ever receive arrive through a `candidate-service`
-   internal endpoint whose query selects `tier = ai_usable` at the database layer;
+   internal endpoint (spec 6's AI_Notes_Contract) that reads only the AI-usable
+   note table, a separate table from the human-only one;
    `ai-matching-service` has no code path, client method or schema that can carry
    a Human_Only_Note. An automated check asserts that a known human-only text is
    absent from every snapshot column, every stored embedding input and every model
@@ -106,7 +119,7 @@ graph TD
         NC[NotesClient: http or none]
     end
     subgraph CS[candidate-service :8002]
-        CI[internal: eligible profiles, notes ai_usable only, timeline event]
+        CI[internal: eligible profiles, timeline event; AI_Notes_Contract from spec 6]
         CV[CvService.confirm -> AiMatchingClient.notify_profile_confirmed]
     end
     subgraph JS[job-service :8003, spec 7]
@@ -198,16 +211,24 @@ reach matching (5.9, PRD A1). Contact fields (email, phone) are **not** in this
 contract; the snapshot never holds them (NFR 1.3).
 
 **C2. AI-usable notes (`ai-matching-service` → `candidate-service`, sync,
-internal; implemented by spec 6).**
+internal; the AI_Notes_Contract owned and implemented by spec 6,
+candidate-file-and-admin-notes Requirement 7). This spec consumes it and adds
+nothing to it.**
 
 ```jsonc
-// GET {candidate_base}/internal/matching/notes?record_id=uuid
-// 200 { "record_id": "uuid", "notes": [ { "note_id": "uuid", "text": "...", "updated_at": "..." } ],
-//       "fingerprint": "sha256 of sorted (note_id, updated_at)" }
+// GET {candidate_base}/internal/candidates/{record_id}/ai-notes
+// header X-Internal-Credential: <INTERNAL_AI_NOTES_TOKEN>
+// 200 { "record_id": "uuid", "notes": [ { "note_id": "uuid", "body": "...",
+//        "created_at": "...", "updated_at": "..." } ] }
+// an erased or unknown record answers 200 with an empty list
 ```
-The handler's query is `WHERE tier = 'ai_usable'` at the database; there is no
-parameter to request other tiers (6.1). Until spec 6, `NOTES_SOURCE_KIND=none`
-returns an empty list with fingerprint `"none"`.
+The owner reads only the `admin_note_ai_usable` table; human-only notes live in
+a different table that the contract's code never imports, and there is no
+parameter to request another tier (6.1). The fingerprint is not part of the
+contract: `ai-matching-service` computes it as the sha256 of the sorted
+`(note_id, updated_at)` pairs, and `"none"` for an empty list.
+`NOTES_SOURCE_KIND=none` (the local default) skips the call and yields an empty
+list with fingerprint `"none"`; `http` requires `INTERNAL_AI_NOTES_TOKEN`.
 
 **C3. Profile-confirmed event (`candidate-service` → `ai-matching-service`,
 async-safe, idempotent).** Added to the existing `AiMatchingClient` and called
@@ -309,7 +330,7 @@ class JobClient(Protocol):
     async def get_job(self, job_id: str) -> JobRead | None: ...
 
 class NotesClient(Protocol):
-    async def ai_usable_notes(self, record_id: str) -> NotesRead: ...   # text + fingerprint; nothing else exists
+    async def ai_usable_notes(self, record_id: str) -> NotesRead: ...   # note bodies + the fingerprint computed here; nothing else exists
 
 class StatusCallbackClient(Protocol):          # existing, extended
     async def post_timeline_event(self, event: TimelineEventOut) -> None: ...
@@ -317,7 +338,8 @@ class StatusCallbackClient(Protocol):          # existing, extended
 
 - **Depends on:** settings `CANDIDATE_SERVICE_BASE_URL` (existing),
   `JOB_SOURCE_KIND`, `JOB_SERVICE_BASE_URL`, `JOB_FIXTURE_PATH`,
-  `NOTES_SOURCE_KIND`, `INTERNAL_SERVICE_KEY`.
+  `NOTES_SOURCE_KIND`, `INTERNAL_SERVICE_KEY` (C1, C6),
+  `INTERNAL_AI_NOTES_TOKEN` (C2, sent as `X-Internal-Credential`).
 
 ### ai-matching-service — SnapshotSync
 
@@ -547,12 +569,12 @@ class Reconciler:
 @router.post("/internal/job-events", status_code=202)       # C5
 ```
 
-### candidate-service — internal matching contract (C1, C2 stub, C6)
+### candidate-service — internal matching contract (C1, C6)
 
-- **Responsibility:** Expose eligible confirmed profiles, the (spec 6) AI-usable
-  notes, and accept the override timeline event. Notes handler is added now as
-  the contract with an empty result until spec 6 adds the table; its query is
-  written against `tier = 'ai_usable'` from day one.
+- **Responsibility:** Expose eligible confirmed profiles and accept the override
+  timeline event. AI-usable notes are not served here: C2 is spec 6's
+  AI_Notes_Contract (`app/api/internal_ai_notes.py`). Erased records are absent
+  from both C1 and C6.
 - **Location:** `app/api/internal_matching.py` (new router, prefix `/internal/
   matching`), `app/services/matching_export.py` (builds `EligibleProfile` from
   `CandidateRecord` + `CvService.current_confirmed_facts`, excluding contact
@@ -565,7 +587,6 @@ class Reconciler:
 class MatchingExportService:
     async def list_eligible(self, *, since: datetime | None, cursor: str | None, limit: int) -> EligibleProfilePage: ...
     async def get_eligible(self, *, record_id: UUID) -> EligibleProfile | None: ...
-    async def ai_usable_notes(self, *, record_id: UUID) -> NotesOut: ...          # SELECT ... WHERE tier = 'ai_usable'
     async def append_override_event(self, *, event: TimelineEventIn) -> None: ...  # idempotent on idempotency_key
 
 class AiMatchingClient(Protocol):            # existing, extended
@@ -593,7 +614,11 @@ class AiMatchingClient(Protocol):            # existing, extended
 
 - User-facing routers authenticate through identity-service exactly as
   `candidate-service` does (bearer token → `GET /auth/me`); 401 precedes 403.
-- Internal routers (`/internal/*` in both services) require the
+- The AI_Notes_Contract (C2) keeps the guard spec 6 gave it: the
+  `X-Internal-Credential` header equal to `INTERNAL_AI_NOTES_TOKEN`, with no code
+  default, so the contract is disabled until the token is configured.
+- The internal routers this spec adds (`/internal/matching/*` in
+  `candidate-service`, `/internal/*-events` in `ai-matching-service`) require the
   `X-Internal-Key` header equal to `INTERNAL_SERVICE_KEY` (constant-time compare),
   a shared local secret with a dev default documented in both `.env.example`s;
   infra-baseline replaces it with network policy and SSM. Production ingress must
@@ -695,9 +720,9 @@ full-text search use the standard library and Postgres built-ins.
 TimelineEventType.MATCH_OVERRIDE_RECOMMENDED = "match_override_recommended"
 # detail JSONB carries job_id, job_title, score, band, idempotency_key; actor_id = the HL_Admin
 ```
-No new table in `candidate-service` for this spec. Spec 6 adds the notes table
-with a `tier` column; the C2 handler is written against it and returns an empty
-list until it exists.
+No new table in `candidate-service` for this spec. Notes are spec 6's two
+separate tables (`admin_note_ai_usable`, `admin_note_human_only`); this spec
+reads neither directly and reaches AI-usable notes only through C2.
 
 ### Pydantic schemas (ai-matching-service `app/schemas/matching.py`)
 
@@ -744,7 +769,7 @@ sequenceDiagram
     AM->>Q: enqueue MatchTask(candidate_changed)
     AM-->>CS: 202
     Q->>W: handle(task)
-    W->>CS: GET /internal/matching/profiles/{record_id}  (C1) + notes (C2)
+    W->>CS: GET /internal/matching/profiles/{record_id}  (C1) + GET /internal/candidates/{record_id}/ai-notes (C2)
     W->>W: SnapshotSync.sync_candidate -> embedding, skills, search_text; mark old results Stale
     loop every open Job_Snapshot
         W->>W: MatchScorer.score -> breakdown
@@ -815,6 +840,8 @@ All API errors use the spec-2 envelope; 401 precedes 403 (auth-before-authz).
 | Duplicate event / reconcile overlap | partial unique index on pending `MatchTask` + input-identifier equality check | no second compute for unchanged inputs | 7.7 |
 | Unknown `MODEL_CLIENT_KIND`, `EMBEDDING_CLIENT_KIND`, `JOB_SOURCE_KIND`, `NOTES_SOURCE_KIND` | factory at startup | process fails to start naming supported values | 8.6 |
 | Internal endpoint without valid `X-Internal-Key` | `require_internal_key` | 401; nothing processed | Security |
+| `NOTES_SOURCE_KIND=http` without `INTERNAL_AI_NOTES_TOKEN` | settings validation at startup | process fails to start naming the missing key | 8.6 |
+| C2 refused (401/403) or unavailable | `CandidateServiceUnavailableError` in `HttpNotesClient` | snapshot keeps its previous notes and fingerprint; sync retried by the reconcile | 6.4, 7.6 |
 | Any attempt to pass a note not from C2 into a model input | type system: `NotesRead` is the only notes type and is produced only by `NotesClient` | not constructible; guarded by test 6.5/6.6 | 6.1, 6.6 |
 
 The frontend maps 401 → sign-in, 403 → not-authorized, 404 on self endpoints →
@@ -880,10 +907,10 @@ run typecheck && npm run test && npm run build`.
   invocations across `GET` requests (7.3).
 - Alembic `upgrade head` applies `0003_matching`; the `vector` type resolves
   against the compose database.
-- candidate-service: C1 excludes contact fields and unconfirmed records; C2
-  returns empty with fingerprint `none` and its SQL contains the `ai_usable`
-  predicate; C6 idempotent 204; `confirm` calls `notify_profile_confirmed` and
-  still succeeds when ai-matching is down.
+- candidate-service: C1 excludes contact fields, unconfirmed facts and erased
+  records; the export module imports no note model; C6 idempotent 204;
+  `confirm` calls `notify_profile_confirmed` and still succeeds when ai-matching
+  is down. C2 is covered by spec 6's own contract tests.
 
 **Contract tests.** Each typed client against a stub of the peer's published
 contract with fault fixtures (timeout, 5xx, connection refused): `CandidateProfileClient`
@@ -954,7 +981,7 @@ admin's name) run on the local stack with `docker compose up`.
 | 5.8 | query as data in `parse_query`; length bound; rule-based stub |
 | 5.9 | `eligible` flag; C1 returns null facts until Confirmed |
 | 5.10 | `require_role(Role.HL_ADMIN)` on `/admin/search` |
-| 6.1 | C2 `tier = 'ai_usable'` at the owner; `NotesRead` the only notes type |
+| 6.1 | C2 reads only the AI-usable note table at the owner (spec 6); `NotesRead` the only notes type |
 | 6.2 | P6; integration test with injected human-only text |
 | 6.3 | notes in `search_text`/scorer; `EvidenceOut.kind == "note"` only in admin shapes |
 | 6.4 | `notes_fingerprint` change → `mark_stale_for_candidate` + resync |
@@ -992,11 +1019,12 @@ admin's name) run on the local stack with `docker compose up`.
 |---|---|---|
 | `IDENTITY_SERVICE_BASE_URL` | session resolution | `http://localhost:8001` |
 | `IDENTITY_CLIENT_TIMEOUT_SECONDS` | ≤ 10 | `5` |
-| `INTERNAL_SERVICE_KEY` | `X-Internal-Key` for `/internal/*` both ways | `dev-internal-key` |
+| `INTERNAL_SERVICE_KEY` | `X-Internal-Key` on C1, C3, C5, C6 | `dev-internal-key` |
 | `JOB_SOURCE_KIND` | `fixture` / `http` | `fixture` |
 | `JOB_SERVICE_BASE_URL` | C4 base | `http://localhost:8003` |
 | `JOB_FIXTURE_PATH` | invented jobs file | `app/fixtures/jobs.json` |
 | `NOTES_SOURCE_KIND` | `none` / `http` | `none` |
+| `INTERNAL_AI_NOTES_TOKEN` | C2 credential sent as `X-Internal-Credential`; required when `NOTES_SOURCE_KIND=http`; no code default | (empty) |
 | `EMBEDDING_CLIENT_KIND` | `local` / `bedrock` | `local` |
 | `EMBEDDING_DIMENSION` | vector width | `1024` |
 | `BAND_RECOMMENDED_MIN` | Recommended threshold | `70` |

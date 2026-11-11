@@ -35,7 +35,9 @@ class StubPeer:
 
 
 def _client(handler: httpx.MockTransport, timeout: float = 1) -> HttpAiMatchingClient:
-    return HttpAiMatchingClient(base_url=BASE, timeout_seconds=timeout, transport=handler)
+    return HttpAiMatchingClient(
+        base_url=BASE, timeout_seconds=timeout, internal_key="test-internal-key", transport=handler
+    )
 
 
 async def test_posts_the_contract_body_and_repeats_idempotently() -> None:

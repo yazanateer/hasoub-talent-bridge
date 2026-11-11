@@ -29,26 +29,31 @@ with no cloud account and no dependency on those specs' timing.
 The scoring core is deterministic; the `Model_Client_Interface` only phrases
 explanations, guidance and parses the admin's query, and every model output passes
 a grounding step that drops anything not backed by provided evidence. Human-only
-notes are excluded by data path: the only notes endpoint filters
-`tier = 'ai_usable'` at the owner's database. Backend is Python 3.12 (uv),
+notes are excluded by data path: the only notes endpoint is spec 6's
+AI_Notes_Contract, which reads only the AI-usable note table. Backend is Python 3.12 (uv),
 frontend TypeScript/React (npm). Checks per affected service: `uv run ruff check
 .`, `uv run ruff format --check .`, `uv run mypy .`, `uv run pytest`; frontend:
 `npm run lint && npm run format:check && npm run typecheck && npm run test && npm
 run build`. The one new runtime dependency is `pgvector` (MIT).
 
-- [ ] 1. candidate-service: internal matching contract (C1, C2 stub, C6)
-  - [ ] 1.1 Configuration and the internal-key dependency
+- [x] 1. candidate-service: internal matching contract (C1, C6; C2 is the spec 6 contract)
+  - [x] 1.1 Configuration and the internal-key dependency
     - Add `INTERNAL_SERVICE_KEY` (default `dev-internal-key`) to
       `backend/services/candidate-service/app/core/config.py` and `.env.example`;
       add `require_internal_key` to `app/api/deps.py` (constant-time compare of
       the `X-Internal-Key` header, 401 on mismatch)
     - _Requirements: 8.5, NFR 1.1_
-  - [ ] 1.2 Timeline event type for the override
+  - [x] 1.2 Timeline event type for the override
     - Add `TimelineEventType.MATCH_OVERRIDE_RECOMMENDED = "match_override_recommended"`
-      to `app/models/enums.py`; no table change (the enum is stored as a string
-      column; verify with the existing enum tests)
+      to `app/models/enums.py`. Spec deviation found at execution: the column is a
+      native PostgreSQL enum (`candidate_timeline_event_type`), so the value needs
+      an Alembic revision (`0005_match_override_event`) adding it with
+      `ALTER TYPE ... ADD VALUE IF NOT EXISTS`, the same pattern as `0003`
+    - Revised 2026-11-11 on merging main: specs 5 and 6 took `0005` and `0006`, so
+      the revision is `0007_match_override_event` with `down_revision`
+      `0006_candidate_file_tables`
     - _Requirements: 4.5, NFR 2.1_
-  - [ ] 1.3 MatchingExportService
+  - [x] 1.3 MatchingExportService
     - Create `app/services/matching_export.py` with `list_eligible(since, cursor,
       limit)` and `get_eligible(record_id)` building `EligibleProfile` from
       `CandidateRecord` (current rows only) plus `CvService.current_confirmed_facts`;
@@ -58,33 +63,63 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       and is written as a query with the predicate `tier = 'ai_usable'` ready for
       the spec-6 table; `append_override_event(event)` reuses `TimelineService.append`
       and is idempotent on `detail.idempotency_key`
+    - Done 2026-11-09. The service returns dataclasses (`EligibleProfile`,
+      `EligibleProfilePage`, `AiUsableNotes`, `OverrideEvent`); 1.4 maps them to
+      the Pydantic schemas. `updated_at` on an item is the later of the profile
+      change and the facts confirmation so a `since` pull sees confirmations.
+      The C2 statement is defined but gated by `NOTES_TABLE_EXISTS = False`
+      until spec 6 creates `candidate_admin_note` (columns assumed: id, body,
+      updated_at, record_id, tier); spec 6 flips the flag.
+    - Revised 2026-11-11 on merging main: spec 6 already ships C2 as its
+      AI_Notes_Contract (`GET /internal/candidates/{record_id}/ai-notes`), so
+      `ai_usable_notes`, the gated statement, `AiUsableNotes` and the fingerprint
+      helper were removed from this service (design.md revision note). C1 and C6
+      now also treat an erased record (`erased_at` set) as absent.
     - _Requirements: 5.9, 6.1, 4.5, NFR 1.3_
-  - [ ] 1.4 Internal router and schemas
+  - [x] 1.4 Internal router and schemas
     - Create `app/schemas/matching_export.py` (`EligibleProfileOut`,
       `EligibleProfilePageOut`, `NotesOut`, `TimelineEventIn`) and
       `app/api/internal_matching.py` with `GET /internal/matching/profiles`,
       `GET /internal/matching/profiles/{record_id}`, `GET /internal/matching/notes`,
       `POST /internal/matching/timeline-events` (204, idempotent), all behind
       `require_internal_key`; include it in `app/api/router.py`
+    - Done 2026-11-09. `limit` is `Query(ge=1, le=200)`, default 100; `since` is an
+      ISO datetime; `TimelineEventIn.event_type` is the literal
+      `match_override_recommended`. Router-level dependency makes the key check
+      run before body validation, so a wrong key is always 401.
+    - Revised 2026-11-11 on merging main: `NotesOut` and
+      `GET /internal/matching/notes` were removed; the router has three routes.
     - _Requirements: 5.9, 6.1, 4.5_
-  - [ ] 1.5 Profile-confirmed notification (C3)
+  - [x] 1.5 Profile-confirmed notification (C3)
     - Extend `app/clients/ai_matching.py` (`AiMatchingClient` Protocol +
       `HttpAiMatchingClient`) with `notify_profile_confirmed(record_id,
       facts_version_id)` posting to `/internal/profile-events` with the internal
       key; call it at the end of `CvService.confirm` after the commit, catching
       `AiMatchingUnavailableError` and logging it so confirmation never fails
       because matching is down
+    - Done 2026-11-09. `HttpAiMatchingClient` takes `internal_key` (from
+      `INTERNAL_SERVICE_KEY`) and sends it only on `/internal/profile-events`,
+      never on the parse routes. The C3 body also carries `occurred_at` =
+      `confirmed_at`, as the design's contract shows.
     - _Requirements: 7.1_
-  - [ ] 1.6 candidate-service tests for the contract
+  - [x] 1.6 candidate-service tests for the contract
     - Unit: export excludes contact fields and unconfirmed records; notes query
       text contains the `ai_usable` predicate; timeline event idempotency.
       Integration (marked, skipped without `DATABASE_URL`): the four endpoints
       with and without the internal key; `confirm` still succeeds when the fake
       ai-matching client raises
+    - Done 2026-11-09. Unit coverage lives in `tests/services/test_matching_export.py`,
+      `tests/api/test_internal_matching_api.py` and `tests/clients/test_ai_matching.py`;
+      the marked integration flow is `tests/integration/test_internal_matching_flow.py`
+      (eight tests over the real app and database). The integration tests were
+      written without a local PostgreSQL and first run in CI.
+    - Revised 2026-11-11 on merging main: the notes tests were replaced by a test
+      that the export module imports no note model, a 404 for the removed route,
+      and erased-record tests; spec 6's fakes gained `notify_profile_confirmed`.
     - _Requirements: 5.9, 6.1, 4.5, 7.1, NFR 1.3_
 
-- [ ] 2. ai-matching-service: dependencies and configuration
-  - [ ] 2.1 Add `pgvector` and the new settings
+- [x] 2. ai-matching-service: dependencies and configuration
+  - [x] 2.1 Add `pgvector` and the new settings
     - Add `pgvector` (MIT) to `backend/services/ai-matching-service/pyproject.toml`
       and run `uv sync`; extend `app/core/config.py` with
       `IDENTITY_SERVICE_BASE_URL`, `IDENTITY_CLIENT_TIMEOUT_SECONDS` (≤ 10),
@@ -95,12 +130,17 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `MATCH_MAX_ATTEMPTS` (`3`), `SEARCH_MIN_SIMILARITY` (`0.25`),
       `SEARCH_PAGE_SIZE_MAX` (`100`), each with a local default; add a
       `BandThresholds` value object with validation `possible < recommended`
+    - Done 2026-11-11. pgvector 0.5.1 (MIT). The three new kinds are validated in
+      `Settings` itself, so an unknown value fails at startup before any factory
+      exists; `EMBEDDING_CLIENT_KIND` accepts only `local` until infra-baseline
+      adds `bedrock`, like `MODEL_CLIENT_KIND`. Band rule is
+      `0 <= possible < recommended <= 100`.
     - _Requirements: 1.2, 8.5, 8.6_
-  - [ ] 2.2 Document every key in `.env.example`
+  - [x] 2.2 Document every key in `.env.example`
     - Add the keys above with their local defaults and one-line comments to
       `backend/services/ai-matching-service/.env.example`; no secret values
     - _Requirements: 8.5_
-  - [ ] 2.3 Config tests
+  - [x] 2.3 Config tests
     - Extend `tests/core/test_config.py`: defaults load with no env; invalid band
       ordering and unknown kinds are rejected at startup with messages naming the
       supported values
@@ -170,7 +210,13 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   - [ ] 5.3 NotesClient with http and none implementations (C2)
     - Create `app/clients/notes.py` with `NotesRead(record_id, notes, fingerprint)`
       as the only notes type in the service, `HttpNotesClient` and `NoNotesClient`
-      (empty, fingerprint `"none"`); `build_notes_client(settings)`
+      (empty, fingerprint `"none"`); `build_notes_client(settings)`.
+      `HttpNotesClient` calls spec 6's
+      `GET /internal/candidates/{record_id}/ai-notes` with `X-Internal-Credential`
+      and computes the fingerprint (sha256 of the sorted `(note_id, updated_at)`
+      pairs). Add the setting `INTERNAL_AI_NOTES_TOKEN` (no code default,
+      documented in `.env.example`); `NOTES_SOURCE_KIND=http` without it fails
+      startup naming the key
     - _Requirements: 6.1, 6.3, 8.1, 8.6_
   - [ ] 5.4 Timeline event on the existing candidate client (C6)
     - Extend `app/clients/candidate.py` with `post_timeline_event(event)` sending
@@ -475,9 +521,10 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
 
 ## Notes
 
-- Specs 6 and 7 replace `NoNotesClient` and `FixtureJobClient` by implementing
-  contracts C2 and C4 and flipping `NOTES_SOURCE_KIND=http` /
-  `JOB_SOURCE_KIND=http`; no change to scoring, search or guidance logic.
+- Spec 6 has implemented C2 (the AI_Notes_Contract); `NOTES_SOURCE_KIND=http`
+  with `INTERNAL_AI_NOTES_TOKEN` switches from `NoNotesClient` once task 5.3
+  lands. Spec 7 replaces `FixtureJobClient` by implementing C4 and flipping
+  `JOB_SOURCE_KIND=http`. No change to scoring, search or guidance logic.
 - `bedrock` implementations of `ModelClient` and `EmbeddingClient` belong to
   `infra-baseline` (spec 12); the `EMBEDDING_DIMENSION` default of 1024 matches
   Cohere embed-multilingual-v3 so no migration is needed at switch time.

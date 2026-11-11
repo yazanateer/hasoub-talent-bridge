@@ -1,7 +1,9 @@
 """Fakes for the Object_Storage_Interface and the ai-matching-service client."""
 
 import io
+import uuid
 import zipfile
+from datetime import datetime
 
 from app.clients.ai_matching import (
     AiMatchingUnavailableError,
@@ -50,6 +52,10 @@ class FakeAiMatching:
     def __init__(self, *, available: bool = True) -> None:
         self.available = available
         self.requests: list[ParseRequest] = []
+        # C3 notifications received as (record_id, facts_version_id, occurred_at).
+        self.confirmed: list[tuple[uuid.UUID, uuid.UUID, datetime]] = []
+        # Lets a test fail only the notification while parsing stays available.
+        self.notify_available = True
         self.fields = [
             ExtractedField(
                 name="email",
@@ -75,6 +81,13 @@ class FakeAiMatching:
         if not self.available:
             raise AiMatchingUnavailableError("ai-matching-service request failed")
         return StructuredExtraction(cv_version_id=cv_version_id, fields=self.fields)
+
+    async def notify_profile_confirmed(
+        self, *, record_id: uuid.UUID, facts_version_id: uuid.UUID, occurred_at: datetime
+    ) -> None:
+        if not (self.available and self.notify_available):
+            raise AiMatchingUnavailableError("ai-matching-service request failed")
+        self.confirmed.append((record_id, facts_version_id, occurred_at))
 
     async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck:
         if not self.available:

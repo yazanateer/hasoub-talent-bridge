@@ -1,6 +1,8 @@
+from dataclasses import dataclass
 from functools import lru_cache
+from typing import Self
 
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Minimum characters of directly extracted text before OCR_Fallback is skipped,
@@ -16,6 +18,43 @@ def resolve_ocr_sufficiency_threshold(raw: str | None) -> int:
     except ValueError:
         threshold = 0
     return threshold if threshold > 0 else DEFAULT_OCR_SUFFICIENCY_THRESHOLD
+
+
+# Supported values of the matching-and-scoring selection keys. An unknown value
+# stops the process at startup with a message naming these (Requirement 8.6).
+# `bedrock` embeddings are the infra-baseline switch and are not accepted yet.
+JOB_SOURCE_KINDS = ("fixture", "http")
+NOTES_SOURCE_KINDS = ("none", "http")
+EMBEDDING_CLIENT_KINDS = ("local",)
+
+
+def _require_kind(key: str, value: str, supported: tuple[str, ...]) -> str:
+    if value not in supported:
+        names = ", ".join(repr(kind) for kind in supported)
+        raise ValueError(f"Unknown {key} {value!r}; supported: {names}")
+    return value
+
+
+@dataclass(frozen=True)
+class BandThresholds:
+    """Score floors of the Recommended and Possible_Fit bands (Requirement 1.2).
+
+    A score at or above ``recommended_min`` is Recommended, at or above
+    ``possible_min`` Possible_Fit, anything lower Stretch. Bands are a sort order,
+    never a gate. The floors must satisfy ``0 <= possible < recommended <= 100`` so
+    the three bands are never empty or overlapping.
+    """
+
+    recommended_min: int
+    possible_min: int
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.possible_min < self.recommended_min <= 100:
+            raise ValueError(
+                "Band thresholds must satisfy 0 <= BAND_POSSIBLE_MIN < BAND_RECOMMENDED_MIN "
+                f"<= 100; got BAND_POSSIBLE_MIN={self.possible_min}, "
+                f"BAND_RECOMMENDED_MIN={self.recommended_min}"
+            )
 
 
 class Settings(BaseSettings):
@@ -37,9 +76,65 @@ class Settings(BaseSettings):
     # Raw text, read through ``ocr_threshold``.
     ocr_sufficiency_threshold: str | None = None
 
+    # --- matching-and-scoring ---------------------------------------------------
+    # identity-service session resolution for the match, guidance and search routes.
+    identity_service_base_url: str = "http://localhost:8001"
+    identity_client_timeout_seconds: float = Field(default=5.0, gt=0, le=10)
+    # Shared key presented in X-Internal-Key on /internal/* in both directions.
+    # Local-only placeholder default; infra-baseline replaces it with SSM.
+    internal_service_key: str = "dev-internal-key"
+    # Job source: `fixture` serves invented jobs from job_fixture_path until
+    # referrers-and-jobs (spec 7) publishes the job-service contract (`http`).
+    job_source_kind: str = "fixture"
+    job_service_base_url: str = "http://localhost:8003"
+    job_fixture_path: str = "app/fixtures/jobs.json"
+    # AI-usable notes source: `none` until candidate-file-and-admin-notes (spec 6).
+    notes_source_kind: str = "none"
+    # Embedding_Client selection and the vector width every embedding must have.
+    embedding_client_kind: str = "local"
+    embedding_dimension: int = Field(default=1024, gt=0)
+    # Band floors, read through ``band_thresholds``.
+    band_recommended_min: int = 70
+    band_possible_min: int = 50
+    # Reconcile cadence in seconds; 0 disables the periodic reconcile.
+    match_reconcile_interval_seconds: int = Field(default=300, ge=0)
+    match_max_attempts: int = Field(default=3, ge=1)
+    # Cosine-similarity floor below which a rank-intent search answers "no match".
+    search_min_similarity: float = Field(default=0.25, ge=0, le=1)
+    search_page_size_max: int = Field(default=100, ge=1)
+
+    @field_validator("job_source_kind")
+    @classmethod
+    def _known_job_source(cls, value: str) -> str:
+        return _require_kind("JOB_SOURCE_KIND", value, JOB_SOURCE_KINDS)
+
+    @field_validator("notes_source_kind")
+    @classmethod
+    def _known_notes_source(cls, value: str) -> str:
+        return _require_kind("NOTES_SOURCE_KIND", value, NOTES_SOURCE_KINDS)
+
+    @field_validator("embedding_client_kind")
+    @classmethod
+    def _known_embedding_client(cls, value: str) -> str:
+        return _require_kind("EMBEDDING_CLIENT_KIND", value, EMBEDDING_CLIENT_KINDS)
+
+    @model_validator(mode="after")
+    def _valid_band_thresholds(self) -> Self:
+        # Building the value object applies its ordering rule at startup.
+        BandThresholds(
+            recommended_min=self.band_recommended_min, possible_min=self.band_possible_min
+        )
+        return self
+
     @property
     def ocr_threshold(self) -> int:
         return resolve_ocr_sufficiency_threshold(self.ocr_sufficiency_threshold)
+
+    @property
+    def band_thresholds(self) -> BandThresholds:
+        return BandThresholds(
+            recommended_min=self.band_recommended_min, possible_min=self.band_possible_min
+        )
 
 
 @lru_cache

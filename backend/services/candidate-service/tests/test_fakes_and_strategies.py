@@ -60,7 +60,10 @@ async def test_capturing_transport_records_client_requests() -> None:
         lambda r: httpx.Response(200, json={"erasure_id": "e", "erased_cv_version_ids": ["v"]})
     )
     client = HttpAiMatchingClient(
-        base_url="http://ai.internal", timeout_seconds=1, transport=capture.transport
+        base_url="http://ai.internal",
+        timeout_seconds=1,
+        internal_key="test-internal-key",
+        transport=capture.transport,
     )
     await client.erase_artifacts(
         ErasureRequest(erasure_id="e", record_id="r", cv_version_ids=["v"])

@@ -5,6 +5,7 @@ given, so the isolation tests (Requirements 6.8, 6.9) can assert that no capture
 payload contains a human-only note body. Failures are injectable per seam.
 """
 
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -17,6 +18,7 @@ from app.clients.ai_matching import (
     ErasureRequest,
     ParseAccepted,
     ParseRequest,
+    ProfileConfirmedEvent,
     StructuredExtraction,
 )
 from app.clients.identity import (
@@ -36,14 +38,21 @@ class RecordingAiMatching:
         self.parse_requests: list[ParseRequest] = []
         self.extraction_requests: list[str] = []
         self.erasure_requests: list[ErasureRequest] = []
+        # matching-and-scoring C3 notifications; identifiers only.
+        self.profile_events: list[ProfileConfirmedEvent] = []
 
     @property
     def call_count(self) -> int:
-        return len(self.parse_requests) + len(self.extraction_requests) + len(self.erasure_requests)
+        return (
+            len(self.parse_requests)
+            + len(self.extraction_requests)
+            + len(self.erasure_requests)
+            + len(self.profile_events)
+        )
 
     def payloads(self) -> list[str]:
         """Every request this fake received, serialized, for marker searches."""
-        calls = [*self.parse_requests, *self.erasure_requests]
+        calls = [*self.parse_requests, *self.erasure_requests, *self.profile_events]
         return [c.model_dump_json() for c in calls] + list(self.extraction_requests)
 
     def _check(self) -> None:
@@ -64,6 +73,18 @@ class RecordingAiMatching:
         self.erasure_requests.append(req)
         self._check()
         return ErasureAck(erasure_id=req.erasure_id, erased_cv_version_ids=req.cv_version_ids)
+
+    async def notify_profile_confirmed(
+        self, *, record_id: uuid.UUID, facts_version_id: uuid.UUID, occurred_at: datetime
+    ) -> None:
+        self.profile_events.append(
+            ProfileConfirmedEvent(
+                record_id=str(record_id),
+                facts_version_id=str(facts_version_id),
+                occurred_at=occurred_at,
+            )
+        )
+        self._check()
 
 
 class RecordingObjectStore:

@@ -19,6 +19,7 @@ import uuid
 import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -601,7 +602,29 @@ class CvService:
             detail={"corrected_fields": sorted(applied)},
         )
         await self._db.commit()
+        await self._notify_profile_confirmed(record.id, version.id, now)
         return version
+
+    async def _notify_profile_confirmed(
+        self, record_id: uuid.UUID, facts_version_id: uuid.UUID, occurred_at: datetime
+    ) -> None:
+        """Tell ai-matching-service a Confirmed version exists (matching-and-scoring C3).
+
+        Called only after the confirmation is committed, so matching can never see
+        facts that are not yet canonical. A failure is logged and swallowed: the
+        Candidate's confirmation never depends on matching being up, and the
+        matching reconcile picks the record up later.
+        """
+        try:
+            await self._ai.notify_profile_confirmed(
+                record_id=record_id, facts_version_id=facts_version_id, occurred_at=occurred_at
+            )
+        except AiMatchingUnavailableError:
+            logger.warning(
+                "profile-confirmed notification for record %s (facts version %s) failed",
+                record_id,
+                facts_version_id,
+            )
 
     async def retry(self, *, session: Session, version_id: uuid.UUID) -> CvVersion:
         """Failed -> Parsing as a new attempt for the same version (8.3)."""

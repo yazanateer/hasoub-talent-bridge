@@ -53,6 +53,10 @@ class TimelineEventType(enum.StrEnum):
     DELETION_ERASING = "deletion_erasing"
     DELETION_COMPLETED = "deletion_completed"
     DELETION_COMPLETED_PENDING_DOWNSTREAM = "deletion_completed_pending_downstream"
+    # Matching events (matching-and-scoring); written by ai-matching-service through
+    # the internal matching contract when an HL_Admin recommends a candidate whose
+    # band for a job is below Recommended (PRD A7).
+    MATCH_OVERRIDE_RECOMMENDED = "match_override_recommended"
 
 
 class ParseStatus(enum.StrEnum):
