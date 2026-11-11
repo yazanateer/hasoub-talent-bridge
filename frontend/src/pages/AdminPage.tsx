@@ -5,6 +5,7 @@ import {
   ADMIN_DELETION_REQUESTS_PATH,
   ADMIN_REVIEW_QUEUE_PATH,
 } from "@/lib/candidates/paths";
+import { ADMIN_SEARCH_PATH } from "@/lib/matching/paths";
 
 /** Placeholder for the HL_Admin area; admin features arrive in later specs. */
 export function AdminPage() {
@@ -24,6 +25,12 @@ export function AdminPage() {
         className="text-primary underline-offset-4 hover:underline"
       >
         {t("deletion.admin.link")}
+      </Link>
+      <Link
+        to={ADMIN_SEARCH_PATH}
+        className="text-primary underline-offset-4 hover:underline"
+      >
+        {t("matching.search.title")}
       </Link>
     </main>
   );

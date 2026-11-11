@@ -1,0 +1,123 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  type Band,
+  type SearchRequest,
+  fetchCandidateMatchesAdmin,
+  fetchJobRanking,
+  fetchOwnGuidance,
+  fetchOwnMatch,
+  fetchOwnMatches,
+  fetchShortlist,
+  recommendCandidate,
+  requestRankingRecompute,
+  searchCandidates,
+} from "@/lib/matching/matchingApi";
+
+export const OWN_MATCHES_QUERY_KEY = ["matching", "me", "matches"] as const;
+
+const ownMatchKey = (jobId: string) =>
+  ["matching", "me", "matches", jobId] as const;
+const ownGuidanceKey = (jobId: string | null) =>
+  ["matching", "me", "guidance", jobId ?? "general"] as const;
+const rankingKey = (jobId: string, band: Band | null) =>
+  ["matching", "admin", "ranking", jobId, band ?? "all"] as const;
+const rankingPrefix = (jobId: string) =>
+  ["matching", "admin", "ranking", jobId] as const;
+const shortlistKey = (jobId: string) =>
+  ["matching", "admin", "shortlist", jobId] as const;
+const candidateMatchesKey = (recordId: string) =>
+  ["matching", "admin", "candidate", recordId] as const;
+
+// Candidate.
+
+export function useOwnMatches() {
+  return useQuery({
+    queryKey: OWN_MATCHES_QUERY_KEY,
+    queryFn: fetchOwnMatches,
+    retry: false,
+  });
+}
+
+export function useOwnMatch(jobId: string) {
+  return useQuery({
+    queryKey: ownMatchKey(jobId),
+    queryFn: () => fetchOwnMatch(jobId),
+    enabled: Boolean(jobId),
+    retry: false,
+  });
+}
+
+/** General guidance (jobId null) or guidance for one job, fetched on demand. */
+export function useOwnGuidance(jobId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ownGuidanceKey(jobId),
+    queryFn: () => fetchOwnGuidance(jobId),
+    enabled,
+    retry: false,
+  });
+}
+
+// HL_Admin.
+
+export function useJobRanking(jobId: string, band: Band | null) {
+  return useQuery({
+    queryKey: rankingKey(jobId, band),
+    queryFn: () => fetchJobRanking(jobId, band),
+    enabled: Boolean(jobId),
+    retry: false,
+  });
+}
+
+export function useRecomputeRanking(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => requestRankingRecompute(jobId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: rankingPrefix(jobId) }),
+  });
+}
+
+export function useShortlist(jobId: string) {
+  return useQuery({
+    queryKey: shortlistKey(jobId),
+    queryFn: () => fetchShortlist(jobId),
+    enabled: Boolean(jobId),
+    retry: false,
+  });
+}
+
+export interface RecommendVariables {
+  recordId: string;
+  confirmBelowThreshold: boolean;
+}
+
+/**
+ * The Recommendation_Action. A 409 `below_threshold_confirmation_required` is
+ * left on `error` for the caller (read it with `belowThresholdOf`), which asks
+ * for the soft confirmation and calls again with `confirmBelowThreshold`.
+ */
+export function useRecommend(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ recordId, confirmBelowThreshold }: RecommendVariables) =>
+      recommendCandidate(jobId, recordId, confirmBelowThreshold),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: shortlistKey(jobId) }),
+  });
+}
+
+export function useCandidateMatchesAdmin(recordId: string) {
+  return useQuery({
+    queryKey: candidateMatchesKey(recordId),
+    queryFn: () => fetchCandidateMatchesAdmin(recordId),
+    enabled: Boolean(recordId),
+    retry: false,
+  });
+}
+
+export function useAdminSearch() {
+  return useMutation({
+    mutationFn: (request: SearchRequest) => searchCandidates(request),
+  });
+}
