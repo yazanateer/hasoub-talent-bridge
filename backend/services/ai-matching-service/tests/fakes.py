@@ -6,7 +6,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.clients.candidate import FileFetchError
+from app.clients.candidate import FileFetchError, TimelineEventOut
 from app.clients.identity import (
     IdentityUnauthenticatedError,
     IdentityUnavailableError,
@@ -19,6 +19,8 @@ class FakeCandidateService:
     def __init__(self, files: dict[str, bytes] | None = None) -> None:
         self.files = files or {}
         self.reports: list[tuple[str, int, str]] = []
+        # matching-and-scoring C6 override events, as delivered.
+        self.timeline_events: list[TimelineEventOut] = []
 
     async def fetch_original_file(self, file_url: str) -> bytes:
         if file_url not in self.files:
@@ -29,6 +31,9 @@ class FakeCandidateService:
         self, *, callback_url: str, cv_version_id: str, attempt: int, parse_status: str
     ) -> None:
         self.reports.append((cv_version_id, attempt, parse_status))
+
+    async def post_timeline_event(self, event: TimelineEventOut) -> None:
+        self.timeline_events.append(event)
 
 
 class FakeOcr:

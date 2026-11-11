@@ -228,22 +228,30 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       credential, and the parse routes' error body is unchanged.
     - _Requirements: 5.10, NFR 1.1_
 
-- [ ] 5. ai-matching-service: peer clients for profiles, jobs and notes
-  - [ ] 5.1 CandidateProfileClient (C1)
+- [x] 5. ai-matching-service: peer clients for profiles, jobs and notes
+  - [x] 5.1 CandidateProfileClient (C1)
     - Create `app/clients/candidate_profiles.py` with `list_profiles(since,
       cursor)` and `get_profile(record_id)` against `/internal/matching/profiles`,
       sending `X-Internal-Key`; typed `EligibleProfile`/`ProfilePage` models;
       `CandidateServiceUnavailableError` on failure
+    - Done 2026-11-11. 404 on the single lookup returns `None`. A rejected key
+      (401) is logged as a configuration fault and raised as unavailable. The
+      models declare no contact field, so one sent by mistake is dropped.
     - _Requirements: 5.9, 7.1_
-  - [ ] 5.2 JobClient with http and fixture implementations (C4)
+  - [x] 5.2 JobClient with http and fixture implementations (C4)
     - Create `app/clients/jobs.py` with `JobRead`, `JobPage`, `JobClient`
       Protocol, `HttpJobClient` (`GET /jobs?status=Open...`, `GET /jobs/{id}`) and
       `FixtureJobClient` reading `JOB_FIXTURE_PATH`; `build_job_client(settings)`
       rejects unknown kinds; add `app/fixtures/jobs.json` with at least six
       invented jobs (junior and mid, EN/AR/HE titles, required and nice-to-have
       skills)
+    - Done 2026-11-11. The fixture holds eight invented jobs (seven Open, one
+      Closed), every company name marked "(invented)", titles in English, Arabic
+      and Hebrew. A relative `JOB_FIXTURE_PATH` resolves from the service root,
+      not the working directory. `HttpJobClient` reuses
+      `CANDIDATE_CLIENT_TIMEOUT_SECONDS`; no separate job timeout key was added.
     - _Requirements: 1.3, 8.1, 8.2, 8.6, 8.8_
-  - [ ] 5.3 NotesClient with http and none implementations (C2)
+  - [x] 5.3 NotesClient with http and none implementations (C2)
     - Create `app/clients/notes.py` with `NotesRead(record_id, notes, fingerprint)`
       as the only notes type in the service, `HttpNotesClient` and `NoNotesClient`
       (empty, fingerprint `"none"`); `build_notes_client(settings)`.
@@ -253,15 +261,30 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       pairs). Add the setting `INTERNAL_AI_NOTES_TOKEN` (no code default,
       documented in `.env.example`); `NOTES_SOURCE_KIND=http` without it fails
       startup naming the key
+    - Done 2026-11-11. An answer whose `record_id` differs from the one asked for
+      is refused. 401 and 403 from the owner are logged as a configuration fault.
+      `.env.example` carries the same local placeholder as candidate-service.
     - _Requirements: 6.1, 6.3, 8.1, 8.6_
-  - [ ] 5.4 Timeline event on the existing candidate client (C6)
+  - [x] 5.4 Timeline event on the existing candidate client (C6)
     - Extend `app/clients/candidate.py` with `post_timeline_event(event)` sending
       the internal key; `TimelineEventOut` schema; retries as `report_status`
+    - Done 2026-11-11. `HttpStatusCallbackClient` takes an optional `internal_key`
+      (passed from `INTERNAL_SERVICE_KEY` in `app/main.py`) and sends it only on
+      this route, never on the parse callbacks. Transport errors and 5xx are
+      retried; 401 is a configuration fault; any other 4xx raises
+      `TimelineEventRejectedError` without retry.
     - _Requirements: 4.5, NFR 2.1_
-  - [ ] 5.5 Contract tests
+  - [x] 5.5 Contract tests
     - `tests/clients/`: each client against a stub transport implementing the
       contract plus timeout / 5xx / connection-refused fixtures; fixture job file
       validates against `JobRead`; `NoNotesClient` returns the `none` fingerprint
+    - Done 2026-11-11. Beyond the stubs, the three candidate-facing clients were
+      run once against a real candidate-service on a local database (a seeded
+      record with one AI-usable and one human-only note): C1 item and list
+      parse, null facts before confirmation, no contact data; C2 returns only
+      the AI-usable note; C6 delivered twice writes one timeline entry; wrong
+      key or credential is refused. 15 of 15 checks passed. `HttpJobClient` has
+      no real peer yet (spec 7).
     - _Requirements: 8.2, 8.3_
 
 - [ ] 6. ai-matching-service: skill normalisation and local embeddings

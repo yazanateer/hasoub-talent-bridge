@@ -60,7 +60,7 @@ MATCHING_KEYS = (
 def bare_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> pytest.MonkeyPatch:
     """Only DATABASE_URL set, no matching key, and no local .env in reach."""
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://dummy:dummy@localhost:5432/dummy")
-    for key in MATCHING_KEYS:
+    for key in (*MATCHING_KEYS, "INTERNAL_AI_NOTES_TOKEN"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(tmp_path)
     return monkeypatch
@@ -110,6 +110,8 @@ def test_every_matching_key_is_read_from_the_environment(bare_env: pytest.Monkey
     assert set(values) == set(MATCHING_KEYS)
     for key, value in values.items():
         bare_env.setenv(key, value)
+    # NOTES_SOURCE_KIND=http needs its credential (task 5.3).
+    bare_env.setenv("INTERNAL_AI_NOTES_TOKEN", "per-env-notes-token")
 
     settings = Settings()
 
@@ -232,3 +234,37 @@ def test_env_example_documents_every_matching_key_with_its_default(
             if isinstance(default, int | float)
             else (documented[key] == default)
         ), key
+
+
+def test_notes_credential_has_no_code_default(bare_env: pytest.MonkeyPatch) -> None:
+    assert Settings().internal_ai_notes_token is None
+
+
+@pytest.mark.parametrize("token", [None, ""])
+def test_http_notes_source_without_its_credential_stops_startup(
+    bare_env: pytest.MonkeyPatch, token: str | None
+) -> None:
+    bare_env.setenv("NOTES_SOURCE_KIND", "http")
+    if token is not None:
+        bare_env.setenv("INTERNAL_AI_NOTES_TOKEN", token)
+
+    with pytest.raises(ValidationError) as exc_info:
+        Settings()
+
+    assert "NOTES_SOURCE_KIND 'http' requires INTERNAL_AI_NOTES_TOKEN" in _messages(exc_info.value)
+
+
+def test_http_notes_source_with_its_credential_loads(bare_env: pytest.MonkeyPatch) -> None:
+    bare_env.setenv("NOTES_SOURCE_KIND", "http")
+    bare_env.setenv("INTERNAL_AI_NOTES_TOKEN", "shared-notes-token")
+
+    settings = Settings()
+
+    assert settings.notes_source_kind == "http"
+    assert settings.internal_ai_notes_token == "shared-notes-token"
+
+
+def test_env_example_documents_the_notes_credential() -> None:
+    example = (Path(__file__).resolve().parents[2] / ".env.example").read_text()
+
+    assert "\nINTERNAL_AI_NOTES_TOKEN=" in example

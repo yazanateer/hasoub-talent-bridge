@@ -88,8 +88,13 @@ class Settings(BaseSettings):
     job_source_kind: str = "fixture"
     job_service_base_url: str = "http://localhost:8003"
     job_fixture_path: str = "app/fixtures/jobs.json"
-    # AI-usable notes source: `none` until candidate-file-and-admin-notes (spec 6).
+    # AI-usable notes source: `none` skips the call; `http` consumes
+    # candidate-file-and-admin-notes' AI_Notes_Contract.
     notes_source_kind: str = "none"
+    # Credential presented as X-Internal-Credential on the AI_Notes_Contract; must
+    # equal candidate-service's INTERNAL_AI_NOTES_TOKEN. No code default: required
+    # when notes_source_kind is `http`.
+    internal_ai_notes_token: str | None = None
     # Embedding_Client selection and the vector width every embedding must have.
     embedding_client_kind: str = "local"
     embedding_dimension: int = Field(default=1024, gt=0)
@@ -117,6 +122,12 @@ class Settings(BaseSettings):
     @classmethod
     def _known_embedding_client(cls, value: str) -> str:
         return _require_kind("EMBEDDING_CLIENT_KIND", value, EMBEDDING_CLIENT_KINDS)
+
+    @model_validator(mode="after")
+    def _notes_credential_present(self) -> Self:
+        if self.notes_source_kind == "http" and not self.internal_ai_notes_token:
+            raise ValueError("NOTES_SOURCE_KIND 'http' requires INTERNAL_AI_NOTES_TOKEN")
+        return self
 
     @model_validator(mode="after")
     def _valid_band_thresholds(self) -> Self:

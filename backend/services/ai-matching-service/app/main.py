@@ -24,6 +24,7 @@ def create_app() -> FastAPI:
     candidate_client = HttpStatusCallbackClient(
         base_url=settings.candidate_service_base_url,
         timeout_seconds=settings.candidate_client_timeout_seconds,
+        internal_key=settings.internal_service_key,
     )
     # Resolves the caller's session for the matching, guidance and search routes.
     identity_client = HttpIdentityClient(
