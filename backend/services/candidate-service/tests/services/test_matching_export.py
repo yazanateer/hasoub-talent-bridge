@@ -1,13 +1,15 @@
 """MatchingExportService: the pure parts, without a database (matching-and-scoring 1.3).
 
 Covers what the contract promises by construction: no contact field leaves on C1,
-unconfirmed records export null facts, the notes query is pinned to
-``tier = 'ai_usable'``, the fingerprint and cursor are deterministic.
+unconfirmed records export null facts, erased and non-current records are never
+selected, the cursor is opaque and deterministic, and the module stays on the AI
+side of the human-only import wall.
 """
 
 import dataclasses
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,18 +18,14 @@ from sqlalchemy.dialects.postgresql.base import PGDialect
 from app.models.candidate_record import CandidateRecord
 from app.models.confirmed_cv_facts import ConfirmedCvFacts
 from app.models.enums import LifecycleState
+from app.services import matching_export
 from app.services.errors import ValidationFailed
 from app.services.matching_export import (
-    AI_USABLE_NOTES_QUERY,
     MAX_PAGE_SIZE,
-    NO_NOTES_FINGERPRINT,
-    AiUsableNote,
-    MatchingExportService,
     build_profile,
     decode_cursor,
     eligible_records_query,
     encode_cursor,
-    notes_fingerprint,
 )
 
 NOW = datetime(2026, 11, 9, 12, 0, tzinfo=UTC)
@@ -143,6 +141,7 @@ def test_query_returns_only_current_records_with_one_extra_row() -> None:
     sql = _sql(eligible_records_query(since=None, cursor=None, limit=50))
 
     assert "candidate_record.is_current IS true" in sql
+    assert "candidate_record.erased_at IS NULL" in sql
     assert "ORDER BY candidate_record.updated_at, candidate_record.id" in sql
     assert "LIMIT 51" in sql
 
@@ -186,48 +185,14 @@ def test_page_size_bound_matches_the_contract() -> None:
     assert MAX_PAGE_SIZE == 200
 
 
-# --- C2: notes -----------------------------------------------------------------
+# --- C2 lives in the AI_Notes_Contract, not here -------------------------------
 
 
-def test_notes_query_is_pinned_to_the_ai_usable_tier() -> None:
-    sql = str(AI_USABLE_NOTES_QUERY)
+def test_export_module_never_touches_any_note_table() -> None:
+    """Notes reach matching only through candidate-file-and-admin-notes' contract (6.1)."""
+    source = Path(matching_export.__file__).read_text()
 
-    assert "tier = 'ai_usable'" in sql
-    assert ":record_id" in sql
-    assert ":tier" not in sql  # the tier is never a parameter (6.1)
-
-
-class _NoDatabase:
-    """Fails loudly if the service touches the session before spec 6 exists."""
-
-    async def execute(self, *args: Any, **kwargs: Any) -> Any:
-        raise AssertionError("the notes query must not run before the table exists")
-
-
-async def test_notes_are_empty_with_fingerprint_none_until_spec_6() -> None:
-    record_id = uuid.uuid4()
-    service = MatchingExportService(_NoDatabase())  # type: ignore[arg-type]
-
-    notes = await service.ai_usable_notes(record_id=record_id)
-
-    assert notes.record_id == record_id
-    assert list(notes.notes) == []
-    assert notes.fingerprint == NO_NOTES_FINGERPRINT == "none"
-
-
-def test_fingerprint_is_none_for_no_notes_and_order_independent() -> None:
-    a = AiUsableNote(note_id=uuid.UUID(int=1), text="a", updated_at=NOW)
-    b = AiUsableNote(note_id=uuid.UUID(int=2), text="b", updated_at=NOW + timedelta(minutes=1))
-
-    assert notes_fingerprint([]) == "none"
-    assert notes_fingerprint([a, b]) == notes_fingerprint([b, a])
-    assert len(notes_fingerprint([a, b])) == 64
-
-
-def test_fingerprint_changes_when_a_note_changes_and_ignores_text() -> None:
-    a = AiUsableNote(note_id=uuid.UUID(int=1), text="a", updated_at=NOW)
-    edited = dataclasses.replace(a, text="a (edited)", updated_at=NOW + timedelta(seconds=1))
-    same_stamp_other_text = dataclasses.replace(a, text="other")
-
-    assert notes_fingerprint([a]) != notes_fingerprint([edited])
-    assert notes_fingerprint([a]) == notes_fingerprint([same_stamp_other_text])
+    assert "human_only" not in source.replace("human-only note model", "")
+    assert "admin_note" not in source
+    assert "import app.models.human_only_note" not in source
+    assert "admin_notes" not in source.replace("admin notes service", "")

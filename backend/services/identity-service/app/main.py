@@ -6,7 +6,7 @@ from shared.email.templates import TemplateRenderer
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, check_internal_api_key, get_settings
 from app.db.session import get_sessionmaker
 from app.services.auth_provider import build_auth_provider
 from app.services.email_delivery import SqlDeliveryStore
@@ -43,6 +43,8 @@ def build_token_notifier(settings: Settings) -> TokenNotifier:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    # The placeholder internal API key is refused outside dev.
+    check_internal_api_key(settings)
     # Resolved once per process; an unknown AUTH_PROVIDER raises here, so the
     # service fails to start and no auth operation is reachable.
     auth_provider = build_auth_provider(settings)

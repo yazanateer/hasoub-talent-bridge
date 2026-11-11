@@ -52,4 +52,4 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0002_parse_artifacts"
+    assert version == "0003_erased_cv_versions"

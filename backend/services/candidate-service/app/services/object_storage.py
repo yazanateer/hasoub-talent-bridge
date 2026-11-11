@@ -46,6 +46,14 @@ class ObjectStore(Protocol):
         """Read the stored bytes; internal use only."""
         ...
 
+    async def delete(self, *, ref: str) -> None:
+        """Remove the object. Idempotent: a missing object is success (erasure, 13.9)."""
+        ...
+
+    async def exists(self, *, ref: str) -> bool:
+        """Whether an object is stored under the reference."""
+        ...
+
 
 class LocalObjectStore:
     def __init__(
@@ -88,6 +96,22 @@ class LocalObjectStore:
             return await asyncio.to_thread(path.read_bytes)
         except FileNotFoundError as exc:
             raise ObjectNotFound(ref) from exc
+
+    async def delete(self, *, ref: str) -> None:
+        path = self._path(ref)
+
+        def remove() -> None:
+            path.unlink(missing_ok=True)
+            path.with_name(path.name + ".content-type").unlink(missing_ok=True)
+
+        await asyncio.to_thread(remove)
+
+    async def exists(self, *, ref: str) -> bool:
+        try:
+            path = self._path(ref)
+        except ObjectNotFound:
+            return False
+        return await asyncio.to_thread(path.is_file)
 
     def verify(self, *, ref: str, expires: int, signature: str) -> None:
         """Accept a presigned-style URL only while unexpired and correctly signed."""

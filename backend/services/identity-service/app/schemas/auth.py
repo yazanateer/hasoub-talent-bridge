@@ -77,6 +77,13 @@ class AccountRead(BaseModel):
     created_at: datetime
 
 
+class AccountContactRead(BaseModel):
+    """Service-to-service contact lookup: exactly the fields needed to address email."""
+
+    email: str
+    preferred_locale: Literal["en", "ar", "he"] = "en"
+
+
 class AdminCreateAccountRequest(BaseModel):
     email: Email
     password: Password

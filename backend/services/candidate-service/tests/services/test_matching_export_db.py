@@ -140,6 +140,21 @@ async def test_get_eligible_ignores_non_current_and_unknown_records(
     assert await service.get_eligible(record_id=uuid.uuid4()) is None
 
 
+async def test_erased_record_is_absent_from_every_contract_path(db_session: AsyncSession) -> None:
+    """candidate-file-and-admin-notes 13.16: an erased shell is treated as absent."""
+    record = await _record(db_session)
+    record.erased_at = NOW
+    await db_session.commit()
+    service = MatchingExportService(db_session)
+
+    assert await service.get_eligible(record_id=record.id) is None
+    page = await service.list_eligible(since=None, cursor=None, limit=200)
+    assert record.id not in {item.record_id for item in page.items}
+    with pytest.raises(NotFound):
+        await service.append_override_event(event=_event(record.id))
+    assert await _entries(db_session, record.id) == []
+
+
 async def test_current_facts_prefer_the_current_confirmed_version(db_session: AsyncSession) -> None:
     record = await _record(db_session)
     older = await _version(

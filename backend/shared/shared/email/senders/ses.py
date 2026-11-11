@@ -9,6 +9,10 @@ it is. ``infra-baseline`` (spec 12) fills it in:
 - map SES responses onto ``SendOutcome``: accepted -> ``SENT``, throttling or
   5xx -> ``TRANSIENT_FAILURE``, rejected message or address -> ``TERMINAL_FAILURE``;
 - never raise for a delivery problem and never log the message body;
+- carry ``RenderedMessage.attachments`` (one-on-one-scheduling): map them to a
+  raw MIME send (``SendRawEmail``) with each attachment's media type, filename
+  and parameters (e.g. ``method=REQUEST`` for ``text/calendar``), or return
+  ``TERMINAL_FAILURE``; never drop an attachment silently;
 - pass the same ``EmailSender`` conformance suite as ``LocalEmailSink``;
 - add ``ses`` to ``KNOWN_SENDERS`` and a branch in ``build_email_sender``.
 """

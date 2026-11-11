@@ -1,8 +1,8 @@
 """timeline event type for the matching override (matching-and-scoring)
 
-Revision ID: 0005_match_override_event
-Revises: 0004_email_delivery
-Create Date: 2026-11-09 18:00:00.000000
+Revision ID: 0007_match_override_event
+Revises: 0006_candidate_file_tables
+Create Date: 2026-11-11 12:00:00.000000
 
 """
 
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0005_match_override_event"
-down_revision: str | None = "0004_email_delivery"
+revision: str = "0007_match_override_event"
+down_revision: str | None = "0006_candidate_file_tables"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

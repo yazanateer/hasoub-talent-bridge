@@ -29,14 +29,14 @@ with no cloud account and no dependency on those specs' timing.
 The scoring core is deterministic; the `Model_Client_Interface` only phrases
 explanations, guidance and parses the admin's query, and every model output passes
 a grounding step that drops anything not backed by provided evidence. Human-only
-notes are excluded by data path: the only notes endpoint filters
-`tier = 'ai_usable'` at the owner's database. Backend is Python 3.12 (uv),
+notes are excluded by data path: the only notes endpoint is spec 6's
+AI_Notes_Contract, which reads only the AI-usable note table. Backend is Python 3.12 (uv),
 frontend TypeScript/React (npm). Checks per affected service: `uv run ruff check
 .`, `uv run ruff format --check .`, `uv run mypy .`, `uv run pytest`; frontend:
 `npm run lint && npm run format:check && npm run typecheck && npm run test && npm
 run build`. The one new runtime dependency is `pgvector` (MIT).
 
-- [ ] 1. candidate-service: internal matching contract (C1, C2 stub, C6)
+- [x] 1. candidate-service: internal matching contract (C1, C6; C2 is the spec 6 contract)
   - [x] 1.1 Configuration and the internal-key dependency
     - Add `INTERNAL_SERVICE_KEY` (default `dev-internal-key`) to
       `backend/services/candidate-service/app/core/config.py` and `.env.example`;
@@ -49,6 +49,9 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       native PostgreSQL enum (`candidate_timeline_event_type`), so the value needs
       an Alembic revision (`0005_match_override_event`) adding it with
       `ALTER TYPE ... ADD VALUE IF NOT EXISTS`, the same pattern as `0003`
+    - Revised 2026-11-11 on merging main: specs 5 and 6 took `0005` and `0006`, so
+      the revision is `0007_match_override_event` with `down_revision`
+      `0006_candidate_file_tables`
     - _Requirements: 4.5, NFR 2.1_
   - [x] 1.3 MatchingExportService
     - Create `app/services/matching_export.py` with `list_eligible(since, cursor,
@@ -67,6 +70,11 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       The C2 statement is defined but gated by `NOTES_TABLE_EXISTS = False`
       until spec 6 creates `candidate_admin_note` (columns assumed: id, body,
       updated_at, record_id, tier); spec 6 flips the flag.
+    - Revised 2026-11-11 on merging main: spec 6 already ships C2 as its
+      AI_Notes_Contract (`GET /internal/candidates/{record_id}/ai-notes`), so
+      `ai_usable_notes`, the gated statement, `AiUsableNotes` and the fingerprint
+      helper were removed from this service (design.md revision note). C1 and C6
+      now also treat an erased record (`erased_at` set) as absent.
     - _Requirements: 5.9, 6.1, 4.5, NFR 1.3_
   - [x] 1.4 Internal router and schemas
     - Create `app/schemas/matching_export.py` (`EligibleProfileOut`,
@@ -79,6 +87,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       ISO datetime; `TimelineEventIn.event_type` is the literal
       `match_override_recommended`. Router-level dependency makes the key check
       run before body validation, so a wrong key is always 401.
+    - Revised 2026-11-11 on merging main: `NotesOut` and
+      `GET /internal/matching/notes` were removed; the router has three routes.
     - _Requirements: 5.9, 6.1, 4.5_
   - [x] 1.5 Profile-confirmed notification (C3)
     - Extend `app/clients/ai_matching.py` (`AiMatchingClient` Protocol +
@@ -103,6 +113,9 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       the marked integration flow is `tests/integration/test_internal_matching_flow.py`
       (eight tests over the real app and database). The integration tests were
       written without a local PostgreSQL and first run in CI.
+    - Revised 2026-11-11 on merging main: the notes tests were replaced by a test
+      that the export module imports no note model, a 404 for the removed route,
+      and erased-record tests; spec 6's fakes gained `notify_profile_confirmed`.
     - _Requirements: 5.9, 6.1, 4.5, 7.1, NFR 1.3_
 
 - [x] 2. ai-matching-service: dependencies and configuration
@@ -197,7 +210,13 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   - [ ] 5.3 NotesClient with http and none implementations (C2)
     - Create `app/clients/notes.py` with `NotesRead(record_id, notes, fingerprint)`
       as the only notes type in the service, `HttpNotesClient` and `NoNotesClient`
-      (empty, fingerprint `"none"`); `build_notes_client(settings)`
+      (empty, fingerprint `"none"`); `build_notes_client(settings)`.
+      `HttpNotesClient` calls spec 6's
+      `GET /internal/candidates/{record_id}/ai-notes` with `X-Internal-Credential`
+      and computes the fingerprint (sha256 of the sorted `(note_id, updated_at)`
+      pairs). Add the setting `INTERNAL_AI_NOTES_TOKEN` (no code default,
+      documented in `.env.example`); `NOTES_SOURCE_KIND=http` without it fails
+      startup naming the key
     - _Requirements: 6.1, 6.3, 8.1, 8.6_
   - [ ] 5.4 Timeline event on the existing candidate client (C6)
     - Extend `app/clients/candidate.py` with `post_timeline_event(event)` sending
@@ -433,14 +452,14 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       local embeddings, printing a scoreboard and failing on any mismatch
     - _Requirements: 8.7, 8.8, 1.2, 1.5, 5.3_
 
-- [ ] 17. Frontend: matching API, hooks and candidate matches page
-  - [ ] 17.1 API module and hooks
+- [x] 17. Frontend: matching API, hooks and candidate matches page
+  - [x] 17.1 API module and hooks
     - Create `frontend/src/lib/matching/matchingApi.ts` (base `/ai`: matches,
       guidance, ranking, recompute, shortlist, search) and
       `frontend/src/lib/matching/useMatching.ts` (TanStack Query hooks; 409
       `below_threshold_confirmation_required` surfaced to the caller)
     - _Requirements: 3.1, 4.4, 5.2_
-  - [ ] 17.2 CandidateMatchesPage
+  - [x] 17.2 CandidateMatchesPage
     - Create `frontend/src/pages/CandidateMatchesPage.tsx` (route
       `/candidate/matches`, Candidate guard in `App.tsx`): open jobs with own
       score, `BandBadge`, expandable `ExplanationList` (reason, strengths, gaps,
@@ -448,7 +467,7 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       and stale states; no warning tied to the score; i18n keys in `en.json`,
       `ar.json`, `he.json`; RTL-safe layout
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 7.5, NFR 3_
-  - [ ] 17.3 Tests
+  - [x] 17.3 Tests
     - Vitest: score and band render, explanation lists, not-confirmed state,
       stale note, RTL render with `dir="rtl"`; all strings via `t()`
     - _Requirements: 3.1, 3.5, NFR 3_
@@ -461,13 +480,13 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `BelowThresholdDialog` on 409 then confirming; link from
       `AdminCandidateRecordPage` to the candidate's matches
     - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.6, 4.8, NFR 3_
-  - [ ] 18.2 AdminSearchPage
+  - [x] 18.2 AdminSearchPage
     - Create `frontend/src/pages/AdminSearchPage.tsx` (route `/admin/search`):
       Filters form (skills, education, location, stage, min years, availability),
       query box (≤ 500 chars), results with `SearchExplanation`, `no_match` state;
       link from `AdminPage`
     - _Requirements: 5.1, 5.2, 5.6, 5.7, NFR 3_
-  - [ ] 18.3 Tests
+  - [x] 18.3 Tests
     - Vitest: ranking order and band filter; 409 → dialog → confirm → success;
       declined dialog sends nothing; search results and no-match state; RTL render
     - _Requirements: 4.4, 4.6, 5.7, NFR 3_
@@ -502,9 +521,10 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
 
 ## Notes
 
-- Specs 6 and 7 replace `NoNotesClient` and `FixtureJobClient` by implementing
-  contracts C2 and C4 and flipping `NOTES_SOURCE_KIND=http` /
-  `JOB_SOURCE_KIND=http`; no change to scoring, search or guidance logic.
+- Spec 6 has implemented C2 (the AI_Notes_Contract); `NOTES_SOURCE_KIND=http`
+  with `INTERNAL_AI_NOTES_TOKEN` switches from `NoNotesClient` once task 5.3
+  lands. Spec 7 replaces `FixtureJobClient` by implementing C4 and flipping
+  `JOB_SOURCE_KIND=http`. No change to scoring, search or guidance logic.
 - `bedrock` implementations of `ModelClient` and `EmbeddingClient` belong to
   `infra-baseline` (spec 12); the `EMBEDDING_DIMENSION` default of 1024 matches
   Cohere embed-multilingual-v3 so no migration is needed at switch time.

@@ -1,0 +1,9 @@
+Your suggested times could not be used
+
+Hello,
+
+${counterparty} could not use the times you suggested for your one-on-one. HasoubLabs will contact you to agree a time.
+
+${link}
+
+— HasoubLabs

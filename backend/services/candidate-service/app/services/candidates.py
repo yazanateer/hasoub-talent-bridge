@@ -9,8 +9,9 @@ import logging
 import uuid
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,7 +19,8 @@ from app.core.clock import Clock, utcnow
 from app.core.config import Settings
 from app.models.candidate_record import CandidateRecord
 from app.models.candidate_timeline import CandidateTimelineEntry
-from app.models.enums import LifecycleState, TimelineEventType
+from app.models.declined_retention import DeclinedErasureRetention
+from app.models.enums import LifecycleState, TimelineEventType, ViewType
 from app.schemas.candidate import CandidateProfileIn
 from app.services.errors import (
     AlreadyRegistered,
@@ -30,10 +32,13 @@ from app.services.errors import (
     TransitionNotPermitted,
     ValidationFailed,
 )
-from app.services.lifecycle import LifecycleStateMachine
+from app.services.file_audit import FileViewAuditService
+from app.services.lifecycle import LifecycleStateMachine, TransitionCause
 from app.services.notifications import Notifier
+from app.services.scheduling_data import withdraw_open_requests
 from app.services.session import Role, Session
 from app.services.timeline import TimelineService
+from app.services.timeline_visibility import candidate_visible
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +67,7 @@ class CandidateService:
         notifier: Notifier,
         settings: Settings,
         clock: Clock = utcnow,
+        audit: FileViewAuditService | None = None,
     ) -> None:
         self._db = db
         self._notifier = notifier
@@ -69,11 +75,16 @@ class CandidateService:
         self._clock = clock
         self._lifecycle = LifecycleStateMachine()
         self._timeline = TimelineService(db)
+        self._audit = audit or FileViewAuditService(db, settings, clock)
 
     def visible_records(
         self, *, session: Session, query: Select[CandidateRecord]
     ) -> Select[CandidateRecord]:
-        """Row-level rule: admins see every record, anyone else only their own (9.3, 9.4)."""
+        """Row-level rule: admins see every record, anyone else only their own (9.3, 9.4).
+
+        An erased record is invisible to everyone (candidate-file-and-admin-notes 13.16).
+        """
+        query = query.where(CandidateRecord.erased_at.is_(None))
         if session.is_admin:
             return query
         return query.where(CandidateRecord.account_identifier == session.account_identifier)
@@ -82,7 +93,9 @@ class CandidateService:
         self, *, session: Session, record_id: uuid.UUID, lock: bool = False
     ) -> CandidateRecord:
         """Fetch one record by id: 404 when missing, 403 when not the caller's (2.2, 9.5)."""
-        query = select(CandidateRecord).where(CandidateRecord.id == record_id)
+        query = select(CandidateRecord).where(
+            CandidateRecord.id == record_id, CandidateRecord.erased_at.is_(None)
+        )
         if lock:
             # populate_existing: re-read the locked row, never a stale identity-map copy.
             query = query.with_for_update().execution_options(populate_existing=True)
@@ -99,6 +112,7 @@ class CandidateService:
             .where(
                 CandidateRecord.account_identifier == account_identifier,
                 CandidateRecord.is_current.is_(True),
+                CandidateRecord.erased_at.is_(None),
             )
             .with_for_update()
         )
@@ -111,11 +125,33 @@ class CandidateService:
         if now < earliest:
             raise CoolingPeriodActive(earliest)
 
+    async def _check_erased_retention(self, account_identifier: str, now: datetime) -> None:
+        """Apply the cooling period to an account whose Declined record was erased (14.3).
+
+        Expired retention rows are purged here, lazily (design D5).
+        """
+        cooling = self._settings.cooling_period
+        await self._db.execute(
+            delete(DeclinedErasureRetention).where(
+                DeclinedErasureRetention.declined_at <= now - cooling
+            )
+        )
+        retained = await self._db.scalar(
+            select(DeclinedErasureRetention.declined_at)
+            .where(DeclinedErasureRetention.account_identifier == account_identifier)
+            .order_by(DeclinedErasureRetention.declined_at.desc())
+            .limit(1)
+        )
+        if retained is not None and now < retained + cooling:
+            await self._db.rollback()
+            raise CoolingPeriodActive(retained + cooling)
+
     async def register(self, *, session: Session, profile: CandidateProfileIn) -> CandidateRecord:
         # The role was confirmed by identity-service when the session was resolved.
         if session.role is not Role.CANDIDATE:
             raise NotACandidate()
         now = self._clock()
+        await self._check_erased_retention(session.account_identifier, now)
         event_type = TimelineEventType.REGISTERED
         prior = await self._current_record(session.account_identifier)
         if prior is not None:
@@ -188,24 +224,56 @@ class CandidateService:
         return record
 
     async def list_review_queue(self, *, session: Session) -> Sequence[CandidateRecord]:
-        """Under_Review records, oldest entry into review first (4.1)."""
+        """Under_Review records, oldest entry into review first (4.1).
+
+        A record re-enters review when its Meeting is cancelled
+        (one-on-one-scheduling 11.2), so it queues once, from its latest entry.
+        Each listed record is recorded as a ``file`` view (design D4).
+        """
         _require_admin(session)
-        entered_review = CandidateTimelineEntry
+        entered = (
+            select(
+                CandidateTimelineEntry.record_id,
+                func.max(CandidateTimelineEntry.created_at).label("entered_at"),
+            )
+            .where(CandidateTimelineEntry.to_state == LifecycleState.UNDER_REVIEW)
+            .group_by(CandidateTimelineEntry.record_id)
+            .subquery()
+        )
         result = await self._db.scalars(
             select(CandidateRecord)
-            .join(entered_review, entered_review.record_id == CandidateRecord.id)
+            .join(entered, entered.c.record_id == CandidateRecord.id)
             .where(
                 CandidateRecord.lifecycle_state == LifecycleState.UNDER_REVIEW,
-                entered_review.to_state == LifecycleState.UNDER_REVIEW,
+                CandidateRecord.erased_at.is_(None),
             )
-            .order_by(entered_review.created_at, CandidateRecord.id)
+            .order_by(entered.c.entered_at, CandidateRecord.id)
         )
-        return result.all()
+        records = result.all()
+        await self._audit.record_many(
+            admin_id=session.account_identifier,
+            record_ids=[record.id for record in records],
+            view_type=ViewType.FILE,
+        )
+        await self._audit.commit()
+        return records
 
-    async def get_record_admin(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
-        """Any record regardless of owner (4.5); 404 when it does not exist (4.6)."""
+    async def load_record_admin(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
+        """Any live record regardless of owner, unaudited; 404 when missing or erased."""
         _require_admin(session)
         return await self.get_visible_record(session=session, record_id=record_id)
+
+    async def get_record_admin(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
+        """Any record regardless of owner (4.5); 404 when it does not exist (4.6).
+
+        Recorded as a ``file`` view (candidate-file-and-admin-notes 9.11).
+        """
+        record = await self.load_record_admin(session=session, record_id=record_id)
+        await self._audit.record(
+            admin_id=session.account_identifier, record_id=record.id, view_type=ViewType.FILE
+        )
+        await self._audit.commit()
+        return record
 
     async def _transition(
         self,
@@ -214,6 +282,8 @@ class CandidateService:
         record_id: uuid.UUID,
         target: LifecycleState,
         event_type: TimelineEventType,
+        cause: TransitionCause | None = None,
+        detail: dict[str, Any] | None = None,
     ) -> CandidateRecord:
         """Apply one admin-driven transition with its timeline entry, atomically.
 
@@ -226,7 +296,7 @@ class CandidateService:
         record = await self.get_visible_record(session=session, record_id=record_id, lock=True)
         current = record.lifecycle_state
         try:
-            self._lifecycle.transition(current, target)
+            self._lifecycle.transition(current, target, cause=cause)
         except TransitionNotPermitted:
             await self._db.rollback()  # release the row lock
             raise
@@ -240,6 +310,7 @@ class CandidateService:
             to_state=target,
             actor_id=session.account_identifier,
             at=now,
+            detail=detail,
         )
         return record
 
@@ -254,24 +325,46 @@ class CandidateService:
         await self._db.commit()
         return record
 
-    async def approve(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
-        """One_on_One_Scheduled -> Approved_Active, only by explicit admin action (5.1, 3.5)."""
-        record = await self._transition(
+    async def approve_uncommitted(
+        self,
+        *,
+        session: Session,
+        record_id: uuid.UUID,
+        event_type: TimelineEventType = TimelineEventType.APPROVED,
+        detail: dict[str, Any] | None = None,
+    ) -> CandidateRecord:
+        """The approve transition without committing, so a caller can add to the transaction.
+
+        One_on_One_Scheduled -> Approved_Active, only by explicit admin action (5.1, 3.5).
+        """
+        return await self._transition(
             session=session,
             record_id=record_id,
             target=LifecycleState.APPROVED_ACTIVE,
-            event_type=TimelineEventType.APPROVED,
+            event_type=event_type,
+            detail=detail,
         )
+
+    async def approve(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
+        """One_on_One_Scheduled -> Approved_Active, only by explicit admin action (5.1, 3.5)."""
+        record = await self.approve_uncommitted(session=session, record_id=record_id)
         await self._db.commit()
         return record
 
-    async def decline(
-        self, *, session: Session, record_id: uuid.UUID, message: str
+    async def decline_uncommitted(
+        self,
+        *,
+        session: Session,
+        record_id: uuid.UUID,
+        message: str,
+        event_type: TimelineEventType = TimelineEventType.DECLINED,
+        detail: dict[str, Any] | None = None,
     ) -> CandidateRecord:
-        """Under_Review / One_on_One_Scheduled -> Declined with a candidate-visible message.
+        """The decline transition without committing or notifying.
 
-        The decline commits before the notification is issued; a notification
-        failure is logged and never undoes it (6.6).
+        Also withdraws an open scheduling request in the same transaction
+        (one-on-one-scheduling 11.8). The caller commits, then calls
+        ``notify_decline``.
         """
         _require_admin(session)
         message = message.strip()
@@ -284,16 +377,38 @@ class CandidateService:
             session=session,
             record_id=record_id,
             target=LifecycleState.DECLINED,
-            event_type=TimelineEventType.DECLINED,
+            event_type=event_type,
+            detail=detail,
         )
         record.decline_message = message
         record.declined_at = record.updated_at
-        account_id = record.account_identifier
-        await self._db.commit()
+        await withdraw_open_requests(
+            self._db, record.id, session.account_identifier, record.updated_at
+        )
+        return record
+
+    async def notify_decline(self, record: CandidateRecord) -> None:
+        """Send the committed decline's message; a failure is logged, never raised (6.6)."""
         try:
-            await self._notifier.notify_decline(account_id=account_id, message=message)
+            await self._notifier.notify_decline(
+                account_id=record.account_identifier, message=record.decline_message or ""
+            )
         except Exception:
             logger.exception("decline notification failed for record %s", record.id)
+
+    async def decline(
+        self, *, session: Session, record_id: uuid.UUID, message: str
+    ) -> CandidateRecord:
+        """Under_Review / One_on_One_Scheduled -> Declined with a candidate-visible message.
+
+        The decline commits before the notification is issued; a notification
+        failure is logged and never undoes it (6.6).
+        """
+        record = await self.decline_uncommitted(
+            session=session, record_id=record_id, message=message
+        )
+        await self._db.commit()
+        await self.notify_decline(record)
         return record
 
     async def get_timeline(
@@ -301,7 +416,15 @@ class CandidateService:
     ) -> Sequence[CandidateTimelineEntry]:
         """A record's timeline for an HL_Admin or the owning Candidate; 403 otherwise (8.5).
 
-        Candidate-facing callers must render entries as TimelineEntrySelf (8.6).
+        An HL_Admin read is recorded as a ``timeline`` view (9.2). Anyone else gets only
+        the Candidate-visible allow-list (4.4) and must render it as TimelineEntrySelf.
         """
         record = await self.get_visible_record(session=session, record_id=record_id)
-        return await self._timeline.list_for_record(record_id=record.id)
+        entries = await self._timeline.list_for_record(record_id=record.id)
+        if not session.is_admin:
+            return candidate_visible(entries)
+        await self._audit.record(
+            admin_id=session.account_identifier, record_id=record.id, view_type=ViewType.TIMELINE
+        )
+        await self._audit.commit()
+        return entries

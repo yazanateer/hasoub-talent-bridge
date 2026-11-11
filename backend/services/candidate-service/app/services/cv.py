@@ -37,7 +37,7 @@ from app.models.candidate_record import CandidateRecord
 from app.models.confirmed_cv_facts import ConfirmedCvFacts
 from app.models.cv_document import CvDocument
 from app.models.cv_version import CvVersion
-from app.models.enums import ParseStatus, TimelineEventType
+from app.models.enums import ParseStatus, TimelineEventType, ViewType
 from app.services.errors import (
     CvFileTooLarge,
     CvStatusConflict,
@@ -49,6 +49,7 @@ from app.services.errors import (
     UnsupportedCvFileType,
     ValidationFailed,
 )
+from app.services.file_audit import FileViewAuditService
 from app.services.object_storage import ObjectStore
 from app.services.parse_status import ParseStatusMachine
 from app.services.session import Role, Session
@@ -174,6 +175,7 @@ class CvService:
         store: ObjectStore,
         ai_matching: AiMatchingClient,
         clock: Clock = utcnow,
+        audit: FileViewAuditService | None = None,
     ) -> None:
         self._db = db
         self._settings = settings
@@ -182,6 +184,7 @@ class CvService:
         self._clock = clock
         self._machine = ParseStatusMachine()
         self._timeline = TimelineService(db)
+        self._audit = audit or FileViewAuditService(db, settings, clock)
 
     # --- ownership -------------------------------------------------------------
 
@@ -190,6 +193,7 @@ class CvService:
         query = select(CandidateRecord).where(
             CandidateRecord.account_identifier == session.account_identifier,
             CandidateRecord.is_current.is_(True),
+            CandidateRecord.erased_at.is_(None),
         )
         if lock:
             query = query.with_for_update().execution_options(populate_existing=True)
@@ -220,7 +224,7 @@ class CvService:
             select(CvVersion, CandidateRecord)
             .join(CvDocument, CvDocument.id == CvVersion.document_id)
             .join(CandidateRecord, CandidateRecord.id == CvDocument.record_id)
-            .where(CvVersion.id == version_id)
+            .where(CvVersion.id == version_id, CandidateRecord.erased_at.is_(None))
         )
         if lock:
             query = query.with_for_update(of=CvVersion).execution_options(populate_existing=True)
@@ -485,19 +489,39 @@ class CvService:
         document, owner = row
         return await self._view(document, owner)
 
+    async def view_for_record(self, record: CandidateRecord) -> CvDocumentView | None:
+        """The record's CV view, unaudited; None when no CV was uploaded.
+
+        Used to compose the candidate file (candidate-file-and-admin-notes 2.1, 2.5):
+        reads this service's own CV data only, never ai-matching-service.
+        """
+        document = await self._document_for(record.id)
+        return await self._view(document, record) if document is not None else None
+
     async def read_document_admin(
         self, *, session: Session, record_id: uuid.UUID
     ) -> CvDocumentView:
-        """Any candidate's CV document regardless of owner (10.4)."""
+        """Any candidate's CV document regardless of owner (10.4).
+
+        Recorded as a ``cv`` view (candidate-file-and-admin-notes 9.2, 9.11).
+        """
         if not session.is_admin:
             raise Forbidden()
-        record = await self._db.get(CandidateRecord, record_id)
+        record = await self._db.scalar(
+            select(CandidateRecord).where(
+                CandidateRecord.id == record_id, CandidateRecord.erased_at.is_(None)
+            )
+        )
         if record is None:
             raise NotFound()
-        document = await self._document_for(record.id)
-        if document is None:
+        view = await self.view_for_record(record)
+        if view is None:
             raise NotFound("No CV has been uploaded yet.")
-        return await self._view(document, record)
+        await self._audit.record(
+            admin_id=session.account_identifier, record_id=record.id, view_type=ViewType.CV
+        )
+        await self._audit.commit()
+        return view
 
     async def read_extraction(self, *, session: Session, version_id: uuid.UUID) -> ExtractionView:
         """The Structured_Extraction of the caller's own Parsed version (7.1)."""
@@ -624,7 +648,9 @@ class CvService:
     ) -> FileAccess:
         """A time-limited URL, minted only after the ownership or HL_Admin rule (10.5).
 
-        ``record_id`` is given on the admin path and must own the version.
+        ``record_id`` is given on the admin path and must own the version; an admin
+        grant is recorded as a ``cv_original_file`` view with the version id
+        (candidate-file-and-admin-notes 2.6, 9.3).
         """
         if record_id is not None:
             if not session.is_admin:
@@ -636,4 +662,12 @@ class CvService:
             version, record = await self._owned_version(session, version_id)
         ttl = self._settings.presigned_url_ttl_seconds
         url = await self._store.presigned_url(ref=version.storage_ref, ttl_seconds=ttl)
+        if record_id is not None:
+            await self._audit.record(
+                admin_id=session.account_identifier,
+                record_id=record.id,
+                view_type=ViewType.CV_ORIGINAL_FILE,
+                cv_version_id=version.id,
+            )
+            await self._audit.commit()
         return FileAccess(url=url, expires_in_seconds=ttl, version=version, record=record)

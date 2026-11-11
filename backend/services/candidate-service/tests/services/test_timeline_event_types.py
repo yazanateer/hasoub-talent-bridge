@@ -31,6 +31,6 @@ def test_every_event_type_is_added_to_the_database_enum() -> None:
         env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL},
     )
     assert result.returncode == 0, result.stderr
-    assert "0005_match_override_event" in result.stdout
+    assert "0007_match_override_event" in result.stdout
     for member in TimelineEventType:
         assert f"'{member.value}'" in result.stdout, member

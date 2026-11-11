@@ -3,7 +3,8 @@
 Service-to-service only: every route requires the shared internal key in the
 ``X-Internal-Key`` header (401 otherwise, before anything runs). Production
 ingress must not route ``/internal/*`` publicly. C1 exports current profiles
-without contact fields, C2 the AI-usable notes, C6 accepts the override event.
+without contact fields and C6 accepts the override event. AI-usable notes (C2) are
+served by the AI_Notes_Contract in app/api/internal_ai_notes.py, not here.
 """
 
 import uuid
@@ -17,7 +18,6 @@ from app.schemas.errors import ErrorResponse
 from app.schemas.matching_export import (
     EligibleProfileOut,
     EligibleProfilePageOut,
-    NotesOut,
     TimelineEventIn,
 )
 from app.services.errors import NotFound
@@ -50,15 +50,6 @@ async def get_profile(
     if profile is None:
         raise NotFound("No current candidate record exists for this identifier.")
     return EligibleProfileOut.model_validate(profile)
-
-
-@router.get("/matching/notes", response_model=NotesOut, responses=_errors)
-async def get_notes(
-    record_id: uuid.UUID,
-    export: MatchingExportService = Depends(get_matching_export_service),  # noqa: B008
-) -> NotesOut:
-    # The tier is fixed in the service's query; there is nothing to request here (6.1).
-    return NotesOut.model_validate(await export.ai_usable_notes(record_id=record_id))
 
 
 @router.post("/matching/timeline-events", status_code=status.HTTP_204_NO_CONTENT, responses=_errors)

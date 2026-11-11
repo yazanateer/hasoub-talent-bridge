@@ -25,6 +25,7 @@ dev = [
     "mypy",
     "asyncpg-stubs",
     "hypothesis>=6.170.1",
+    "icalendar>=7.3.0",
 ]
 
 [tool.uv]

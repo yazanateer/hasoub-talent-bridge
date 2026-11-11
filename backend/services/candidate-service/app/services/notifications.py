@@ -4,8 +4,10 @@ Two implementations of ``Notifier``, selected by NOTIFIER:
 
 - ``LoggingNotifier`` logs the intent only, so the decline flow works end to end
   without email infrastructure.
-- ``EmailDeclineNotifier`` sends the decline message through the shared
-  Email_Capability (transactional-email).
+- ``EmailDeclineNotifier`` sends the decline message, and the erasure-completed
+  notice, through the shared Email_Capability (transactional-email).
+
+Neither ever logs a recipient address.
 """
 
 import hashlib
@@ -26,6 +28,15 @@ logger = logging.getLogger(__name__)
 class Notifier(Protocol):
     async def notify_decline(self, *, account_id: str, message: str) -> None: ...
 
+    async def notify_erasure_completed(
+        self, *, contact_email: str, locale: str | None, deletion_request_id: str
+    ) -> None:
+        """Tell the Candidate their data was erased (candidate-file-and-admin-notes 13.13).
+
+        ``contact_email`` was captured before erasure and is held only in memory.
+        """
+        ...
+
 
 class LoggingNotifier:
     async def notify_decline(self, *, account_id: str, message: str) -> None:
@@ -33,6 +44,14 @@ class LoggingNotifier:
             "decline notification for account %s (%d-character message; delivery pending spec 3)",
             account_id,
             len(message),
+        )
+
+    async def notify_erasure_completed(
+        self, *, contact_email: str, locale: str | None, deletion_request_id: str
+    ) -> None:
+        logger.info(
+            "erasure-completed notification for deletion request %s (delivery pending spec 3)",
+            deletion_request_id,
         )
 
 
@@ -64,6 +83,25 @@ class EmailDeclineNotifier:
             await self._engine.submit(prepared)
         except EmailCapabilityError as exc:
             logger.warning("decline email for account %s not sent: %s", account_id, exc)
+
+    async def notify_erasure_completed(
+        self, *, contact_email: str, locale: str | None, deletion_request_id: str
+    ) -> None:
+        prepared = PreparedMessage(
+            recipient_email=contact_email,
+            template_id="candidate_erasure_completed",
+            # The template carries no personal data and needs none.
+            data={},
+            locale=locale,
+            idempotency_key=f"erasure:{deletion_request_id}",
+            correlation_ref=f"erasure:{deletion_request_id}",
+        )
+        try:
+            await self._engine.submit(prepared)
+        except EmailCapabilityError as exc:
+            logger.warning(
+                "erasure email for deletion request %s not sent: %s", deletion_request_id, exc
+            )
 
 
 # Builds the request's Notifier from the identity client and the caller's bearer

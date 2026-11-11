@@ -211,5 +211,397 @@
       "title": "גרסאות קודמות",
       "item": "{{name}} — {{status}}"
     }
+  },
+  "scheduling": {
+    "nav": "הפגישה האישית שלי",
+    "slot": {
+      "start": "שעת התחלה",
+      "duration": "משך (בדקות)",
+      "add": "הוספת מועד",
+      "remove": "הסרה",
+      "summary": "{{when}} · {{minutes}} דקות",
+      "number": "מועד {{n}}"
+    },
+    "format": {
+      "label": "אופן הפגישה",
+      "kinds": {
+        "video": "שיחת וידאו",
+        "phone": "שיחת טלפון",
+        "in_person": "פגישה פרונטלית"
+      },
+      "detail": {
+        "video": "קישור להצטרפות",
+        "phone": "מספר טלפון",
+        "in_person": "כתובת"
+      }
+    },
+    "requestStatus": {
+      "Proposed": "ממתין למועמד",
+      "Countered": "המועמד הציע מועדים אחרים",
+      "Confirmed": "מאושר",
+      "Withdrawn": "ההצעה נמשכה",
+      "Cancelled": "בוטל",
+      "Unresolved": "לא סוכם מועד"
+    },
+    "meetingStatus": {
+      "Confirmed": "מאושרת",
+      "Cancelled": "בוטלה",
+      "Completed": "הסתיימה"
+    },
+    "meeting": {
+      "title": "פגישה",
+      "when": "מתי",
+      "format": "אופן",
+      "status": "סטטוס",
+      "cancelReason": "סיבת הביטול",
+      "reason": "סיבה (לא חובה)",
+      "cancel": "ביטול הפגישה",
+      "cancelled": "הפגישה הזו בוטלה."
+    },
+    "admin": {
+      "title": "תיאום פגישה אישית",
+      "propose": "הצעת מועדים לפגישה",
+      "proposeReschedule": "הצעת מועדים חדשים לשינוי המועד",
+      "proposeHint": "הציעו 2 עד 5 מועדים. המועמד בוחר אחד או מציע מועדים אחרים פעם אחת.",
+      "submitProposal": "שליחת ההצעה",
+      "withdraw": "משיכת ההצעה",
+      "history": "היסטוריית התיאום",
+      "historyEmpty": "עדיין לא הוצעה פגישה.",
+      "requestCreated": "הוצע ב-{{when}}",
+      "proposedSlots": "מועדים מוצעים",
+      "notificationNotDelivered": "ההצעה נשמרה, אבל לא ניתן היה לשלוח את המייל למועמד.",
+      "counterTitle": "מועדים שהמועמד הציע",
+      "acceptCounter": "אישור המועד הזה",
+      "rejectCounter": "דחיית המועדים שהוצעו",
+      "rescheduleRequests": "בקשות לשינוי מועד מהמועמד",
+      "noReason": "לא צוינה סיבה",
+      "outcomeTitle": "תיעוד התוצאה",
+      "outcomeRecorded": "תוצאה",
+      "replacesMeeting": "שינוי מועד של הפגישה המאושרת"
+    },
+    "outcome": {
+      "decision": "החלטה",
+      "approve": "אישור המועמד",
+      "decline": "דחיית המועמד",
+      "writeUp": "סיכום פנימי",
+      "writeUpHint": "גלוי למנהלי HL בלבד. המועמד לעולם לא רואה אותו.",
+      "declineMessage": "הודעה למועמד",
+      "declineMessageHint": "המועמד יראה את ההודעה הזו. אל תכללו בה שיקולים פנימיים.",
+      "submit": "שמירת התוצאה"
+    },
+    "candidate": {
+      "title": "הפגישה האישית שלך",
+      "none": "HasoubLabs עדיין לא הציעו פגישה. נעדכן אותך במייל כשיציעו.",
+      "choose": "HasoubLabs הציעו את המועדים האלה. בחרו מועד שמתאים לכם.",
+      "select": "בחירת המועד הזה",
+      "counterTitle": "אף מועד לא מתאים? הציעו מועדים אחרים",
+      "counterHint": "אפשר להציע 1 עד 5 מועדים, פעם אחת.",
+      "submitCounter": "שליחת המועדים שלי",
+      "countered": "הצעתם מועדים אחרים. HasoubLabs ישיבו במייל.",
+      "confirmed": "הפגישה שלכם אושרה.",
+      "rescheduleTitle": "בקשה לשינוי מועד",
+      "requestReschedule": "שליחת הבקשה לשינוי מועד",
+      "rescheduleSent": "הבקשה לשינוי מועד נשלחה ל-HasoubLabs.",
+      "newTimes": "HasoubLabs הציעו מועדים חדשים לפגישה שלכם.",
+      "unresolved": "לא סוכם מועד. HasoubLabs ייצרו איתכם קשר.",
+      "withdrawn": "ההצעה נמשכה. HasoubLabs ייצרו איתכם קשר.",
+      "cancelled": "הפגישה שלכם בוטלה."
+    },
+    "errors": {
+      "validation": "חלק מהערכים אינם תקינים. בדקו את השדות המסומנים ונסו שוב.",
+      "conflict": "הפעולה כבר לא אפשרית כי הפגישה השתנתה. רעננו ונסו שוב.",
+      "dependency_unavailable": "השירות אינו זמין כרגע. נסו שוב בעוד רגע.",
+      "generic": "משהו השתבש. נסו שוב.",
+      "proposalCount": "הצעה צריכה לכלול 2 עד 5 מועדים.",
+      "counterCount": "אפשר להציע 1 עד 5 מועדים.",
+      "start": "בחרו תאריך ושעה תקינים.",
+      "duration": "המשך צריך להיות בין 15 ל-120 דקות.",
+      "detail": "הזינו קישור הצטרפות, מספר טלפון או כתובת תקינים.",
+      "reason": "הסיבה יכולה להכיל עד 500 תווים.",
+      "writeUp": "הזינו סיכום של 1 עד 10000 תווים.",
+      "declineMessage": "הזינו הודעה של 1 עד 2000 תווים."
+    }
+  },
+  "file": {
+    "adminTitle": "תיק המועמד/ת",
+    "selfTitle": "התיק שלך",
+    "selfIntro": "מה ש-HasoubLabs שומרת עליך והיכן את/ה עומד/ת.",
+    "openFile": "פתיחת תיק המועמד/ת המלא",
+    "selfLink": "התיק שלך",
+    "backToRecord": "חזרה לרשומת המועמד/ת",
+    "tabs": {
+      "file": "תיק",
+      "notes": "הערות",
+      "audit": "יומן גישה"
+    },
+    "sections": {
+      "profile": "פרופיל",
+      "status": "סטטוס",
+      "declineMessage": "הודעה מ-HasoubLabs",
+      "cv": "קורות חיים",
+      "timeline": "ציר זמן",
+      "deletion": "בקשת מחיקה"
+    },
+    "cv": {
+      "empty": "לא הועלו קורות חיים.",
+      "current": "הגרסה הנוכחית",
+      "uploadedAt": "הועלה ב-{{date}}",
+      "facts": "פרטי קורות חיים מאושרים",
+      "noFacts": "עדיין לא אושרו פרטים מקורות החיים.",
+      "openOriginal": "פתיחת הקובץ המקורי",
+      "unavailable": "הקובץ המקורי אינו זמין."
+    },
+    "timeline": {
+      "empty": "אין עדיין אירועים.",
+      "by": "על ידי <bdi>{{actor}}</bdi>",
+      "events": {
+        "registered": "נרשם/ה",
+        "re_registered": "נרשם/ה מחדש",
+        "moved_to_review": "הועבר/ה לבדיקה",
+        "scheduled_one_on_one": "נקבעה פגישה אישית",
+        "approved": "אושר/ה",
+        "declined": "נדחה/תה",
+        "placed": "שובץ/ה בעבודה",
+        "cv_uploaded": "קורות החיים הועלו",
+        "cv_reuploaded": "הועלתה גרסה חדשה של קורות החיים",
+        "cv_parsing": "עיבוד קורות החיים התחיל",
+        "cv_parsed": "קורות החיים מוכנים לבדיקה",
+        "cv_parse_failed": "עיבוד קורות החיים נכשל",
+        "cv_confirmed": "פרטי קורות החיים אושרו",
+        "note_created": "נוספה הערה",
+        "note_edited": "הערה נערכה",
+        "note_deleted": "הערה נמחקה",
+        "deletion_requested": "התבקשה מחיקת נתונים",
+        "deletion_cancelled": "בקשת מחיקת הנתונים בוטלה",
+        "deletion_erasing": "מחיקת הנתונים התחילה",
+        "deletion_completed": "מחיקת הנתונים הושלמה",
+        "deletion_completed_pending_downstream": "הנתונים נמחקו; מחיקת נתוני ה-AI ממתינה",
+        "other": "אירוע אחר"
+      }
+    },
+    "deletionStatus": "סטטוס: {{status}}",
+    "errors": {
+      "not_found": "תיק המועמד/ת לא נמצא.",
+      "audit_unavailable": "לא ניתן היה לתעד את הצפייה, ולכן התיק אינו מוצג. נסו שוב בעוד מעט.",
+      "dependency_unavailable": "שירות נדרש אינו זמין. נסו שוב בעוד מעט.",
+      "generic": "לא ניתן היה לטעון את התיק. נסו שוב."
+    }
+  },
+  "notes": {
+    "title": "הערות מנהלים",
+    "intro": "רק מנהלי HasoubLabs רואים הערות. מועמדים לעולם אינם רואים אותן.",
+    "empty": "אין עדיין הערות.",
+    "add": "הוספת הערה",
+    "body": "הערה",
+    "tierLegend": "מי רשאי להשתמש בהערה הזו?",
+    "tier": {
+      "AI_Usable": "ה-AI רשאי להשתמש בהערה הזו",
+      "Human_Only": "לבני אדם בלבד, לעולם לא בשימוש ה-AI"
+    },
+    "tierHelp": {
+      "AI_Usable": "התאמה וחיפוש עשויים להשתמש בה בהמשך.",
+      "Human_Only": "מוחרגת מכל קלט AI, חיפוש והתאמה."
+    },
+    "save": "שמירת ההערה",
+    "saving": "שומר...",
+    "edit": "עריכה",
+    "delete": "מחיקה",
+    "cancel": "ביטול",
+    "saveEdit": "שמירת השינויים",
+    "meta": "<bdi>{{author}}</bdi> · {{date}}",
+    "edited": "נערכה",
+    "count": "{{count}} / 5000",
+    "errors": {
+      "tier": "בחרו מי רשאי להשתמש בהערה.",
+      "body": "כתבו בין 1 ל-5000 תווים.",
+      "validation_error": "בדקו את ההערה: בחרו מי רשאי להשתמש בה וכתבו בין 1 ל-5000 תווים.",
+      "forbidden": "רק כותב/ת ההערה יכול/ה לשנות אותה.",
+      "not_found": "ההערה או המועמד/ת כבר לא קיימים.",
+      "dependency_unavailable": "שירות נדרש אינו זמין. נסו שוב בעוד מעט.",
+      "generic": "לא ניתן היה לשמור את ההערה. נסו שוב."
+    }
+  },
+  "audit": {
+    "title": "יומן גישה",
+    "intro": "כל פעם שמנהל/ת של HasoubLabs צפה בנתוני המועמד/ת.",
+    "empty": "לא תועדו צפיות.",
+    "columns": {
+      "admin": "מנהל/ת",
+      "view": "במה צפו",
+      "time": "מתי"
+    },
+    "viewTypes": {
+      "file": "התיק המלא",
+      "timeline": "ציר הזמן",
+      "notes": "הערות",
+      "cv": "קורות חיים",
+      "cv_original_file": "קובץ קורות החיים המקורי"
+    },
+    "loadMore": "טעינת עוד",
+    "loading": "טוען...",
+    "errors": {
+      "generic": "לא ניתן היה לטעון את יומן הגישה. נסו שוב."
+    }
+  },
+  "deletion": {
+    "status": {
+      "Requested": "התבקשה",
+      "Erasing": "במחיקה",
+      "Completed": "הושלמה",
+      "Completed_Pending_Downstream": "הושלמה, נתוני AI ממתינים",
+      "Cancelled": "בוטלה"
+    },
+    "admin": {
+      "title": "בקשות מחיקה",
+      "intro": "מועמדים שביקשו מ-HasoubLabs למחוק את הנתונים שלהם.",
+      "link": "בקשות מחיקה",
+      "filter": "סטטוס",
+      "all": "הכול",
+      "empty": "אין בקשות מחיקה.",
+      "columns": {
+        "record": "רשומת מועמד/ת",
+        "status": "סטטוס",
+        "requestedAt": "תאריך הבקשה",
+        "updatedAt": "עודכן",
+        "actions": "פעולות"
+      },
+      "fulfil": "ביצוע ומחיקה",
+      "retry": "ניסיון חוזר",
+      "working": "מבצע...",
+      "lastError": "הניסיון האחרון נכשל: {{code}}"
+    },
+    "self": {
+      "title": "מחיקת הנתונים שלי",
+      "intro": "אפשר לבקש מ-HasoubLabs למחוק את הנתונים שהיא שומרת עליך.",
+      "request": "בקשה מ-HasoubLabs למחוק את הנתונים שלי",
+      "confirmTitle": "אישור הבקשה",
+      "confirmBody": "הבקשה הזו מבקשת מ-HasoubLabs למחוק את הנתונים שלך: הפרופיל, קורות החיים והמידע שהופק מהם. לאחר ש-HasoubLabs תבצע אותה, לא ניתן לבטל.",
+      "confirmCheck": "הבנתי ואני רוצה ש-HasoubLabs תמחק את הנתונים שלי.",
+      "confirm": "שליחת בקשת המחיקה",
+      "back": "חזרה",
+      "statusLabel": "בקשת המחיקה שלך: {{status}}",
+      "requestedAt": "התבקשה ב-{{date}}",
+      "cancel": "ביטול הבקשה שלי",
+      "cancelling": "מבטל...",
+      "sending": "שולח..."
+    },
+    "errors": {
+      "deletion_already_open": "כבר קיימת בקשת מחיקה פתוחה.",
+      "deletion_not_cancellable": "כבר לא ניתן לבטל את הבקשה; הסטטוס שלה {{status}}.",
+      "deletion_not_fulfillable": "לא ניתן לבצע את הבקשה; הסטטוס שלה {{status}}.",
+      "deletion_not_retryable": "לא ניתן לנסות שוב את הבקשה; הסטטוס שלה {{status}}.",
+      "erasure_storage_failed": "לא ניתן היה למחוק את קובצי קורות החיים השמורים. נסו שוב את המחיקה.",
+      "not_found": "הבקשה או המועמד/ת לא נמצאו.",
+      "dependency_unavailable": "שירות נדרש אינו זמין. נסו שוב בעוד מעט.",
+      "generic": "לא ניתן היה להשלים את הפעולה. נסו שוב."
+    }
+  },
+  "matching": {
+    "bands": {
+      "Recommended": "מומלץ/ת",
+      "Possible_Fit": "התאמה אפשרית",
+      "Stretch": "מאתגר"
+    },
+    "score": "ציון: {{score}} / 100",
+    "evidence": "על סמך: „{{snippet}}”",
+    "explanation": {
+      "strengths": "חוזקות",
+      "gaps": "פערים",
+      "uncertainties": "לא ודאי",
+      "gap": {
+        "required": "נדרש: {{requirement}}",
+        "nice_to_have": "יתרון: {{requirement}}"
+      }
+    },
+    "guidance": {
+      "title": "טיפים לשיפור קורות החיים",
+      "jobTitle": "טיפים עבור {{title}}",
+      "why": "למה זה חשוב: {{why}}",
+      "empty": "אין הצעות כרגע.",
+      "updating": "הטיפים מתעדכנים."
+    },
+    "candidate": {
+      "title": "ההתאמה שלך למשרות",
+      "intro": "עד כמה הפרטים שאישרת מתאימים לכל משרה פתוחה, ולמה. אפשר להגיש מועמדות לכל משרה, בכל ציון.",
+      "jobsTitle": "משרות פתוחות",
+      "empty": "אין משרות פתוחות כרגע.",
+      "updating": "הציון הזה מתעדכן.",
+      "showExplanation": "הצגת ההסבר",
+      "hideExplanation": "הסתרת ההסבר",
+      "showJobGuidance": "טיפים למשרה הזו",
+      "hideJobGuidance": "הסתרת הטיפים למשרה הזו",
+      "notConfirmed": "קודם יש לבדוק ולאשר את קורות החיים. הציונים והטיפים מבוססים רק על פרטים שאישרת.",
+      "reviewCv": "מעבר לקורות החיים"
+    },
+    "ranking": {
+      "title": "דירוג המועמדים למשרה",
+      "intro": "מסודר לפי רמת התאמה ואז לפי ציון. הדירוג מכוון אותך, אבל לא מחליט במקומך.",
+      "bandFilter": "רמת התאמה",
+      "allBands": "כל הרמות",
+      "sort": "מיון לפי",
+      "sortOrders": {
+        "ranking": "רמת התאמה ואז ציון",
+        "scoreDesc": "ציון, מהגבוה לנמוך",
+        "scoreAsc": "ציון, מהנמוך לגבוה"
+      },
+      "recompute": "חישוב מחדש",
+      "recomputing": "מחשב מחדש...",
+      "recomputeRequested": "החישוב מחדש התבקש. הציונים יתעדכנו בקרוב.",
+      "state": "סטטוס",
+      "scoreColumn": "ציון",
+      "bandColumn": "רמת התאמה",
+      "actions": "פעולות",
+      "stale": "לא מעודכן",
+      "showDetails": "פרטים",
+      "hideDetails": "הסתרת הפרטים",
+      "recommend": "המלצה",
+      "recommended": "כבר הומלץ/ה",
+      "recommendDone": "{{name}} הומלץ/ה למשרה הזו.",
+      "empty": "עדיין אין ציון למשרה הזו לאף מועמד/ת עם קורות חיים מאושרים."
+    },
+    "belowThreshold": {
+      "title": "להמליץ מתחת לסף?",
+      "body": "{{name}} ברמת התאמה {{band}} למשרה הזו, עם ציון {{score}}. עדיין אפשר להמליץ, וההחלטה שלך תתועד.",
+      "cancel": "ביטול",
+      "confirm": "להמליץ בכל זאת"
+    },
+    "search": {
+      "title": "חיפוש מועמדים",
+      "intro": "אפשר לסנן את מאגר המועמדים, לתאר במילים שלך את מי שמחפשים, או את שניהם. החיפוש כולל רק מועמדים עם קורות חיים מאושרים.",
+      "query": "תיאור של מי שמחפשים",
+      "queryPlaceholder": "לדוגמה: מפתחי צד שרת בחיפה שמכירים קוברנטיס",
+      "queryCounter": "{{count}} / {{max}} תווים",
+      "filtersTitle": "מסננים",
+      "filters": {
+        "skills": "כישורים",
+        "education": "השכלה",
+        "location": "מיקום",
+        "lifecycle_state": "שלב",
+        "min_years": "מינימום שנות ניסיון",
+        "available": "זמינות"
+      },
+      "any": "הכול",
+      "yes": "כן",
+      "no": "לא",
+      "submit": "חיפוש",
+      "searching": "מחפש...",
+      "noMatch": "אין מועמד/ת שמתאים/ה לחיפוש הזה.",
+      "resultsTitle": "תוצאות: {{total}}",
+      "jobBand": "רמת התאמה למשרה:",
+      "matchedFilters": "מסננים שהתקיימו:",
+      "matchedFacts": "פרטים שהתאימו:",
+      "previous": "הקודם",
+      "next": "הבא",
+      "page": "עמוד {{page}} מתוך {{total}}",
+      "errors": {
+        "queryTooLong": "עד {{max}} תווים.",
+        "minYears": "יש להזין מספר שלם של שנים."
+      }
+    },
+    "errors": {
+      "generic": "משהו השתבש. נסו שוב.",
+      "notAvailable": "התוכן הזה אינו זמין.",
+      "jobNotFound": "המשרה לא נמצאה."
+    }
   }
 }

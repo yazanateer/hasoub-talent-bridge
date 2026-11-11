@@ -13,11 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.parse_job import ParseJob, ParseJobStatus
 from app.models.raw_extraction import RawExtraction
 from app.models.structured_extraction import StructuredExtraction
+from app.services.erasure import is_erased
 from app.services.queue import JobQueue
 
 
 class ExtractionNotFound(Exception):
     """No Structured_Extraction exists (yet) for the CV version."""
+
+
+class CvVersionErased(Exception):
+    """The CV version's artifacts were erased; it may not be parsed again."""
 
 
 class ParseJobService:
@@ -41,7 +46,12 @@ class ParseJobService:
         file_type: str,
         callback_url: str,
     ) -> ParseJob:
-        """Record the job once per (cv_version_id, attempt) and enqueue it (5.2, 5.4)."""
+        """Record the job once per (cv_version_id, attempt) and enqueue it (5.2, 5.4).
+
+        Refused for an erased version (candidate-file-and-admin-notes, design D1).
+        """
+        if await is_erased(self._db, cv_version_id):
+            raise CvVersionErased(cv_version_id)
         existing = await self._find(cv_version_id, attempt)
         if existing is not None:
             return existing

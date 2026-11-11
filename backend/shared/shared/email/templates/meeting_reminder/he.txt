@@ -1,0 +1,15 @@
+תזכורת: פגישה אישית עם ${counterparty} ב-${start} (UTC)
+
+שלום,
+
+זוהי תזכורת לפגישה האישית הקרובה שלך עם ${counterparty}.
+
+התחלה (UTC): ${start}
+משך: ${duration}
+אופן ההצטרפות: ${format_details}
+
+אפליקציית לוח השנה מציגה את השעה לפי אזור הזמן המקומי שלך. פרטים:
+
+${link}
+
+— Hasoub Talent Bridge

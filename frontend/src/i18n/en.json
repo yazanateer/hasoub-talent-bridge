@@ -211,5 +211,397 @@
       "title": "Earlier versions",
       "item": "{{name}} — {{status}}"
     }
+  },
+  "scheduling": {
+    "nav": "My one-on-one",
+    "slot": {
+      "start": "Start time",
+      "duration": "Duration (minutes)",
+      "add": "Add a time",
+      "remove": "Remove",
+      "summary": "{{when}} · {{minutes}} minutes",
+      "number": "Time {{n}}"
+    },
+    "format": {
+      "label": "Meeting format",
+      "kinds": {
+        "video": "Video call",
+        "phone": "Phone call",
+        "in_person": "In person"
+      },
+      "detail": {
+        "video": "Joining link",
+        "phone": "Phone number",
+        "in_person": "Address"
+      }
+    },
+    "requestStatus": {
+      "Proposed": "Waiting for the candidate",
+      "Countered": "Candidate suggested other times",
+      "Confirmed": "Confirmed",
+      "Withdrawn": "Withdrawn",
+      "Cancelled": "Cancelled",
+      "Unresolved": "No time agreed"
+    },
+    "meetingStatus": {
+      "Confirmed": "Confirmed",
+      "Cancelled": "Cancelled",
+      "Completed": "Completed"
+    },
+    "meeting": {
+      "title": "Meeting",
+      "when": "When",
+      "format": "Format",
+      "status": "Status",
+      "cancelReason": "Cancellation reason",
+      "reason": "Reason (optional)",
+      "cancel": "Cancel the meeting",
+      "cancelled": "This meeting was cancelled."
+    },
+    "admin": {
+      "title": "One-on-one scheduling",
+      "propose": "Propose meeting times",
+      "proposeReschedule": "Propose new times to reschedule",
+      "proposeHint": "Offer 2 to 5 times. The candidate picks one or suggests other times once.",
+      "submitProposal": "Send the proposal",
+      "withdraw": "Withdraw the proposal",
+      "history": "Scheduling history",
+      "historyEmpty": "No meeting has been proposed yet.",
+      "requestCreated": "Proposed on {{when}}",
+      "proposedSlots": "Proposed times",
+      "notificationNotDelivered": "The proposal was saved, but the email to the candidate could not be delivered.",
+      "counterTitle": "Times the candidate suggested",
+      "acceptCounter": "Accept this time",
+      "rejectCounter": "Reject the suggested times",
+      "rescheduleRequests": "Reschedule requests from the candidate",
+      "noReason": "No reason given",
+      "outcomeTitle": "Record the outcome",
+      "outcomeRecorded": "Outcome",
+      "replacesMeeting": "Reschedule of the confirmed meeting"
+    },
+    "outcome": {
+      "decision": "Decision",
+      "approve": "Approve the candidate",
+      "decline": "Decline the candidate",
+      "writeUp": "Internal write-up",
+      "writeUpHint": "Visible to HL admins only. The candidate never sees it.",
+      "declineMessage": "Message to the candidate",
+      "declineMessageHint": "The candidate will see this message. Keep internal reasoning out of it.",
+      "submit": "Save the outcome"
+    },
+    "candidate": {
+      "title": "Your one-on-one",
+      "none": "HasoubLabs has not proposed a meeting yet. We will email you when they do.",
+      "choose": "HasoubLabs proposed these times. Choose one that suits you.",
+      "select": "Choose this time",
+      "counterTitle": "None of these work? Suggest other times",
+      "counterHint": "You can suggest 1 to 5 times, once.",
+      "submitCounter": "Send my times",
+      "countered": "You suggested other times. HasoubLabs will reply by email.",
+      "confirmed": "Your meeting is confirmed.",
+      "rescheduleTitle": "Ask to reschedule",
+      "requestReschedule": "Send the reschedule request",
+      "rescheduleSent": "Your reschedule request was sent to HasoubLabs.",
+      "newTimes": "HasoubLabs proposed new times for your meeting.",
+      "unresolved": "No time was agreed. HasoubLabs will contact you.",
+      "withdrawn": "The proposal was withdrawn. HasoubLabs will contact you.",
+      "cancelled": "Your meeting was cancelled."
+    },
+    "errors": {
+      "validation": "Some values are not valid. Check the highlighted fields and try again.",
+      "conflict": "This action is no longer possible because the meeting changed. Refresh and try again.",
+      "dependency_unavailable": "The service is temporarily unavailable. Try again shortly.",
+      "generic": "Something went wrong. Try again.",
+      "proposalCount": "A proposal needs 2 to 5 times.",
+      "counterCount": "You can suggest 1 to 5 times.",
+      "start": "Choose a valid date and time.",
+      "duration": "The duration must be 15 to 120 minutes.",
+      "detail": "Enter a valid joining link, phone number or address.",
+      "reason": "The reason can be at most 500 characters.",
+      "writeUp": "Enter a write-up of 1 to 10000 characters.",
+      "declineMessage": "Enter a message of 1 to 2000 characters."
+    }
+  },
+  "file": {
+    "adminTitle": "Candidate file",
+    "selfTitle": "Your file",
+    "selfIntro": "What HasoubLabs holds about you and where you stand.",
+    "openFile": "Open the full candidate file",
+    "selfLink": "Your file",
+    "backToRecord": "Back to the candidate record",
+    "tabs": {
+      "file": "File",
+      "notes": "Notes",
+      "audit": "Access log"
+    },
+    "sections": {
+      "profile": "Profile",
+      "status": "Status",
+      "declineMessage": "Message from HasoubLabs",
+      "cv": "CV",
+      "timeline": "Timeline",
+      "deletion": "Deletion request"
+    },
+    "cv": {
+      "empty": "No CV has been uploaded.",
+      "current": "Current version",
+      "uploadedAt": "Uploaded {{date}}",
+      "facts": "Confirmed CV information",
+      "noFacts": "No CV information has been confirmed yet.",
+      "openOriginal": "Open the original file",
+      "unavailable": "The original file is unavailable."
+    },
+    "timeline": {
+      "empty": "No events yet.",
+      "by": "by <bdi>{{actor}}</bdi>",
+      "events": {
+        "registered": "Registered",
+        "re_registered": "Registered again",
+        "moved_to_review": "Moved to review",
+        "scheduled_one_on_one": "One-on-one scheduled",
+        "approved": "Approved",
+        "declined": "Declined",
+        "placed": "Placed",
+        "cv_uploaded": "CV uploaded",
+        "cv_reuploaded": "New CV version uploaded",
+        "cv_parsing": "CV processing started",
+        "cv_parsed": "CV ready for review",
+        "cv_parse_failed": "CV processing failed",
+        "cv_confirmed": "CV information confirmed",
+        "note_created": "Note added",
+        "note_edited": "Note edited",
+        "note_deleted": "Note deleted",
+        "deletion_requested": "Data deletion requested",
+        "deletion_cancelled": "Data deletion request cancelled",
+        "deletion_erasing": "Data erasure started",
+        "deletion_completed": "Data erasure completed",
+        "deletion_completed_pending_downstream": "Data erased; AI data erasure pending",
+        "other": "Other event"
+      }
+    },
+    "deletionStatus": "Status: {{status}}",
+    "errors": {
+      "not_found": "This candidate file was not found.",
+      "audit_unavailable": "The view could not be recorded, so the file is not shown. Try again shortly.",
+      "dependency_unavailable": "A required service is unavailable. Try again shortly.",
+      "generic": "The file could not be loaded. Try again."
+    }
+  },
+  "notes": {
+    "title": "Admin notes",
+    "intro": "Only HasoubLabs admins see notes. Candidates never see them.",
+    "empty": "No notes yet.",
+    "add": "Add a note",
+    "body": "Note",
+    "tierLegend": "Who may use this note?",
+    "tier": {
+      "AI_Usable": "AI may use this note",
+      "Human_Only": "Human only, never used by AI"
+    },
+    "tierHelp": {
+      "AI_Usable": "Later matching and search may use it.",
+      "Human_Only": "Excluded from every AI input, search and match."
+    },
+    "save": "Save note",
+    "saving": "Saving...",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "saveEdit": "Save changes",
+    "meta": "<bdi>{{author}}</bdi> · {{date}}",
+    "edited": "edited",
+    "count": "{{count}} / 5000",
+    "errors": {
+      "tier": "Choose who may use this note.",
+      "body": "Write 1 to 5000 characters.",
+      "validation_error": "Check the note: choose who may use it and write 1 to 5000 characters.",
+      "forbidden": "Only the author can change this note.",
+      "not_found": "This note or candidate no longer exists.",
+      "dependency_unavailable": "A required service is unavailable. Try again shortly.",
+      "generic": "The note could not be saved. Try again."
+    }
+  },
+  "audit": {
+    "title": "Access log",
+    "intro": "Every time an HL admin viewed this candidate's data.",
+    "empty": "No views recorded.",
+    "columns": {
+      "admin": "Admin",
+      "view": "Viewed",
+      "time": "When"
+    },
+    "viewTypes": {
+      "file": "Full file",
+      "timeline": "Timeline",
+      "notes": "Notes",
+      "cv": "CV",
+      "cv_original_file": "Original CV file"
+    },
+    "loadMore": "Load more",
+    "loading": "Loading...",
+    "errors": {
+      "generic": "The access log could not be loaded. Try again."
+    }
+  },
+  "deletion": {
+    "status": {
+      "Requested": "Requested",
+      "Erasing": "Erasing",
+      "Completed": "Completed",
+      "Completed_Pending_Downstream": "Completed, AI data pending",
+      "Cancelled": "Cancelled"
+    },
+    "admin": {
+      "title": "Deletion requests",
+      "intro": "Candidates who asked HasoubLabs to erase their data.",
+      "link": "Deletion requests",
+      "filter": "Status",
+      "all": "All",
+      "empty": "No deletion requests.",
+      "columns": {
+        "record": "Candidate record",
+        "status": "Status",
+        "requestedAt": "Requested",
+        "updatedAt": "Updated",
+        "actions": "Actions"
+      },
+      "fulfil": "Fulfil and erase",
+      "retry": "Retry",
+      "working": "Working...",
+      "lastError": "Last attempt failed: {{code}}"
+    },
+    "self": {
+      "title": "Delete my data",
+      "intro": "You can ask HasoubLabs to erase the data it holds about you.",
+      "request": "Ask HasoubLabs to delete my data",
+      "confirmTitle": "Confirm your request",
+      "confirmBody": "This asks HasoubLabs to erase your data: your profile, your CVs and the information derived from them. Once HasoubLabs fulfils it, it cannot be undone.",
+      "confirmCheck": "I understand and want HasoubLabs to erase my data.",
+      "confirm": "Send the deletion request",
+      "back": "Go back",
+      "statusLabel": "Your deletion request: {{status}}",
+      "requestedAt": "Requested {{date}}",
+      "cancel": "Cancel my request",
+      "cancelling": "Cancelling...",
+      "sending": "Sending..."
+    },
+    "errors": {
+      "deletion_already_open": "A deletion request is already open.",
+      "deletion_not_cancellable": "The request can no longer be cancelled; it is {{status}}.",
+      "deletion_not_fulfillable": "The request cannot be fulfilled; it is {{status}}.",
+      "deletion_not_retryable": "The request cannot be retried; it is {{status}}.",
+      "erasure_storage_failed": "Stored CV files could not be deleted. Retry the erasure.",
+      "not_found": "The request or candidate was not found.",
+      "dependency_unavailable": "A required service is unavailable. Try again shortly.",
+      "generic": "The action could not be completed. Try again."
+    }
+  },
+  "matching": {
+    "bands": {
+      "Recommended": "Recommended",
+      "Possible_Fit": "Possible fit",
+      "Stretch": "Stretch"
+    },
+    "score": "Score: {{score}} / 100",
+    "evidence": "Based on: “{{snippet}}”",
+    "explanation": {
+      "strengths": "Strengths",
+      "gaps": "Gaps",
+      "uncertainties": "Not certain",
+      "gap": {
+        "required": "Required: {{requirement}}",
+        "nice_to_have": "Nice to have: {{requirement}}"
+      }
+    },
+    "guidance": {
+      "title": "Tips to improve your CV",
+      "jobTitle": "Tips for {{title}}",
+      "why": "Why it matters: {{why}}",
+      "empty": "No suggestions right now.",
+      "updating": "These tips are being updated."
+    },
+    "candidate": {
+      "title": "Your job matches",
+      "intro": "How well your confirmed details fit each open job, and why. You can apply to any job, whatever the score.",
+      "jobsTitle": "Open jobs",
+      "empty": "There are no open jobs right now.",
+      "updating": "This score is being updated.",
+      "showExplanation": "Show the explanation",
+      "hideExplanation": "Hide the explanation",
+      "showJobGuidance": "Tips for this job",
+      "hideJobGuidance": "Hide the tips for this job",
+      "notConfirmed": "Review and confirm your CV first. Scores and tips use only the details you have confirmed.",
+      "reviewCv": "Go to your CV"
+    },
+    "ranking": {
+      "title": "Candidate ranking for this job",
+      "intro": "Ordered by band, then by score. The ranking guides you; it never decides for you.",
+      "bandFilter": "Band",
+      "allBands": "All bands",
+      "sort": "Sort by",
+      "sortOrders": {
+        "ranking": "Band, then score",
+        "scoreDesc": "Score, high to low",
+        "scoreAsc": "Score, low to high"
+      },
+      "recompute": "Recompute",
+      "recomputing": "Recomputing...",
+      "recomputeRequested": "Recompute requested. The scores will update shortly.",
+      "state": "Status",
+      "scoreColumn": "Score",
+      "bandColumn": "Band",
+      "actions": "Actions",
+      "stale": "Outdated",
+      "showDetails": "Details",
+      "hideDetails": "Hide details",
+      "recommend": "Recommend",
+      "recommended": "Already recommended",
+      "recommendDone": "{{name}} was recommended for this job.",
+      "empty": "No candidate with a confirmed CV has a score for this job yet."
+    },
+    "belowThreshold": {
+      "title": "Recommend below the threshold?",
+      "body": "{{name}} is in the {{band}} band for this job, with a score of {{score}}. You can still recommend them; your decision will be logged.",
+      "cancel": "Cancel",
+      "confirm": "Recommend anyway"
+    },
+    "search": {
+      "title": "Search candidates",
+      "intro": "Filter the candidate pool, describe who you are looking for in your own words, or both. Only candidates with a confirmed CV are searched.",
+      "query": "Describe who you are looking for",
+      "queryPlaceholder": "For example: backend developers in Haifa who know Kubernetes",
+      "queryCounter": "{{count}} / {{max}} characters",
+      "filtersTitle": "Filters",
+      "filters": {
+        "skills": "Skills",
+        "education": "Education",
+        "location": "Location",
+        "lifecycle_state": "Stage",
+        "min_years": "Minimum years of experience",
+        "available": "Available"
+      },
+      "any": "Any",
+      "yes": "Yes",
+      "no": "No",
+      "submit": "Search",
+      "searching": "Searching...",
+      "noMatch": "No candidate matches this search.",
+      "resultsTitle": "Results: {{total}}",
+      "jobBand": "Band for the job:",
+      "matchedFilters": "Matched filters:",
+      "matchedFacts": "Matched details:",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}} of {{total}}",
+      "errors": {
+        "queryTooLong": "Use up to {{max}} characters.",
+        "minYears": "Enter a whole number of years."
+      }
+    },
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "notAvailable": "This is not available.",
+      "jobNotFound": "This job was not found."
+    }
   }
 }

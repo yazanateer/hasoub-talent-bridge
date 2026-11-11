@@ -9,6 +9,11 @@ Idempotent per CV version (5.4, 8.4): artifacts are replaced, never duplicated; 
 job already finished is only re-reported; a job superseded by a newer attempt is
 skipped. A corrupt or unreadable file, or any processing error, reports Failed
 (8.1). Nothing here writes canonical candidate data.
+
+A job whose CV version was erased is dropped: nothing is written or reported. The
+check is repeated under the job's row lock in the transaction that writes the
+artifacts, so a concurrent erasure cannot be undone (candidate-file-and-admin-notes
+13.5, design D1).
 """
 
 import asyncio
@@ -28,6 +33,7 @@ from app.clients.candidate import (
 from app.models.parse_job import ParseJob, ParseJobStatus
 from app.models.raw_extraction import RawExtraction
 from app.models.structured_extraction import ExtractedField, StructuredExtraction
+from app.services.erasure import is_erased
 from app.services.model_client import ExtractedFieldDraft, ModelClient, ground
 from app.services.text_extraction import OcrEngine, TextResult, extract_text
 
@@ -67,19 +73,38 @@ class ParseWorker:
             if await self._superseded(db, job):
                 logger.info("parse job %s superseded by a newer attempt", job_id)
                 return
+            if await is_erased(db, job.cv_version_id):
+                logger.info("parse job %s dropped: its CV version was erased", job_id)
+                return
             job.status = ParseJobStatus.PROCESSING
+            cv_version_id = job.cv_version_id
             await db.commit()
 
             try:
                 result, fields = await self._parse(job)
             except Exception:
                 logger.exception("parse job %s failed", job_id)
-                job.status = ParseJobStatus.FAILED
+                outcome = ParseJobStatus.FAILED
+                parsed = None
             else:
-                await self._store(db, job.cv_version_id, result, fields)
-                job.status = ParseJobStatus.PARSED
+                outcome = ParseJobStatus.PARSED
+                parsed = (result, fields)
+            # Re-check under the job's row lock, in the transaction that writes.
+            locked = await db.scalar(
+                select(ParseJob)
+                .where(ParseJob.id == job_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if locked is None or await is_erased(db, cv_version_id):
+                await db.rollback()
+                logger.info("parse job %s dropped: its CV version was erased", job_id)
+                return
+            if parsed is not None:
+                await self._store(db, cv_version_id, *parsed)
+            locked.status = outcome
             await db.commit()
-            await self._report(job)
+            await self._report(locked)
 
     async def _superseded(self, db: AsyncSession, job: ParseJob) -> bool:
         newer = await db.scalar(

@@ -2,7 +2,7 @@
 
 Real app, real database (rolled back per test), real MatchingExportService; only
 ai-matching-service is faked at its HTTP contract. A candidate uploads and
-confirms a CV through the public routes, then the four /internal/matching/*
+confirms a CV through the public routes, then the three /internal/matching/*
 routes are exercised with and without the internal key, and C3 is observed on
 the fake peer. Also: confirm keeps succeeding when the C3 call fails.
 """
@@ -38,7 +38,6 @@ pytestmark = [pytest.mark.integration, requires_db]
 
 ME = "/candidates/me/cv"
 PROFILES = "/internal/matching/profiles"
-NOTES = "/internal/matching/notes"
 EVENTS = "/internal/matching/timeline-events"
 KEY = {"X-Internal-Key": "dev-internal-key"}
 WRONG_KEY = {"X-Internal-Key": "not-the-key"}
@@ -143,7 +142,7 @@ def _event(record_id: uuid.UUID, key: str = "override-1") -> dict[str, object]:
     }
 
 
-# --- key guard on all four routes ---------------------------------------------
+# --- key guard on all three routes ---------------------------------------------
 
 
 async def test_every_internal_route_refuses_a_missing_or_wrong_key(flow: Flow) -> None:
@@ -151,7 +150,6 @@ async def test_every_internal_route_refuses_a_missing_or_wrong_key(flow: Flow) -
     calls = [
         ("GET", PROFILES, None),
         ("GET", f"{PROFILES}/{record.id}", None),
-        ("GET", f"{NOTES}?record_id={record.id}", None),
         ("POST", EVENTS, _event(record.id)),
     ]
     for method, path, body in calls:
@@ -200,6 +198,21 @@ async def test_profiles_export_confirmed_facts_without_contacts_and_skip_unconfi
     assert (await flow.client.get(f"{PROFILES}/{uuid.uuid4()}", headers=KEY)).status_code == 404
 
 
+async def test_erased_record_is_not_exported_and_takes_no_override_event(flow: Flow) -> None:
+    record = await flow.seed()
+    record.erased_at = record.updated_at
+    await flow.db.commit()
+
+    single = await flow.client.get(f"{PROFILES}/{record.id}", headers=KEY)
+    listing = await flow.client.get(PROFILES, params={"limit": 200}, headers=KEY)
+    event = await flow.client.post(EVENTS, json=_event(record.id), headers=KEY)
+
+    assert single.status_code == 404
+    assert str(record.id) not in {item["record_id"] for item in listing.json()["items"]}
+    assert event.status_code == 404
+    assert await flow.admin_timeline(record.id) == []
+
+
 async def test_profiles_page_with_cursor_covers_every_current_record_once(flow: Flow) -> None:
     records = [await flow.seed() for _ in range(3)]
     expected = {str(r.id) for r in records}
@@ -238,18 +251,6 @@ async def test_profiles_since_includes_a_record_confirmed_after_it(flow: Flow) -
     [item] = [i for i in page.json()["items"] if i["record_id"] == str(record.id)]
     assert item["facts_version_id"] == version_id
     assert item["updated_at"] >= since
-
-
-# --- C2 -----------------------------------------------------------------------
-
-
-async def test_notes_are_empty_with_fingerprint_none(flow: Flow) -> None:
-    record = await flow.seed()
-
-    response = await flow.client.get(NOTES, params={"record_id": str(record.id)}, headers=KEY)
-
-    assert response.status_code == 200
-    assert response.json() == {"record_id": str(record.id), "notes": [], "fingerprint": "none"}
 
 
 # --- C6 -----------------------------------------------------------------------

@@ -1,0 +1,15 @@
+One-on-one confirmed with ${counterparty}
+
+Hello,
+
+The one-on-one with ${counterparty} is confirmed.
+
+Start (UTC): ${start}
+Duration: ${duration}
+How to join: ${format_details}
+
+A calendar invitation is attached. Details are also here:
+
+${link}
+
+— Hasoub Talent Bridge

@@ -1,4 +1,4 @@
-"""Shapes of the internal matching contract (matching-and-scoring C1, C2, C6).
+"""Shapes of the internal matching contract (matching-and-scoring C1, C6).
 
 Consumed only by ai-matching-service behind the internal service key. No shape
 carries a contact field, a storage reference or an internal address (NFR 1.3);
@@ -46,24 +46,6 @@ class EligibleProfilePageOut(BaseModel):
 
     items: list[EligibleProfileOut]
     next_cursor: str | None
-
-
-class AiUsableNoteOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    note_id: uuid.UUID
-    text: str
-    updated_at: datetime
-
-
-class NotesOut(BaseModel):
-    """C2: only AI-usable notes exist in this shape; there is no tier field to ask for."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    record_id: uuid.UUID
-    notes: list[AiUsableNoteOut]
-    fingerprint: str
 
 
 class TimelineEventIn(BaseModel):

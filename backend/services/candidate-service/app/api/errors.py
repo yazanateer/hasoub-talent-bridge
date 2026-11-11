@@ -9,16 +9,21 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.schemas.errors import ErrorBody, ErrorResponse
 from app.services.errors import (
+    AuditUnavailable,
     AuthenticationRequired,
     Conflict,
     CoolingPeriodActive,
     CvFileTooLarge,
     CvStatusConflict,
+    DeletionConflict,
     DependencyUnavailable,
+    ErasureStorageFailed,
     Forbidden,
     NotFound,
     ParseTransitionNotPermitted,
+    SchedulingConflict,
     ServiceError,
+    TransitionNotPermitted,
     ValidationFailed,
 )
 
@@ -29,6 +34,8 @@ _STATUS: list[tuple[type[ServiceError], int]] = [
     (NotFound, status.HTTP_404_NOT_FOUND),
     (Conflict, status.HTTP_409_CONFLICT),
     (DependencyUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
+    (AuditUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
+    (ErasureStorageFailed, status.HTTP_502_BAD_GATEWAY),
 ]
 
 
@@ -42,6 +49,8 @@ def error_response(
     earliest_permitted_at: datetime | None = None,
     max_file_size_bytes: int | None = None,
     parse_status: str | None = None,
+    current_status: str | None = None,
+    deletion_status: str | None = None,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     body = ErrorResponse(
@@ -53,6 +62,8 @@ def error_response(
             earliest_permitted_at=earliest_permitted_at,
             max_file_size_bytes=max_file_size_bytes,
             parse_status=parse_status,
+            current_status=current_status,
+            deletion_status=deletion_status,
         )
     )
     return JSONResponse(
@@ -74,14 +85,23 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
         if isinstance(exc, CvStatusConflict | ParseTransitionNotPermitted)
         else None
     )
+    current_status: str | None = None
+    if isinstance(exc, SchedulingConflict):
+        current_status = exc.current_status
+    elif isinstance(exc, TransitionNotPermitted):
+        current_status = exc.current.value
+    deletion_status = exc.current.value if isinstance(exc, DeletionConflict) else None
     return error_response(
         status_code,
         exc.code,
         exc.message,
         field=exc.field,
+        fields=exc.fields if isinstance(exc, ValidationFailed) else None,
         earliest_permitted_at=earliest,
         max_file_size_bytes=max_bytes,
         parse_status=parse_status,
+        current_status=current_status,
+        deletion_status=deletion_status,
         headers=headers,
     )
 

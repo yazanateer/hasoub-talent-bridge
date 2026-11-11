@@ -18,6 +18,12 @@ Contract consumed:
   {accepted: true}`` (matching-and-scoring C3). Idempotent on the matching side;
   the caller logs a failure and never raises it to the Candidate, since the
   matching reconcile heals a missed event.
+- ``POST /erasure-requests`` with ``{erasure_id, record_id, cv_version_ids}``
+  answers ``200 {erasure_id, erased_cv_version_ids}``; idempotent, so a repeat
+  returns the same body (candidate-file-and-admin-notes 13.5, design D1).
+
+This module carries only opaque identifiers and CV parse inputs. It must never
+import the human-only note model or the admin notes service (Requirement 6.1).
 """
 
 import uuid
@@ -79,6 +85,17 @@ class ProfileConfirmedEvent(BaseModel):
     occurred_at: datetime
 
 
+class ErasureRequest(BaseModel):
+    erasure_id: str
+    record_id: str
+    cv_version_ids: list[str]
+
+
+class ErasureAck(BaseModel):
+    erasure_id: str
+    erased_cv_version_ids: list[str]
+
+
 class AiMatchingClient(Protocol):
     async def request_parse(self, req: ParseRequest) -> ParseAccepted: ...
 
@@ -87,6 +104,8 @@ class AiMatchingClient(Protocol):
     async def notify_profile_confirmed(
         self, *, record_id: uuid.UUID, facts_version_id: uuid.UUID, occurred_at: datetime
     ) -> None: ...
+
+    async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck: ...
 
 
 class HttpAiMatchingClient:
@@ -149,3 +168,18 @@ class HttpAiMatchingClient:
             raise AiMatchingUnavailableError(_FAILED) from exc
         if response.status_code not in (httpx.codes.OK, httpx.codes.ACCEPTED):
             raise AiMatchingUnavailableError(_BAD_STATUS)
+
+    async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck:
+        try:
+            response = await self._http.post("/erasure-requests", json=req.model_dump())
+        except httpx.HTTPError as exc:
+            raise AiMatchingUnavailableError(_FAILED) from exc
+        if response.status_code != httpx.codes.OK:
+            raise AiMatchingUnavailableError(_BAD_STATUS)
+        try:
+            ack = ErasureAck.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise AiMatchingUnavailableError(_BAD_BODY) from exc
+        if ack.erasure_id != req.erasure_id:
+            raise AiMatchingUnavailableError(_BAD_BODY)
+        return ack

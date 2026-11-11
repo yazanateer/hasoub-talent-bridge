@@ -7,6 +7,8 @@ from datetime import datetime
 
 from app.clients.ai_matching import (
     AiMatchingUnavailableError,
+    ErasureAck,
+    ErasureRequest,
     ExtractedField,
     FieldProvenance,
     ParseAccepted,
@@ -38,6 +40,12 @@ class FakeObjectStore:
 
     async def open(self, *, ref: str) -> bytes:
         return self.objects[ref][0]
+
+    async def delete(self, *, ref: str) -> None:
+        self.objects.pop(ref, None)
+
+    async def exists(self, *, ref: str) -> bool:
+        return ref in self.objects
 
 
 class FakeAiMatching:
@@ -80,3 +88,8 @@ class FakeAiMatching:
         if not (self.available and self.notify_available):
             raise AiMatchingUnavailableError("ai-matching-service request failed")
         self.confirmed.append((record_id, facts_version_id, occurred_at))
+
+    async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck:
+        if not self.available:
+            raise AiMatchingUnavailableError("ai-matching-service request failed")
+        return ErasureAck(erasure_id=req.erasure_id, erased_cv_version_ids=req.cv_version_ids)

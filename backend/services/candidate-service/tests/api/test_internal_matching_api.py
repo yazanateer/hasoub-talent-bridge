@@ -21,8 +21,6 @@ from app.main import create_app
 from app.models.enums import LifecycleState
 from app.services.errors import NotFound
 from app.services.matching_export import (
-    AiUsableNote,
-    AiUsableNotes,
     EligibleProfile,
     EligibleProfileFields,
     EligibleProfilePage,
@@ -59,7 +57,6 @@ class FakeExport:
         self.profiles: dict[uuid.UUID, EligibleProfile] = {RECORD_ID: _profile()}
         self.list_calls: list[dict[str, Any]] = []
         self.events: list[OverrideEvent] = []
-        self.notes = AiUsableNotes(record_id=RECORD_ID)
 
     async def list_eligible(
         self, *, since: datetime | None, cursor: str | None, limit: int
@@ -69,11 +66,6 @@ class FakeExport:
 
     async def get_eligible(self, *, record_id: uuid.UUID) -> EligibleProfile | None:
         return self.profiles.get(record_id)
-
-    async def ai_usable_notes(self, *, record_id: uuid.UUID) -> AiUsableNotes:
-        return AiUsableNotes(
-            record_id=record_id, notes=self.notes.notes, fingerprint=self.notes.fingerprint
-        )
 
     async def append_override_event(self, *, event: OverrideEvent) -> None:
         if event.record_id not in self.profiles:
@@ -132,7 +124,6 @@ def _event(key: str = "override-1", **overrides: Any) -> dict[str, Any]:
     [
         ("GET", "/internal/matching/profiles", None),
         ("GET", f"/internal/matching/profiles/{RECORD_ID}", None),
-        ("GET", f"/internal/matching/notes?record_id={RECORD_ID}", None),
         ("POST", "/internal/matching/timeline-events", _event()),
     ],
 )
@@ -215,44 +206,6 @@ async def test_unknown_profile_is_404(harness: Harness) -> None:
     assert response.json()["error"]["code"] == "not_found"
 
 
-# --- C2 -----------------------------------------------------------------------
-
-
-async def test_notes_default_to_empty_with_fingerprint_none(harness: Harness) -> None:
-    response = await harness.client.get(
-        "/internal/matching/notes", params={"record_id": str(RECORD_ID)}, headers=KEY
-    )
-
-    assert response.status_code == 200
-    assert response.json() == {"record_id": str(RECORD_ID), "notes": [], "fingerprint": "none"}
-
-
-async def test_notes_shape_carries_only_id_text_and_timestamp(harness: Harness) -> None:
-    note = AiUsableNote(note_id=uuid.UUID(int=3), text="Strong in Go.", updated_at=NOW)
-    harness.export.notes = AiUsableNotes(record_id=RECORD_ID, notes=(note,), fingerprint="f" * 64)
-
-    response = await harness.client.get(
-        "/internal/matching/notes", params={"record_id": str(RECORD_ID)}, headers=KEY
-    )
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["fingerprint"] == "f" * 64
-    assert body["notes"] == [
-        {
-            "note_id": str(uuid.UUID(int=3)),
-            "text": "Strong in Go.",
-            "updated_at": "2026-11-09T12:00:00Z",
-        }
-    ]
-
-
-async def test_notes_require_a_record_id(harness: Harness) -> None:
-    response = await harness.client.get("/internal/matching/notes", headers=KEY)
-
-    assert response.status_code == 422
-
-
 # --- C6 -----------------------------------------------------------------------
 
 
@@ -304,3 +257,15 @@ async def test_timeline_event_for_unknown_record_is_404(harness: Harness) -> Non
 
     assert response.status_code == 404
     assert harness.export.events == []
+
+
+# --- C2 is not part of this router ---------------------------------------------
+
+
+async def test_notes_are_not_served_under_internal_matching(harness: Harness) -> None:
+    """AI-usable notes are the AI_Notes_Contract's routes (candidate-file-and-admin-notes)."""
+    response = await harness.client.get(
+        "/internal/matching/notes", params={"record_id": str(RECORD_ID)}, headers=KEY
+    )
+
+    assert response.status_code == 404

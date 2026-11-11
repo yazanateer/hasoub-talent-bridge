@@ -6,7 +6,7 @@ services never import FastAPI.
 
 from datetime import datetime
 
-from app.models.enums import LifecycleState, ParseStatus
+from app.models.enums import DeletionStatus, LifecycleState, ParseStatus
 
 
 class ServiceError(Exception):
@@ -24,6 +24,17 @@ class ValidationFailed(ServiceError):
 
     code = "validation_error"
     message = "A submitted field is invalid."
+
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        field: str | None = None,
+        fields: list[str] | None = None,
+    ) -> None:
+        # ``fields`` names every offending field when there is more than one.
+        super().__init__(message, field=field or (fields[0] if fields else None))
+        self.fields = fields
 
 
 class UnsupportedCvFileType(ValidationFailed):
@@ -152,8 +163,113 @@ class CvStatusConflict(Conflict):
         self.current = current
 
 
+class SchedulingConflict(Conflict):
+    """409: a scheduling action conflicts with the request's or Meeting's current state.
+
+    ``code`` is one of SCHEDULING_CONFLICT_CODES; ``current_status`` is the current
+    request status, Meeting status or Lifecycle_State the conflict is about.
+    """
+
+    def __init__(self, code: str, message: str, *, current_status: str | None = None) -> None:
+        if code not in SCHEDULING_CONFLICT_CODES:
+            raise ValueError(f"unknown scheduling conflict code {code!r}")
+        super().__init__(message)
+        self.code = code
+        self.current_status = current_status
+
+
+SCHEDULING_CONFLICT_CODES = frozenset(
+    {
+        "scheduling_request_exists",
+        "scheduling_request_status_conflict",
+        "counter_proposal_exists",
+        "slot_unavailable",
+        "meeting_not_started",
+        "meeting_not_cancellable",
+        "meeting_not_reschedulable",
+        "outcome_exists",
+    }
+)
+
+
+class SlotNotInProposal(ValidationFailed):
+    """422: the selected Slot is not part of the proposal or counter-proposal (3.2, 4.8)."""
+
+    code = "slot_not_in_proposal"
+    message = "The selected slot is not part of the proposal."
+
+    def __init__(self) -> None:
+        super().__init__(field="slot_id")
+
+
+# The fixed actor recorded for a scheduling action the system performs on its own
+# (one-on-one-scheduling 12.8). Reserved: no scheduling action is system-initiated
+# yet, and Reminders append no timeline entry (12.6).
+SYSTEM_ACTOR_ID = "system:scheduling"
+
+
 class DependencyUnavailable(ServiceError):
     """503: identity-service did not answer, timed out or returned an error (10.6)."""
 
     code = "dependency_unavailable"
     message = "A required service is unavailable. Try again shortly."
+
+
+class AuditUnavailable(ServiceError):
+    """503: the File_View_Audit_Log entry could not be written, so no data is returned (9.7)."""
+
+    code = "audit_unavailable"
+    message = "The request could not be recorded. Try again shortly."
+
+
+class DeletionConflict(Conflict):
+    """409: the Deletion_Request's current status does not allow the action."""
+
+    def __init__(self, current: DeletionStatus, message: str) -> None:
+        super().__init__(message)
+        self.current = current
+
+
+class DeletionAlreadyOpen(Conflict):
+    """409: the record already has an open Deletion_Request (12.2)."""
+
+    code = "deletion_already_open"
+    message = "A deletion request is already open for this candidate."
+
+
+class DeletionNotCancellable(DeletionConflict):
+    """409: only a Requested deletion request can be cancelled (12.5)."""
+
+    code = "deletion_not_cancellable"
+
+    def __init__(self, current: DeletionStatus) -> None:
+        super().__init__(
+            current, f"The deletion request cannot be cancelled; it is {current.value}."
+        )
+
+
+class DeletionNotFulfillable(DeletionConflict):
+    """409: only a Requested deletion request can be fulfilled (13.2)."""
+
+    code = "deletion_not_fulfillable"
+
+    def __init__(self, current: DeletionStatus) -> None:
+        super().__init__(
+            current, f"The deletion request cannot be fulfilled; it is {current.value}."
+        )
+
+
+class DeletionNotRetryable(DeletionConflict):
+    """409: retry applies to Erasing, Completed_Pending_Downstream and Completed (design D2)."""
+
+    code = "deletion_not_retryable"
+
+    def __init__(self, current: DeletionStatus) -> None:
+        super().__init__(current, f"The deletion request cannot be retried; it is {current.value}.")
+
+
+class ErasureStorageFailed(ServiceError):
+    """502: an Original_File could not be deleted; status stays Erasing (13.10)."""
+
+    code = "erasure_storage_failed"
+    message = "Stored CV files could not be deleted. Retry the erasure."

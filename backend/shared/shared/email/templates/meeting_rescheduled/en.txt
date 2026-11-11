@@ -1,0 +1,15 @@
+One-on-one with ${counterparty} moved to a new time
+
+Hello,
+
+The one-on-one with ${counterparty} has a new time.
+
+New start (UTC): ${start}
+Duration: ${duration}
+How to join: ${format_details}
+
+The attached calendar invitation updates the event in your calendar. Details are also here:
+
+${link}
+
+— Hasoub Talent Bridge

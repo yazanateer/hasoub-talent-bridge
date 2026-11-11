@@ -2,32 +2,32 @@
 
 candidate-service stays the source of truth for the candidate profile and the
 Confirmed_CV_Facts; this module exports exactly the slice ai-matching-service may
-hold in its Candidate_Snapshot (contract C1), the AI-usable notes (C2, empty until
-candidate-file-and-admin-notes adds the table) and accepts the override timeline
+hold in its Candidate_Snapshot (contract C1) and accepts the override timeline
 event (C6). Nothing here is reachable by a Candidate or an HL_Admin directly: the
 router that exposes it sits behind the internal service key.
+
+AI-usable notes (C2) are not served from here. They are the AI_Notes_Contract of
+candidate-file-and-admin-notes (app/api/internal_ai_notes.py), which reads only
+the AI-usable note table. This module is on the AI side of that import wall too:
+it must never import the human-only note model or the admin notes service (6.1).
 
 Privacy rules enforced here, not in the router (NFR 1.3, PRD A1):
 
 * contact fields (``contact_email``, ``phone_number``) never leave this module;
-* only current records are exported; ``facts_version_id`` and ``facts`` stay null
-  until the candidate has explicitly Confirmed a CV version, so a parsed-but-
-  unconfirmed CV can never reach search or scoring (5.9);
-* the notes query carries ``tier = 'ai_usable'`` at the database; there is no
-  parameter to request another tier (6.1).
+* only current, non-erased records are exported; ``facts_version_id`` and
+  ``facts`` stay null until the candidate has explicitly Confirmed a CV version,
+  so a parsed-but-unconfirmed CV can never reach search or scoring (5.9).
 """
 
 import base64
 import binascii
-import hashlib
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import Exists, Select, exists, select
-from sqlalchemy import text as sql_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock, utcnow
@@ -43,21 +43,6 @@ from app.services.timeline import TimelineService
 
 # Upper bound on one C1 page; the router clamps ``limit`` to it.
 MAX_PAGE_SIZE = 200
-
-# C2 query, written against the candidate-file-and-admin-notes (spec 6) table from
-# day one. The predicate is part of the statement, not a parameter: a caller can
-# only ever receive AI-usable notes (6.1). Spec 6 flips ``NOTES_TABLE_EXISTS`` when
-# its migration creates ``candidate_admin_note``; until then the statement is never
-# executed and the contract answers "no notes".
-AI_USABLE_NOTES_QUERY = sql_text(
-    "SELECT id AS note_id, body AS text, updated_at "
-    "FROM candidate_admin_note "
-    "WHERE record_id = :record_id AND tier = 'ai_usable' "
-    "ORDER BY updated_at, id"
-)
-NOTES_TABLE_EXISTS = False
-# Fingerprint reported when a record has no AI-usable notes (design C2).
-NO_NOTES_FINGERPRINT = "none"
 
 
 @dataclass(frozen=True)
@@ -99,20 +84,6 @@ class EligibleProfilePage:
 
 
 @dataclass(frozen=True)
-class AiUsableNote:
-    note_id: uuid.UUID
-    text: str
-    updated_at: datetime
-
-
-@dataclass(frozen=True)
-class AiUsableNotes:
-    record_id: uuid.UUID
-    notes: Sequence[AiUsableNote] = field(default_factory=tuple)
-    fingerprint: str = NO_NOTES_FINGERPRINT
-
-
-@dataclass(frozen=True)
 class OverrideEvent:
     """C6 payload after validation: the only event type this contract accepts."""
 
@@ -150,21 +121,6 @@ def build_profile(record: CandidateRecord, facts: ConfirmedCvFacts | None) -> El
     )
 
 
-def notes_fingerprint(notes: Sequence[AiUsableNote]) -> str:
-    """``sha256`` over the sorted ``(note_id, updated_at)`` pairs; ``"none"`` when empty.
-
-    ai-matching-service stores it on the snapshot and marks results stale when it
-    changes (6.4), so it must depend only on which notes exist and when they changed.
-    """
-    if not notes:
-        return NO_NOTES_FINGERPRINT
-    pairs = sorted((str(n.note_id), n.updated_at.astimezone(UTC).isoformat()) for n in notes)
-    digest = hashlib.sha256()
-    for note_id, updated_at in pairs:
-        digest.update(f"{note_id}|{updated_at}\n".encode())
-    return digest.hexdigest()
-
-
 def encode_cursor(updated_at: datetime, record_id: uuid.UUID) -> str:
     """Opaque keyset cursor over ``(candidate_record.updated_at, id)``."""
     raw = f"{updated_at.astimezone(UTC).isoformat()}|{record_id}".encode()
@@ -194,14 +150,14 @@ def _confirmed_since(since: datetime) -> Exists:
 def eligible_records_query(
     *, since: datetime | None, cursor: str | None, limit: int
 ) -> Select[CandidateRecord]:
-    """Current records ordered by ``(updated_at, id)``, one row past ``limit``.
+    """Current, non-erased records ordered by ``(updated_at, id)``, one row past ``limit``.
 
     ``since`` keeps a record whose profile changed or whose CV was Confirmed at or
     after that instant. ``cursor`` resumes strictly after the row it names.
     """
     query = (
         select(CandidateRecord)
-        .where(CandidateRecord.is_current.is_(True))
+        .where(CandidateRecord.is_current.is_(True), CandidateRecord.erased_at.is_(None))
         .order_by(CandidateRecord.updated_at, CandidateRecord.id)
         .limit(limit + 1)
     )
@@ -275,32 +231,18 @@ class MatchingExportService:
         return EligibleProfilePage(items=items, next_cursor=next_cursor)
 
     async def get_eligible(self, *, record_id: uuid.UUID) -> EligibleProfile | None:
-        """The C1 item for one record; None when it does not exist or is not current."""
+        """The C1 item for one record; None when it is unknown, not current or erased."""
         record = await self._db.scalar(
             select(CandidateRecord).where(
-                CandidateRecord.id == record_id, CandidateRecord.is_current.is_(True)
+                CandidateRecord.id == record_id,
+                CandidateRecord.is_current.is_(True),
+                CandidateRecord.erased_at.is_(None),
             )
         )
         if record is None:
             return None
         facts = await self._current_facts_for([record.id])
         return build_profile(record, facts[record.id])
-
-    # --- C2: AI-usable notes ----------------------------------------------------
-
-    async def ai_usable_notes(self, *, record_id: uuid.UUID) -> AiUsableNotes:
-        """The record's AI-usable notes and their fingerprint (6.1, 6.4).
-
-        Empty with fingerprint ``"none"`` until spec 6 creates the notes table.
-        """
-        if not NOTES_TABLE_EXISTS:
-            return AiUsableNotes(record_id=record_id)
-        rows = (await self._db.execute(AI_USABLE_NOTES_QUERY, {"record_id": record_id})).all()
-        notes = tuple(
-            AiUsableNote(note_id=row.note_id, text=row.text, updated_at=row.updated_at)
-            for row in rows
-        )
-        return AiUsableNotes(record_id=record_id, notes=notes, fingerprint=notes_fingerprint(notes))
 
     # --- C6: override timeline event --------------------------------------------
 
@@ -309,11 +251,15 @@ class MatchingExportService:
 
         A repeated key is a no-op success, so ai-matching-service may retry freely.
         The record row is locked first so two concurrent deliveries serialize; the
-        entry commits here. Unknown or non-current record -> NotFound.
+        entry commits here. Unknown, non-current or erased record -> NotFound.
         """
         record = await self._db.scalar(
             select(CandidateRecord)
-            .where(CandidateRecord.id == event.record_id, CandidateRecord.is_current.is_(True))
+            .where(
+                CandidateRecord.id == event.record_id,
+                CandidateRecord.is_current.is_(True),
+                CandidateRecord.erased_at.is_(None),
+            )
             .with_for_update()
             .execution_options(populate_existing=True)
         )
