@@ -200,17 +200,19 @@ async def test_profiles_export_confirmed_facts_without_contacts_and_skip_unconfi
 
 async def test_erased_record_is_not_exported_and_takes_no_override_event(flow: Flow) -> None:
     record = await flow.seed()
+    # Read the id now: a rollback inside the service expires the instance.
+    record_id = record.id
     record.erased_at = record.updated_at
     await flow.db.commit()
 
-    single = await flow.client.get(f"{PROFILES}/{record.id}", headers=KEY)
+    single = await flow.client.get(f"{PROFILES}/{record_id}", headers=KEY)
     listing = await flow.client.get(PROFILES, params={"limit": 200}, headers=KEY)
-    event = await flow.client.post(EVENTS, json=_event(record.id), headers=KEY)
+    event = await flow.client.post(EVENTS, json=_event(record_id), headers=KEY)
 
     assert single.status_code == 404
-    assert str(record.id) not in {item["record_id"] for item in listing.json()["items"]}
+    assert str(record_id) not in {item["record_id"] for item in listing.json()["items"]}
     assert event.status_code == 404
-    assert await flow.admin_timeline(record.id) == []
+    assert await flow.admin_timeline(record_id) == []
 
 
 async def test_profiles_page_with_cursor_covers_every_current_record_once(flow: Flow) -> None:
@@ -258,15 +260,17 @@ async def test_profiles_since_includes_a_record_confirmed_after_it(flow: Flow) -
 
 async def test_override_event_lands_once_on_the_admin_timeline(flow: Flow) -> None:
     record = await flow.seed()
+    # Read the id now: a rollback inside the service expires the instance.
+    record_id = record.id
 
-    first = await flow.client.post(EVENTS, json=_event(record.id), headers=KEY)
-    repeat = await flow.client.post(EVENTS, json=_event(record.id), headers=KEY)
-    other = await flow.client.post(EVENTS, json=_event(record.id, key="override-2"), headers=KEY)
+    first = await flow.client.post(EVENTS, json=_event(record_id), headers=KEY)
+    repeat = await flow.client.post(EVENTS, json=_event(record_id), headers=KEY)
+    other = await flow.client.post(EVENTS, json=_event(record_id, key="override-2"), headers=KEY)
     unknown = await flow.client.post(EVENTS, json=_event(uuid.uuid4()), headers=KEY)
 
     assert (first.status_code, repeat.status_code, other.status_code) == (204, 204, 204)
     assert unknown.status_code == 404
-    entries = await flow.admin_timeline(record.id)
+    entries = await flow.admin_timeline(record_id)
     assert [e.event_type for e in entries] == [TimelineEventType.MATCH_OVERRIDE_RECOMMENDED] * 2
     assert [e.detail["idempotency_key"] for e in entries if e.detail] == [
         "override-1",

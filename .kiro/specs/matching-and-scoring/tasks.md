@@ -112,7 +112,11 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `tests/api/test_internal_matching_api.py` and `tests/clients/test_ai_matching.py`;
       the marked integration flow is `tests/integration/test_internal_matching_flow.py`
       (eight tests over the real app and database). The integration tests were
-      written without a local PostgreSQL and first run in CI.
+      written without a local PostgreSQL.
+    - Correction 2026-11-11: they do not run in CI either. `.github/workflows/ci.yml`
+      runs `uv run pytest` with no database service, so every test marked
+      `integration` is skipped there. They were executed locally the same day
+      and pass after two test fixes (see Notes).
     - Revised 2026-11-11 on merging main: the notes tests were replaced by a test
       that the export module imports no note model, a 404 for the removed route,
       and erased-record tests; spec 6's fakes gained `notify_profile_confirmed`.
@@ -520,6 +524,21 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   - _Requirements: 8.2, 8.7_
 
 ## Notes
+
+- **Database-marked tests: executed locally, still skipped in CI (2026-11-11).**
+  CI runs `uv run pytest` with no PostgreSQL service, so every `integration`
+  test is skipped there. On 2026-11-11 the full suites of both services were run
+  against a local PostgreSQL 17.11 with pgvector 0.8.7, with one database and
+  one restricted role per service as in `docker/postgres/initdb`:
+  candidate-service 258 passed, 0 skipped; ai-matching-service 76 passed, 1
+  skipped (the test that needs `tesseract` absent). `0007_match_override_event`
+  applied and `alembic check` reports no difference between the candidate-service
+  models and the live schema. The run found two defects, both in tests of task
+  1, not in application code: a stale expected head (`0006` instead of `0007`)
+  in the integration migration test, and four tests that read `record.id` after
+  a rollback inside the service had expired the instance. Both are fixed.
+  Adding a `pgvector/pgvector:pg17` service to the CI backend job would make
+  this permanent; that workflow change is not part of this spec.
 
 - Spec 6 has implemented C2 (the AI_Notes_Contract); `NOTES_SOURCE_KIND=http`
   with `INTERNAL_AI_NOTES_TOKEN` switches from `NoNotesClient` once task 5.3

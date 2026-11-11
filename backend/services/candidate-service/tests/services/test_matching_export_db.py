@@ -143,16 +143,18 @@ async def test_get_eligible_ignores_non_current_and_unknown_records(
 async def test_erased_record_is_absent_from_every_contract_path(db_session: AsyncSession) -> None:
     """candidate-file-and-admin-notes 13.16: an erased shell is treated as absent."""
     record = await _record(db_session)
+    # Read the id now: a rollback inside the service expires the instance.
+    record_id = record.id
     record.erased_at = NOW
     await db_session.commit()
     service = MatchingExportService(db_session)
 
-    assert await service.get_eligible(record_id=record.id) is None
+    assert await service.get_eligible(record_id=record_id) is None
     page = await service.list_eligible(since=None, cursor=None, limit=200)
-    assert record.id not in {item.record_id for item in page.items}
+    assert record_id not in {item.record_id for item in page.items}
     with pytest.raises(NotFound):
-        await service.append_override_event(event=_event(record.id))
-    assert await _entries(db_session, record.id) == []
+        await service.append_override_event(event=_event(record_id))
+    assert await _entries(db_session, record_id) == []
 
 
 async def test_current_facts_prefer_the_current_confirmed_version(db_session: AsyncSession) -> None:
@@ -240,13 +242,15 @@ def _event(record_id: uuid.UUID, key: str = "override-1") -> OverrideEvent:
 
 async def test_override_event_is_appended_once_per_key(db_session: AsyncSession) -> None:
     record = await _record(db_session)
+    # Read the id now: a rollback inside the service expires the instance.
+    record_id = record.id
     service = MatchingExportService(db_session, clock=lambda: NOW)
 
-    await service.append_override_event(event=_event(record.id))
-    await service.append_override_event(event=_event(record.id))
-    await service.append_override_event(event=_event(record.id, key="override-2"))
+    await service.append_override_event(event=_event(record_id))
+    await service.append_override_event(event=_event(record_id))
+    await service.append_override_event(event=_event(record_id, key="override-2"))
 
-    entries = await _entries(db_session, record.id)
+    entries = await _entries(db_session, record_id)
     assert [e.event_type for e in entries] == [TimelineEventType.MATCH_OVERRIDE_RECOMMENDED] * 2
     assert [e.detail["idempotency_key"] for e in entries if e.detail] == [
         "override-1",
