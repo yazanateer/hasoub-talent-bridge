@@ -557,8 +557,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       candidate's guidance for the same job exists.
     - _Requirements: 3.3, 3.4, 3.5, 3.6_
 
-- [ ] 12. ai-matching-service: SearchService
-  - [ ] 12.1 Filters, list intent, rank intent
+- [x] 12. ai-matching-service: SearchService
+  - [x] 12.1 Filters, list intent, rank intent
     - Create `app/services/search.py` with `search(filters, query, page)`: SQL
       predicates over `candidate_snapshot` (eligible only) for Filters; for a
       query obtain `QueryIntent` via the model client; `list` intent → exhaustive
@@ -569,13 +569,42 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `SEARCH_MIN_SIMILARITY`; build `SearchExplanation` (matched filters, matched
       facts with Evidence); `no_match=True` when nothing qualifies; schemas
       `SearchIn` (query ≤ 500 chars), `SearchResultPageOut`
+    - Done 2026-11-13. Decisions the task left open:
+      (a) `available` has no data behind it in the spec. It is read as
+      "Approved_Active": yes means active and not placed, no means any other
+      state. This needs the product owner's confirmation.
+      (b) `education` and a skill outside the vocabulary are matched as words in
+      the searchable text; a location that is not a known city is matched as a
+      substring of the profile's location.
+      (c) A city named in the question is a hard condition for both `list` and
+      `rank`; skills named in a `rank` question are soft, they keep a hit but do
+      not exclude others.
+      (d) The canonical skill and city tokens are appended to the snapshot's
+      `search_text` (a change to task 9's `build_candidate`), so "kubernetes"
+      finds a profile that says "k8s" or writes it in Hebrew or Arabic.
+      (e) Question words and other stopwords in three languages are removed
+      before the full-text search; the remaining words are passed quoted to
+      `websearch_to_tsquery`, never as query syntax.
+      (f) With a job named: a `rank` question returns only candidates that have
+      a result for it; a `list` question keeps everyone who qualifies, scored
+      ones first.
+      (g) A skill that only an AI-usable note shows is cited from the note;
+      search is HL_Admin-only.
+      (h) No Filters and no query lists every eligible candidate.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 7.8_
-  - [ ] 12.2 Tests
+  - [x] 12.2 Tests
     - Integration (DB): filters exact set; list intent returns every matching
       eligible snapshot and none other (property P7 over seeded data); rank intent
       with job reference uses match scores; no-match path; a query whose words
       exist only in a human-only text (seeded outside C2) returns nothing;
       1,000 seeded snapshots answer within 5 s
+    - Done 2026-11-13. `tests/services/test_search_values.py` (22 tests, no
+      database) and `tests/services/test_search_service.py` (19 tests against a
+      real database). P7 is checked over 40 seeded candidates for every skill,
+      every skill and city pair and three skill pairs, not with Hypothesis. The
+      1,000-candidate test (rank, list and filter) takes well under a second on
+      the development laptop. Also covered: hostile and instruction-like
+      queries, and a question in Hebrew or Arabic finding profiles in English.
     - _Requirements: 5.1, 5.3, 5.4, 5.7, 6.2, 7.8_
 
 - [ ] 13. ai-matching-service: ShortlistService (Recommendation_Action)

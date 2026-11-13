@@ -8,9 +8,9 @@ a ranking (3.7). No shape carries an internal address or a storage reference
 """
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.matching_enums import Band
 
@@ -118,6 +118,55 @@ class CvGuidanceSelf(_Shape):
     job: JobSummaryOut | None
     items: list[GuidanceItemOut]
     stale: bool
+
+
+MAX_QUERY_LENGTH = 500
+
+
+class SearchFiltersIn(BaseModel):
+    """Structured search constraints; every one given must hold (5.1)."""
+
+    skills: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(
+        default_factory=list, max_length=20
+    )
+    education: Annotated[str, Field(max_length=200)] | None = None
+    location: Annotated[str, Field(max_length=100)] | None = None
+    lifecycle_state: Annotated[str, Field(max_length=32)] | None = None
+    min_years: Annotated[int, Field(ge=0, le=60)] | None = None
+    available: bool | None = None
+
+
+class SearchIn(BaseModel):
+    """An Admin_Search. ``query`` is free text and is only ever treated as data (5.8)."""
+
+    filters: SearchFiltersIn = Field(default_factory=SearchFiltersIn)
+    query: Annotated[str, Field(max_length=MAX_QUERY_LENGTH)] | None = None
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=25, ge=1, le=100)
+
+
+class SearchExplanationOut(_Shape):
+    """Why a candidate is in the result: the filters met and the facts that matched."""
+
+    matched_filters: list[str]
+    matched_facts: list[EvidenceOut]
+    job_band: BandOut | None = None
+
+
+class SearchHitOut(_Shape):
+    record_id: str
+    full_name: str
+    lifecycle_state: str
+    rank_score: float
+    explanation: SearchExplanationOut
+
+
+class SearchResultPageOut(_Shape):
+    items: list[SearchHitOut]
+    total: int
+    intent: Literal["filter", "list", "rank"]
+    # True when nothing qualifies; a nearest neighbour is never returned instead (5.7).
+    no_match: bool
 
 
 def is_self_safe(payload: Any) -> bool:

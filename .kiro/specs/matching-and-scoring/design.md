@@ -62,6 +62,13 @@
 > tips other than the summary are given only when the confirmed facts describe
 > more than a name and skills. `GuidanceService.mark_general_stale()` is for
 > the worker.
+>
+> **Revision 2026-11-13 (task 12).** `search_text` also carries the canonical
+> skill and city tokens. The `available` Filter is read as lifecycle state
+> Approved_Active, pending confirmation. A city in the question is a hard
+> condition; skills in a `rank` question are soft. With a job named, a `rank`
+> question returns only candidates with a result for it. Full-text search uses
+> `websearch_to_tsquery` over quoted words after stopword removal.
 
 ## Overview
 

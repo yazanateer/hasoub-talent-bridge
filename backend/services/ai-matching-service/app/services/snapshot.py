@@ -159,8 +159,13 @@ def build_candidate(profile: EligibleProfile, notes: NotesRead) -> CandidateValu
     found = find_skills({**fact_texts, **profile_texts}, "")
     for text in note_texts:
         found += find_skills({}, text)
+    skills = sorted({item.skill for item in found})
+    location_norm = normalize_location(profile.profile.location)
     search_parts = [_text(fields.get(name)) for name in _PROFILE_SEARCH_FIELDS]
     search_parts += [profile_texts["key_skills"], *fact_texts.values(), *note_texts]
+    # The canonical tokens are searchable text too, so a query for "kubernetes"
+    # finds a profile that says "k8s" or writes it in Hebrew or Arabic (5.5).
+    search_parts += [" ".join(skills), location_norm or ""]
     return CandidateValues(
         record_id=profile.record_id,
         account_identifier=profile.account_identifier,
@@ -169,8 +174,8 @@ def build_candidate(profile: EligibleProfile, notes: NotesRead) -> CandidateValu
         facts_version_id=profile.facts_version_id,
         profile=fields,
         facts=facts,
-        skills=sorted({item.skill for item in found}),
-        location_norm=normalize_location(profile.profile.location),
+        skills=skills,
+        location_norm=location_norm,
         years_experience=profile.profile.years_experience,
         search_text="\n".join(part for part in search_parts if part),
         notes_fingerprint=notes.fingerprint,
