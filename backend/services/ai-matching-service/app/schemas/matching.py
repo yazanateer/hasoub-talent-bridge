@@ -103,6 +103,23 @@ class NotConfirmedOut(_Shape):
     status: Literal["cv_not_confirmed"] = "cv_not_confirmed"
 
 
+class GuidanceItemOut(_Shape):
+    """One CV tip: what to do, why it matters, and the field it refers to, if any."""
+
+    priority: int
+    title: str
+    why: str
+    evidence: EvidenceOut | None = None
+
+
+class CvGuidanceSelf(_Shape):
+    """A candidate's own CV_Guidance, general or for one job; at most seven tips."""
+
+    job: JobSummaryOut | None
+    items: list[GuidanceItemOut]
+    stale: bool
+
+
 def is_self_safe(payload: Any) -> bool:
     """True when a serialised Candidate-facing payload carries no admin-only data.
 

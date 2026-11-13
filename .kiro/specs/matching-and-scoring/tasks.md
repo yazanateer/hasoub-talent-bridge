@@ -517,19 +517,44 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       so its behaviour is covered by the database tests, which CI skips.
     - _Requirements: 1.9, 1.10, 3.1, 3.6, 3.8, 4.1, 4.3, 7.3, 7.7_
 
-- [ ] 11. ai-matching-service: GuidanceService
-  - [ ] 11.1 Guidance computation and reads
+- [x] 11. ai-matching-service: GuidanceService
+  - [x] 11.1 Guidance computation and reads
     - Create `app/services/guidance.py` with `compute(record_id, job_id | None)`
       (candidates from required gaps of the target job or the most frequent
       required skills across open jobs, missing profile sections, listed-only
       skills → `model.guide` → `ground_guidance` → ≤ 7 items) and `get_self`
       (not-confirmed path, own-record rule); schemas `CvGuidanceSelf`,
       `GuidanceItemOut`
+    - Done 2026-11-13. Decisions the task left open:
+      (a) Guidance is built without notes, from the candidate's own snapshot
+      only. For a job, the gaps come from scoring the candidate against it with
+      no notes, so a skill only an admin's note shows is still a gap to close in
+      the CV.
+      (b) The general guidance names at most three required skills, the ones
+      the most open jobs ask for and the candidate does not show.
+      (c) A missing education, projects or experience section is suggested only
+      when the confirmed facts describe more than a name and a list of skills.
+      The stub extraction returns nothing else, and from that alone one cannot
+      tell whether the CV has those sections. A missing summary is always known.
+      (d) Tips are worded in all three languages at compute time and stored as
+      `items: [{language, items}]`; a read never calls the model.
+      (e) `get_self` answers with no items, marked Stale, when the guidance has
+      not been computed yet; job guidance needs Approved_Active, like job
+      scores; general guidance does not. A Declined record gets none.
+      (f) `mark_general_stale()` exists for the worker: general guidance depends
+      on what open jobs ask for, which no input identifier captures.
+      `scorer.evidence_by_skill` was added for this service.
     - _Requirements: 3.3, 3.4, 3.5, 3.6, 2.2_
-  - [ ] 11.2 Tests
+  - [x] 11.2 Tests
     - Unit: ≤ 7 items each with `why`; job-specific guidance leads with that job's
       required gaps; not-confirmed returns `NotConfirmedOut`; another candidate's
       guidance → not found
+    - Done 2026-11-13. `tests/services/test_guidance_values.py` (14 tests, no
+      database) and `tests/services/test_guidance_service.py` (20 tests against a
+      real database). "Another candidate's guidance" cannot be asked for at all:
+      the read takes no record id, only the caller's session, so the test shows
+      that a candidate with nothing computed gets an empty answer while another
+      candidate's guidance for the same job exists.
     - _Requirements: 3.3, 3.4, 3.5, 3.6_
 
 - [ ] 12. ai-matching-service: SearchService

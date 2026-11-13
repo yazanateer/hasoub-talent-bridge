@@ -181,6 +181,21 @@ def _collect(candidate: CandidateSnapshot, notes: NotesRead) -> list[_Found]:
     return found
 
 
+def evidence_by_skill(
+    candidate: CandidateSnapshot, notes: NotesRead
+) -> dict[str, tuple[EvidenceStrength, EvidenceRef]]:
+    """The best evidence the candidate's data holds for each vocabulary skill.
+
+    The same preference the scorer applies: shown in practice before listed, a
+    confirmed fact before a profile field before a note.
+    """
+    best: dict[str, _Found] = {}
+    for item in _collect(candidate, notes):
+        if item.skill not in best or item.rank < best[item.skill].rank:
+            best[item.skill] = item
+    return {skill: (item.strength, item.ref) for skill, item in best.items()}
+
+
 def _texts(
     candidate: CandidateSnapshot, notes: NotesRead
 ) -> list[tuple[EvidenceRef, EvidenceStrength, str]]:

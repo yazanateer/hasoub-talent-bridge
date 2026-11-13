@@ -55,6 +55,13 @@
 > the model. `MatchService` gains `candidate_matches` (for
 > `GET /admin/candidates/{record_id}/matches`) and `mark_failed`; `compute`
 > returns None when there is nothing to score.
+>
+> **Revision 2026-11-13 (task 11).** `CvGuidance.items` stores
+> `[{language, items}]` for en, ar and he. Guidance is built without notes. The
+> general guidance names at most three most-requested missing skills. Section
+> tips other than the summary are given only when the confirmed facts describe
+> more than a name and skills. `GuidanceService.mark_general_stale()` is for
+> the worker.
 
 ## Overview
 
