@@ -29,6 +29,16 @@
 > whose name marks one. `SnapshotSync` applies the same rule again before it
 > stores `facts`, `search_text` or an embedding input, so a provider that names
 > such a field differently has two filters to pass.
+>
+> **Revision 2026-11-13 (tasks 7 and 8).** Scorer choices the design left open:
+> a listed-only skill earns 0.75 of a skill's credit; years of experience are
+> not an input; the education/project component is the share of Required_Skills
+> shown in practice. `Strength` and `Uncertainty` carry `severity`.
+> `parse_query` takes the open jobs' ids and titles as data. Grounding takes the
+> explanation's lists from the scorer and lets the model only word the reason
+> and order the items. `LoggedModelClient` (the design's `ModelInvocationLog`)
+> returns grounded results and rejects notes that did not come as a `NotesRead`.
+> Candidate-facing output must not cite note evidence (6.3); see tasks.md Notes.
 
 ## Overview
 

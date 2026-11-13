@@ -177,7 +177,8 @@ def normalize(term: str) -> str | None:
     return _skills().canonical_by_alias.get(fold(term))
 
 
-def _strength_of(field_name: str) -> Strength:
+def strength_of_field(field_name: str) -> Strength:
+    """How strong evidence found in a field of this name is; see ``SkillEvidence``."""
     name = field_name.casefold()
     if _LISTED_FIELD.match(name):
         return "listed"
@@ -240,7 +241,7 @@ def find_skills(fields: Mapping[str, str], free_text: str) -> list[SkillEvidence
     evidence: list[SkillEvidence] = []
     for name, value in fields.items():
         if value:
-            evidence.extend(_evidence(value, name, _strength_of(name)))
+            evidence.extend(_evidence(value, name, strength_of_field(name)))
     if free_text:
         evidence.extend(_evidence(free_text, None, "context"))
     return evidence
@@ -260,3 +261,10 @@ def normalize_location(text: str | None) -> str | None:
         return exact
     hits = _find(vocabulary, text)
     return hits[0][2] if hits else None
+
+
+def find_locations(text: str | None) -> list[str]:
+    """Every known city named in ``text``, in reading order, each once."""
+    if not text:
+        return []
+    return list(dict.fromkeys(hit[2] for hit in _find(_cities(), text)))

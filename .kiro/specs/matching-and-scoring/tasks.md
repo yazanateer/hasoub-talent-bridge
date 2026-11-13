@@ -334,8 +334,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       case (a character that folds to a space).
     - _Requirements: 2.6, 8.2_
 
-- [ ] 7. ai-matching-service: deterministic scorer
-  - [ ] 7.1 MatchScorer
+- [x] 7. ai-matching-service: deterministic scorer
+  - [x] 7.1 MatchScorer
     - Create `app/services/scorer.py` with `ScoreBreakdown`, `Strength`, `Gap`,
       `Uncertainty`, `EvidenceRef`, `band_for(score, thresholds)` and
       `score(candidate, job, notes, thresholds)`: required coverage 55, nice-to-have
@@ -343,17 +343,32 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       with `context`/`academic` evidence is a Strength, with `listed` only an
       Uncertainty, absent a Gap with severity by requirement type; years never
       subtract; clamp to 0–100; pure and deterministic
+    - Done 2026-11-13. Choices the task left open, all in the module docstring:
+      a listed-only skill earns 0.75 of a skill's credit, so with the default
+      bands a profile that only lists skills tops out at 68 (Possible_Fit) and
+      can never be Recommended; the education/project component (15) is the
+      share of Required_Skills shown in practice (work, study, project,
+      volunteering or an AI-usable note); years of experience are not an input
+      at all; an empty requirement list counts as fully covered; a requirement
+      outside the vocabulary is matched as a whole word in the candidate's
+      texts. Evidence comes from confirmed facts, the profile's `key_skills`,
+      `summary` and `desired_title`, and AI-usable notes; name and location are
+      never evidence. The breakdown's lists are tuples.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.11, 2.1_
-  - [ ] 7.2 Scorer tests
+  - [x] 7.2 Scorer tests
     - Unit: band boundaries 49/50/69/70 with default and custom thresholds;
       required gap vs nice-to-have gap; listed-only → Uncertainty; academic
       evidence → Strength. Property (Hypothesis, ≥ 100 examples, tagged P1–P4):
       range, determinism, every required skill in exactly one list, years never
       lower the score
+    - Done 2026-11-13. 32 tests; the four properties run 200 examples each and
+      also assert that every Strength and Uncertainty cites a fact, profile
+      field or note that exists in the input (2.1). Also covered: a skill in
+      another script is not a Gap (2.6), scoring mutates nothing (2.3, 2.4).
     - _Requirements: 1.1, 1.2, 1.5, 1.6, 1.7, 1.8, 1.11_
 
-- [ ] 8. ai-matching-service: Model_Client_Interface extension and grounding
-  - [ ] 8.1 Extend ModelClient and the stub
+- [x] 8. ai-matching-service: Model_Client_Interface extension and grounding
+  - [x] 8.1 Extend ModelClient and the stub
     - In `app/services/model_client.py` add `explain(breakdown, language) ->
       ExplanationDraft`, `guide(profile, gaps, language) -> list[GuidanceDraft]`,
       `parse_query(query) -> QueryIntent` to the Protocol; implement them in
@@ -362,29 +377,59 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       parser (list-intent words in EN/AR/HE, skills and cities via
       `SkillNormalizer`, job reference by title substring); the query is a data
       field of the structured input, never concatenated into instructions
+    - Done 2026-11-13. `parse_query` also takes `jobs: Sequence[JobRef]` (id and
+      title) as data, because a job can only be recognised by title if the
+      titles are given. `ProfileFacts` has no field for notes. `Strength` and
+      `Uncertainty` gained `severity` (required or nice-to-have) so the summary
+      sentence can count required skills. "Everyone ..." is a `list` question
+      only when the query names a skill or a city to list by.
     - _Requirements: 1.4, 2.5, 3.3, 5.5, 5.8, 8.1, 8.2_
-  - [ ] 8.2 Grounding
+  - [x] 8.2 Grounding
     - Create `app/services/grounding.py` with `ground_explanation(draft,
       breakdown) -> Explanation` (drops items whose `evidence_key` is not in the
       breakdown, and any item naming a skill/employer/date/number absent from the
       input strings; trims the reason to three sentences) and
       `ground_guidance(drafts, profile, gaps) -> list[GuidanceItem]` (≤ 7,
       each with `why` and an evidence reference or a gap reference)
+    - Done 2026-11-13. The explanation's lists are always the scorer's, complete:
+      the draft can reorder them but cannot add, change or hide an item, so a
+      missing Required_Skill is always listed (1.5). A reason sentence or a tip
+      is dropped when it names a vocabulary skill, a number, or a name-like
+      Latin token (capitalised or all capitals) that the input does not
+      contain; a capitalised first word passes only if it is an ordinary
+      opening word. A tip may also refer to a missing profile section, a third
+      kind of reference next to a gap and a cited field. The check is a
+      heuristic that can only remove text: it cannot recognise a name written
+      in lower case or in Arabic or Hebrew script.
     - _Requirements: 2.1, 2.2, 2.3, 3.3_
-  - [ ] 8.3 Model invocation logging
+  - [x] 8.3 Model invocation logging
     - Create `app/services/invocations.py`: an async wrapper recording
       `ModelInvocation(purpose, input_ids, duration_ms, outcome)` around every
       `ModelClient`/`EmbeddingClient` call; `input_ids` carries identifiers and a
       query hash only; the wrapper accepts notes only as a `NotesRead` produced by
       `NotesClient` and rejects (raises and records an `outcome=rejected_input`
       row) any call that passes raw note text or an unknown notes type
+    - Done 2026-11-13. `LoggedModelClient` returns grounded results, so grounding
+      cannot be skipped by a caller; it falls back to the template reason when
+      every proposed sentence is dropped. `explain` also rejects notes of another
+      candidate and a breakdown citing a note that is not in the given
+      `NotesRead`; `guide` rejects any note evidence, because guidance is
+      Candidate-facing. `input_ids` accepts only `record_id`, `job_id`,
+      `query_hash`, `language` and `count`. A failure to write the log is logged
+      and never raised. Purposes recorded: `explain`, `guide`, `parse_query`,
+      `embed`.
     - _Requirements: 8.4, 6.6_
-  - [ ] 8.4 Tests
+  - [x] 8.4 Tests
     - Unit: stub explain/guide/parse_query in three languages; instruction-like
       query text yields a plain intent; grounding drops ungrounded items and keeps
       grounded ones; invocation log holds no personal data; passing raw note
       text into a model input is rejected and recorded. Property P5: any draft,
       after grounding, cites only input evidence keys
+    - Done 2026-11-13. 111 tests in three files. P5 (200 examples) found a real
+      hole, fixed: an employer name as the first word of a sentence passed the
+      name check. A test also showed the check dropping the stub's own tips over
+      the word "CV"; words of our own templates are now admitted as name-like
+      tokens, never as skills or numbers.
     - _Requirements: 2.1, 2.2, 2.5, 5.8, 8.4, 6.6_
 
 - [ ] 9. ai-matching-service: snapshot synchronisation
@@ -604,6 +649,17 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   - _Requirements: 8.2, 8.7_
 
 ## Notes
+
+- **For task 15 (from frontend task 18.1, merged 2026-11-13).** The admin
+  candidate record page calls `GET /admin/candidates/{record_id}/matches`,
+  which returns `MatchAdmin[]` with `job` set (design.md, Pydantic schemas).
+  This endpoint is not in task 15's list yet; the router task must add it,
+  HL_Admin only, eligible candidate only.
+- **For tasks 10 and 15 (found in task 8).** Requirement 6.3: an AI-usable note
+  may be cited as Evidence only in HL_Admin-facing output. The stored
+  explanation can hold evidence of kind `note`, so the Candidate-facing shape
+  (`MatchSelf`) must not return it: a Strength backed only by a note is shown
+  without its evidence, and the note text never reaches the Candidate.
 
 - **Database-marked tests: executed locally, still skipped in CI (2026-11-11).**
   CI runs `uv run pytest` with no PostgreSQL service, so every `integration`

@@ -1,0 +1,46 @@
+{
+  "bands": {
+    "Recommended": "Recommended",
+    "Possible_Fit": "Possible fit",
+    "Stretch": "Stretch"
+  },
+  "list_separator": ", ",
+  "reason": {
+    "summary": "{band}: {shown} of {total} required skills are shown in practice.",
+    "summary_no_requirements": "{band}: this job lists no required skills.",
+    "gaps": "Missing required skills: {skills}.",
+    "uncertainties": "Listed without context: {skills}."
+  },
+  "guidance": {
+    "gap_required": {
+      "title": "Show {skill} if you have it",
+      "why": "{skill} is a required skill for this job and your CV does not show it. Add it only if it is true, with where you used it."
+    },
+    "gap_nice_to_have": {
+      "title": "Mention {skill} if you have it",
+      "why": "{skill} is a plus for this job and your CV does not show it. Add it only if it is true."
+    },
+    "add_context": {
+      "title": "Say where you used {skill}",
+      "why": "{skill} appears only in your skills list. One line about a project, course or job where you used it makes it count as a strength."
+    },
+    "add_section": {
+      "summary": {
+        "title": "Add a short summary",
+        "why": "A two-line summary at the top tells the reader what role you want and what you bring."
+      },
+      "education": {
+        "title": "Add your education",
+        "why": "Studies, courses and bootcamps count as evidence for a skill, even without work experience."
+      },
+      "projects": {
+        "title": "Add a project",
+        "why": "A project you built, at work, in studies or on your own, is evidence for the skills you list."
+      },
+      "experience": {
+        "title": "Add work or volunteering experience",
+        "why": "Any role where you used your skills, paid or not, shows them in practice."
+      }
+    }
+  }
+}
