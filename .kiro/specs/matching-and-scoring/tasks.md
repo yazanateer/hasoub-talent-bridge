@@ -432,8 +432,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       tokens, never as skills or numbers.
     - _Requirements: 2.1, 2.2, 2.5, 5.8, 8.4, 6.6_
 
-- [ ] 9. ai-matching-service: snapshot synchronisation
-  - [ ] 9.1 SnapshotSync
+- [x] 9. ai-matching-service: snapshot synchronisation
+  - [x] 9.1 SnapshotSync
     - Create `app/services/snapshot.py` with `sync_candidate`, `sync_candidates`,
       `sync_job`, `sync_jobs`, `mark_stale_for_candidate`, `mark_stale_for_job`:
       build `eligible` (not Declined and `facts_version_id` present), normalised
@@ -441,13 +441,30 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       texts), embedding, `notes_fingerprint`; when `facts_version_id`, `job.version`
       or the notes fingerprint changes, mark dependent `MatchResult`/`CvGuidance`
       rows Stale
+    - Done 2026-11-13. What a snapshot may hold is decided by two pure functions,
+      `build_candidate(profile, notes)` and `build_job(job)`; `SnapshotSync` only
+      embeds, upserts (`INSERT ... ON CONFLICT`) and marks Stale. Contact details
+      are filtered again here, by fact name and by value (a value that is an
+      email, a phone number or a link), as the second layer after C1. Results
+      also go Stale when a candidate's eligibility flips or a job's status
+      changes. Behaviour the design did not state: a record the owner no longer
+      returns (unknown, not current or erased) has its snapshot, match results
+      and guidance deleted; a job the source no longer has is stored as Closed;
+      a full job sync re-reads every job stored as Open that the source did not
+      list. Embeddings are requested through the logged client's interface.
     - _Requirements: 1.3, 4.3, 5.9, 6.3, 6.4, 7.4, 7.5_
-  - [ ] 9.2 Tests
+  - [x] 9.2 Tests
     - Unit with fake clients: eligibility rules; contact fields never land in the
       snapshot; fingerprint change marks results Stale. Property P6: a human-only
       text injected into the fake candidate-service (outside C2) never appears in
       `search_text`, `facts`, `profile`, the embedding input or any recorded model
       input
+    - Done 2026-11-13. `tests/services/test_snapshot_values.py` (30 tests, no
+      database, with P6 over 100 examples through the fake owner, the builders,
+      the scorer and the logged model) and `tests/services/test_snapshot_sync.py`
+      (18 tests against a real database). P6 proves that this service has no
+      path to a human-only note; it cannot prove that the owner never serves one
+      through C2, which is spec 6's guarantee (separate tables).
     - _Requirements: 4.3, 5.9, 6.1, 6.2, 6.4, 6.5, NFR 1.3_
 
 - [ ] 10. ai-matching-service: MatchService
@@ -683,6 +700,12 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   delete them for an erased record, and the audit rows (`override_log`,
   `model_invocation`) need an explicit decision. Not designed or tasked yet;
   needs an approved addition to design.md and a new task before task 19.
+  Partly covered since task 9: `SnapshotSync.sync_candidate` deletes the
+  snapshot, match results and guidance of a record the owner no longer returns,
+  and C1 answers 404 for an erased record. What is still missing is the trigger:
+  nothing calls `sync_candidate` when an erasure happens, the periodic reconcile
+  lists only records that exist, and `job_shortlist`, `override_log` and
+  `model_invocation` rows keep the record id.
 
 - Spec 6 has implemented C2 (the AI_Notes_Contract); `NOTES_SOURCE_KIND=http`
   with `INTERNAL_AI_NOTES_TOKEN` switches from `NoNotesClient` once task 5.3

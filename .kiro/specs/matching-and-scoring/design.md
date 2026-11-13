@@ -39,6 +39,13 @@
 > and order the items. `LoggedModelClient` (the design's `ModelInvocationLog`)
 > returns grounded results and rejects notes that did not come as a `NotesRead`.
 > Candidate-facing output must not cite note evidence (6.3); see tasks.md Notes.
+>
+> **Revision 2026-11-13 (task 9).** `SnapshotSync` deletes the snapshot, match
+> results and guidance of a record the owner no longer returns, stores a job the
+> source no longer has as Closed, and marks results Stale also when eligibility
+> or job status changes. Facts are filtered for contact details by name and by
+> value before they are stored. Erasure still has no trigger on this side; see
+> tasks.md Notes.
 
 ## Overview
 

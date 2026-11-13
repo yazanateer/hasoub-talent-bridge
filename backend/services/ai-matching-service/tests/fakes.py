@@ -1,17 +1,22 @@
-"""Fakes for candidate-service, identity-service and the OCR engine."""
+"""Fakes for candidate-service, identity-service, the job source and the OCR engine."""
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from datetime import datetime
 
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.candidate import FileFetchError, TimelineEventOut
+from app.clients.candidate_profiles import EligibleProfile, ProfilePage
 from app.clients.identity import (
     IdentityUnauthenticatedError,
     IdentityUnavailableError,
     UnrecognizedRoleError,
 )
+from app.clients.jobs import JobPage, JobRead
+from app.clients.notes import AiUsableNote, NotesRead, notes_fingerprint
+from app.services.embeddings import LocalEmbeddingClient
 from app.services.session import Role, Session
 
 
@@ -80,3 +85,92 @@ class FakeIdentity:
         if credentials not in self.sessions:
             raise IdentityUnauthenticatedError("identity-service rejected the credentials")
         return self.sessions[credentials]
+
+
+class FakeCandidateWorld:
+    """A stand-in for candidate-service as ai-matching-service can reach it.
+
+    It holds profiles, AI-usable notes and human-only notes, like the real owner.
+    ``profiles`` and ``notes`` are the two typed clients; neither has any way to
+    read ``human_only``, which is exactly the property the isolation tests prove.
+    """
+
+    def __init__(self) -> None:
+        self.records: dict[str, EligibleProfile] = {}
+        self.ai_usable: dict[str, list[AiUsableNote]] = {}
+        self.human_only: dict[str, list[str]] = {}
+        self.page_size = 2
+        self.profiles = _FakeProfiles(self)
+        self.notes = _FakeNotes(self)
+
+
+class _FakeProfiles:
+    def __init__(self, world: FakeCandidateWorld) -> None:
+        self._world = world
+        self.list_calls: list[tuple[datetime | None, str | None]] = []
+
+    async def list_profiles(self, *, since: datetime | None, cursor: str | None) -> ProfilePage:
+        self.list_calls.append((since, cursor))
+        items = sorted(self._world.records.values(), key=lambda p: (p.updated_at, p.record_id))
+        if since is not None:
+            items = [item for item in items if item.updated_at >= since]
+        start = int(cursor or 0)
+        end = start + self._world.page_size
+        return ProfilePage(
+            items=items[start:end], next_cursor=str(end) if end < len(items) else None
+        )
+
+    async def get_profile(self, record_id: str) -> EligibleProfile | None:
+        return self._world.records.get(record_id)
+
+
+class _FakeNotes:
+    def __init__(self, world: FakeCandidateWorld) -> None:
+        self._world = world
+
+    async def ai_usable_notes(self, record_id: str) -> NotesRead:
+        notes = tuple(self._world.ai_usable.get(record_id, []))
+        return NotesRead(record_id=record_id, notes=notes, fingerprint=notes_fingerprint(notes))
+
+
+class FakeJobs:
+    def __init__(self, jobs: list[JobRead] | None = None) -> None:
+        self.jobs = {job.job_id: job for job in jobs or []}
+        self.page_size = 2
+
+    async def list_open_jobs(
+        self, *, updated_since: datetime | None, cursor: str | None
+    ) -> JobPage:
+        items = sorted(
+            (job for job in self.jobs.values() if job.status == "Open"),
+            key=lambda job: (job.updated_at, job.job_id),
+        )
+        if updated_since is not None:
+            items = [job for job in items if job.updated_at >= updated_since]
+        start = int(cursor or 0)
+        end = start + self.page_size
+        return JobPage(items=items[start:end], next_cursor=str(end) if end < len(items) else None)
+
+    async def get_job(self, job_id: str) -> JobRead | None:
+        return self.jobs.get(job_id)
+
+
+class RecordingEmbeddings:
+    """An embedding client that keeps every text it was asked to embed."""
+
+    def __init__(self, dimension: int = 1024) -> None:
+        self._client = LocalEmbeddingClient(dimension)
+        self.inputs: list[str] = []
+        self.ids: list[dict[str, str | None]] = []
+
+    async def embed(
+        self,
+        texts: list[str],
+        *,
+        record_id: str | None = None,
+        job_id: str | None = None,
+        query: str | None = None,
+    ) -> list[list[float]]:
+        self.inputs.extend(texts)
+        self.ids.append({"record_id": record_id, "job_id": job_id})
+        return await self._client.embed(texts)
