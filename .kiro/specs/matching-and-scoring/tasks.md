@@ -75,6 +75,14 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `ai_usable_notes`, the gated statement, `AiUsableNotes` and the fingerprint
       helper were removed from this service (design.md revision note). C1 and C6
       now also treat an erased record (`erased_at` set) as absent.
+    - Defect found and fixed 2026-11-11 while building task 6: C1 exported
+      `facts` verbatim, and Confirmed_CV_Facts include the contact details the
+      CV carries (`email`, `phone`, `profile_url`), so they reached
+      ai-matching-service although the design says contact fields are not in
+      this contract. `matching_facts` now leaves out every fact whose name marks
+      a contact detail. An integration test of 1.6 had asserted the leaked email
+      as the expected value; it is corrected. Task 9 must apply the same rule
+      when it builds the snapshot, as a second layer.
     - _Requirements: 5.9, 6.1, 4.5, NFR 1.3_
   - [x] 1.4 Internal router and schemas
     - Create `app/schemas/matching_export.py` (`EligibleProfileOut`,
@@ -287,26 +295,43 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       no real peer yet (spec 7).
     - _Requirements: 8.2, 8.3_
 
-- [ ] 6. ai-matching-service: skill normalisation and local embeddings
-  - [ ] 6.1 SkillNormalizer and vocabulary
+- [x] 6. ai-matching-service: skill normalisation and local embeddings
+  - [x] 6.1 SkillNormalizer and vocabulary
     - Create `app/data/skills.json` (canonical token → aliases in EN/AR/HE,
       e.g. `kubernetes: [k8s, كوبرنيتس, קוברנטיס]`) and `app/data/cities.json`;
       create `app/services/skills.py` with `normalize(term)`, `find_skills(fields,
       free_text) -> list[SkillEvidence]` (whole-word, case-insensitive, strength
       `listed` / `context` / `academic` by the field it was found in), and
       `normalize_location`
+    - Done 2026-11-11. 62 skills and 28 cities. Matching folds case, diacritics,
+      niqqud and letter variants, and accepts the one-letter particles Hebrew and
+      Arabic attach to a word ("בפייתון", "بالبايثون"). Where two skills overlap
+      the longer wins ("react native" over "react"). Tokens listed as `ambiguous`
+      in `skills.json` ("go", "c", "r", ...) count by their bare name only in a
+      field that lists skills, never in free text. Snippets are cut from the
+      original text.
     - _Requirements: 2.6, 1.7, 1.8, 5.5_
-  - [ ] 6.2 Embedding_Client_Interface
+  - [x] 6.2 Embedding_Client_Interface
     - Create `app/services/embeddings.py` with `EmbeddingClient` Protocol,
       `LocalEmbeddingClient` (deterministic hashed character n-gram vectors,
       L2-normalised, padded to `EMBEDDING_DIMENSION`, pure Python, no network) and
       `build_embedding_client(settings)` (`local` only; `bedrock` is a future
       switch); `cosine(a, b)` helper
+    - Done 2026-11-11. Hashing uses `zlib.crc32`, so vectors are identical across
+      processes and machines. The factory also refuses an `EMBEDDING_DIMENSION`
+      that differs from the stored vector width (1024). The local vectors are
+      lexical: they rank shared wording, in any script; cross-language
+      equivalence stays with the SkillNormalizer.
     - _Requirements: 8.1, 8.2, 8.3, 8.6_
-  - [ ] 6.3 Tests
+  - [x] 6.3 Tests
     - Unit: aliases and three scripts normalise to one token; whole-word
       boundaries (`c` vs `c++`); local embedding is deterministic, fixed-length
       and ranks a paraphrase above an unrelated text
+    - Done 2026-11-11. Also property tests (hypothesis): `normalize` is total and
+      returns only vocabulary tokens, folding is idempotent, every evidence item
+      names a real field, vectors are fixed-length with norm 0 or 1, cosine is
+      symmetric and bounded. The idempotence property found and fixed one edge
+      case (a character that folds to a space).
     - _Requirements: 2.6, 8.2_
 
 - [ ] 7. ai-matching-service: deterministic scorer

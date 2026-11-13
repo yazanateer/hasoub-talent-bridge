@@ -1,0 +1,142 @@
+{
+  "_comment": "Canonical city token -> aliases in English, Hebrew and Arabic. Extending the list is a data change.",
+  "cities": {
+    "haifa": [
+      "חיפה",
+      "حيفا"
+    ],
+    "nazareth": [
+      "נצרת",
+      "الناصرة"
+    ],
+    "tel aviv": [
+      "tel-aviv",
+      "tel aviv-yafo",
+      "tlv",
+      "תל אביב",
+      "תל-אביב",
+      "تل أبيب"
+    ],
+    "jerusalem": [
+      "ירושלים",
+      "القدس",
+      "al-quds"
+    ],
+    "beer sheva": [
+      "be'er sheva",
+      "beersheba",
+      "beer-sheva",
+      "באר שבע",
+      "بئر السبع"
+    ],
+    "acre": [
+      "akko",
+      "acco",
+      "עכו",
+      "عكا"
+    ],
+    "umm al-fahm": [
+      "umm el-fahm",
+      "אום אל-פחם",
+      "אום אל פחם",
+      "أم الفحم"
+    ],
+    "shefa-amr": [
+      "shfaram",
+      "shefaram",
+      "שפרעם",
+      "شفاعمرو"
+    ],
+    "sakhnin": [
+      "סח'נין",
+      "סכנין",
+      "سخنين"
+    ],
+    "tamra": [
+      "טמרה",
+      "طمرة"
+    ],
+    "rahat": [
+      "רהט",
+      "رهط"
+    ],
+    "tayibe": [
+      "taibe",
+      "טייבה",
+      "الطيبة"
+    ],
+    "tira": [
+      "טירה",
+      "الطيرة"
+    ],
+    "baqa al-gharbiyye": [
+      "baqa",
+      "באקה אל-גרבייה",
+      "باقة الغربية"
+    ],
+    "kafr qasim": [
+      "kfar qasim",
+      "כפר קאסם",
+      "كفر قاسم"
+    ],
+    "lod": [
+      "לוד",
+      "اللد"
+    ],
+    "ramla": [
+      "ramle",
+      "רמלה",
+      "الرملة"
+    ],
+    "karmiel": [
+      "carmiel",
+      "כרמיאל",
+      "كرميئيل"
+    ],
+    "afula": [
+      "עפולה",
+      "العفولة"
+    ],
+    "tiberias": [
+      "טבריה",
+      "طبريا"
+    ],
+    "nof hagalil": [
+      "nazareth illit",
+      "נוף הגליל",
+      "نوف هجليل"
+    ],
+    "netanya": [
+      "נתניה",
+      "نتانيا"
+    ],
+    "ashdod": [
+      "אשדוד",
+      "أسدود"
+    ],
+    "petah tikva": [
+      "petach tikva",
+      "פתח תקווה",
+      "פתח תקוה",
+      "بيتح تكفا"
+    ],
+    "rishon lezion": [
+      "rishon le-zion",
+      "ראשון לציון",
+      "ريشون لتسيون"
+    ],
+    "ramat gan": [
+      "רמת גן",
+      "رمات غان"
+    ],
+    "herzliya": [
+      "herzlia",
+      "הרצליה",
+      "هرتسليا"
+    ],
+    "kfar saba": [
+      "כפר סבא",
+      "كفار سابا"
+    ]
+  }
+}
