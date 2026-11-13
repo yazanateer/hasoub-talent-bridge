@@ -467,26 +467,54 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       through C2, which is spec 6's guarantee (separate tables).
     - _Requirements: 4.3, 5.9, 6.1, 6.2, 6.4, 6.5, NFR 1.3_
 
-- [ ] 10. ai-matching-service: MatchService
-  - [ ] 10.1 Compute and read paths
+- [x] 10. ai-matching-service: MatchService
+  - [x] 10.1 Compute and read paths
     - Create `app/services/matching.py` with `compute(record_id, job_id)`
       (scorer → explain → ground → persist with input identifiers, `stale=False`;
       skip when the stored identifiers already equal the inputs; a job that is not
       Open does not get a new result), `get_self`, `list_self` (Approved_Active
       only, open jobs only, own `account_identifier`), `ranking(job_id, band)`
       (eligible only, ordered by Band then score desc), `request_recompute`
+    - Done 2026-11-13. Decisions the task left open:
+      (a) Two explanations are stored per result. The HL_Admin's uses everything
+      the score used. The Candidate's is built as if no note existed: its lists
+      come only from the candidate's own profile and confirmed facts, so a skill
+      that only a note shows is a Gap in the Candidate's view; score and Band
+      are the same in both. This is how 3.7 and 6.3 are met.
+      (b) The reason is worded in all three languages at compute time and stored
+      as `reasons {en, ar, he}`, so a read never calls the model (2.5, 7.3). The
+      stored `explanation` JSON is `{reasons, strengths, gaps, uncertainties,
+      self: {...}}`, not the single `reason` the design sketched.
+      (c) `compute` returns None when there is nothing to score (ineligible
+      candidate, job not Open) and raises `SnapshotOutOfDate` when the notes
+      read now differ from the snapshot's.
+      (d) `list_self` returns `NotConfirmed` or a list; it is empty while the
+      candidate is not Approved_Active. A job that closed still answers
+      `get_self` with its last result marked Stale.
+      (e) Added `candidate_matches` (the admin record page of frontend 18.1) and
+      `mark_failed` (for the worker, 7.6). `request_recompute` marks the results
+      Stale and hands the work to a `TaskEnqueuer`, which task 14 provides.
+      (f) Roles are checked again inside the service, not only on the router.
     - _Requirements: 1.1, 1.4, 1.9, 1.10, 1.11, 2.4, 3.1, 3.6, 3.7, 3.8, 4.1, 4.2, 4.3, 4.8, 7.3, 7.7_
-  - [ ] 10.2 Schemas
+  - [x] 10.2 Schemas
     - Create `app/schemas/matching.py` with the self and admin shapes from the
       design (`MatchSelf`, `MatchAdmin`, `ExplanationSelf`, `ExplanationAdmin`,
       `NotConfirmedOut`, `JobSummaryOut`, `BandOut`); self shapes carry no
       components, notes, other record ids or ranking position
+    - Done 2026-11-13. `StrengthOut` and `UncertaintyOut` also carry `severity`.
+      `BandOut` is the `Band` enum. `is_self_safe(payload)` checks a serialised
+      Candidate-facing payload for admin-only fields; the routers of task 15
+      should apply it before responding.
     - _Requirements: 3.7, 6.3, NFR 1.2, NFR 1.3_
-  - [ ] 10.3 Tests
+  - [x] 10.3 Tests
     - Unit: ordering, band filter, not-confirmed path, lifecycle gate, own-record
       rule → not found, no recompute on equal identifiers. Integration: compute
       persists one row per pair; a counting fake model asserts zero invocations on
       reads
+    - Done 2026-11-13. `tests/schemas/test_matching_schemas.py` (13 tests, no
+      database) and `tests/services/test_matching_service.py` (28 tests against a
+      real database). MatchService reads and writes the database in every path,
+      so its behaviour is covered by the database tests, which CI skips.
     - _Requirements: 1.9, 1.10, 3.1, 3.6, 3.8, 4.1, 4.3, 7.3, 7.7_
 
 - [ ] 11. ai-matching-service: GuidanceService
@@ -672,12 +700,12 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   which returns `MatchAdmin[]` with `job` set (design.md, Pydantic schemas).
   This endpoint is not in task 15's list yet; the router task must add it,
   HL_Admin only, eligible candidate only.
-- **For tasks 10 and 15 (found in task 8).** Requirement 6.3: an AI-usable note
-  may be cited as Evidence only in HL_Admin-facing output. The stored
-  explanation can hold evidence of kind `note`, so the Candidate-facing shape
-  (`MatchSelf`) must not return it: a Strength backed only by a note is shown
-  without its evidence, and the note text never reaches the Candidate.
-
+- **For task 15 (found in task 8, settled in task 10).** Requirement 6.3: an
+  AI-usable note may be cited as Evidence only in HL_Admin-facing output. Task
+  10 stores a separate Candidate explanation built without notes and serves it
+  through `MatchSelf`. The Candidate routes must return only `MatchSelf` /
+  `NotConfirmedOut`, never a `MatchAdmin`, and should run `is_self_safe` on the
+  payload.
 - **Database-marked tests: executed locally, still skipped in CI (2026-11-11).**
   CI runs `uv run pytest` with no PostgreSQL service, so every `integration`
   test is skipped there. On 2026-11-11 the full suites of both services were run

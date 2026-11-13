@@ -46,6 +46,15 @@
 > or job status changes. Facts are filtered for contact details by name and by
 > value before they are stored. Erasure still has no trigger on this side; see
 > tasks.md Notes.
+>
+> **Revision 2026-11-13 (task 10).** `MatchResult.explanation` stores
+> `{reasons: {en, ar, he}, strengths, gaps, uncertainties, self: {same keys}}`.
+> `self` is the Candidate's explanation, built as if no note existed, so no
+> Candidate-facing output can cite a note (3.7, 6.3); the score and Band are
+> shared. Reasons are worded per language at compute time so reads never call
+> the model. `MatchService` gains `candidate_matches` (for
+> `GET /admin/candidates/{record_id}/matches`) and `mark_failed`; `compute`
+> returns None when there is nothing to score.
 
 ## Overview
 
