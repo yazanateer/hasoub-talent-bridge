@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { z } from "zod";
 
+import { CandidateMatchesPanel } from "@/components/CandidateMatchesPanel";
 import { AdminSchedulingPanel } from "@/components/scheduling/AdminSchedulingPanel";
 import { Button } from "@/components/ui/button";
 import { errorBody } from "@/lib/candidates/candidatesApi";
@@ -184,6 +185,7 @@ export function AdminCandidateRecordPage() {
           </Button>
         </form>
       )}
+      <CandidateMatchesPanel recordId={candidate.id} />
       {state !== "Registered" && (
         <AdminSchedulingPanel recordId={candidate.id} lifecycleState={state} />
       )}
