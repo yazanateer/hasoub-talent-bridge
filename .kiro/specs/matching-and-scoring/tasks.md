@@ -601,8 +601,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       stale note, RTL render with `dir="rtl"`; all strings via `t()`
     - _Requirements: 3.1, 3.5, NFR 3_
 
-- [ ] 18. Frontend: admin ranking and search pages
-  - [ ] 18.1 AdminJobRankingPage
+- [x] 18. Frontend: admin ranking and search pages
+  - [x] 18.1 AdminJobRankingPage
     - Create `frontend/src/pages/AdminJobRankingPage.tsx` (route
       `/admin/jobs/:jobId/ranking`, HL_Admin guard): ordered table, Band filter,
       Stale label with recompute button, "Recommend" action using
