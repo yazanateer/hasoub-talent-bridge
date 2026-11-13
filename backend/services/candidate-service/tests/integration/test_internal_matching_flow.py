@@ -181,7 +181,9 @@ async def test_profiles_export_confirmed_facts_without_contacts_and_skip_unconfi
     assert str(not_current.id) not in by_id
     item = by_id[str(confirmed.id)]
     assert item["facts_version_id"] == version_id
-    assert item["facts"] == {"email": f"dana+{version_id[:4]}@example.com"}
+    # The confirmed facts hold the CV's email too; the export leaves it out.
+    assert item["facts"] == {"skill_1": "Python"}
+    assert "@" not in listing.text and f"dana+{version_id[:4]}" not in listing.text
     assert item["lifecycle_state"] == "Approved_Active"
     assert item["profile"]["full_name"] == "Dana" and item["profile"]["key_skills"] == ["python"]
     # A parsed-but-unconfirmed CV never reaches matching (5.9, PRD A1).

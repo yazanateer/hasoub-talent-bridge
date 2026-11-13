@@ -71,7 +71,13 @@ class FakeAiMatchingPeer:
                             "value": f"dana+{version[:4]}@example.com",
                             "confidence": 0.95,
                             "provenance": {"start": 0, "end": 21, "text": "dana@example.com"},
-                        }
+                        },
+                        {
+                            "name": "skill_1",
+                            "value": "Python",
+                            "confidence": 0.7,
+                            "provenance": {"start": 30, "end": 36, "text": "Python"},
+                        },
                     ],
                 },
             )
