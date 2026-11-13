@@ -650,6 +650,11 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
 
 ## Notes
 
+- **For task 15 (from frontend task 18.1, merged 2026-11-13).** The admin
+  candidate record page calls `GET /admin/candidates/{record_id}/matches`,
+  which returns `MatchAdmin[]` with `job` set (design.md, Pydantic schemas).
+  This endpoint is not in task 15's list yet; the router task must add it,
+  HL_Admin only, eligible candidate only.
 - **For tasks 10 and 15 (found in task 8).** Requirement 6.3: an AI-usable note
   may be cited as Evidence only in HL_Admin-facing output. The stored
   explanation can hold evidence of kind `note`, so the Candidate-facing shape
