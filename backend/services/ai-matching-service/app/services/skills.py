@@ -261,3 +261,10 @@ def normalize_location(text: str | None) -> str | None:
         return exact
     hits = _find(vocabulary, text)
     return hits[0][2] if hits else None
+
+
+def find_locations(text: str | None) -> list[str]:
+    """Every known city named in ``text``, in reading order, each once."""
+    if not text:
+        return []
+    return list(dict.fromkeys(hit[2] for hit in _find(_cities(), text)))

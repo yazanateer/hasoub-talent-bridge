@@ -83,12 +83,15 @@ class EvidenceRef:
 class Strength:
     requirement: str
     evidence: EvidenceRef
+    # Whether the job requires the skill or only prefers it.
+    severity: GapSeverity = "required"
 
 
 @dataclass(frozen=True)
 class Uncertainty:
     requirement: str
     evidence: EvidenceRef
+    severity: GapSeverity = "required"
 
 
 @dataclass(frozen=True)
@@ -263,10 +266,14 @@ def score(
                 continue
             best = min(evidence, key=lambda item: item.rank)
             if best.strength == "listed":
-                uncertainties.append(Uncertainty(requirement=label, evidence=best.ref))
+                uncertainties.append(
+                    Uncertainty(requirement=label, evidence=best.ref, severity=severity)  # type: ignore[arg-type]
+                )
                 credit[severity] += LISTED_ONLY_CREDIT
             else:
-                strengths.append(Strength(requirement=label, evidence=best.ref))
+                strengths.append(
+                    Strength(requirement=label, evidence=best.ref, severity=severity)  # type: ignore[arg-type]
+                )
                 credit[severity] += 1.0
                 if severity == "required":
                     applied_required += 1
