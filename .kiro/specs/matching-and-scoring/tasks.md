@@ -334,8 +334,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       case (a character that folds to a space).
     - _Requirements: 2.6, 8.2_
 
-- [ ] 7. ai-matching-service: deterministic scorer
-  - [ ] 7.1 MatchScorer
+- [x] 7. ai-matching-service: deterministic scorer
+  - [x] 7.1 MatchScorer
     - Create `app/services/scorer.py` with `ScoreBreakdown`, `Strength`, `Gap`,
       `Uncertainty`, `EvidenceRef`, `band_for(score, thresholds)` and
       `score(candidate, job, notes, thresholds)`: required coverage 55, nice-to-have
@@ -343,13 +343,28 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       with `context`/`academic` evidence is a Strength, with `listed` only an
       Uncertainty, absent a Gap with severity by requirement type; years never
       subtract; clamp to 0–100; pure and deterministic
+    - Done 2026-11-13. Choices the task left open, all in the module docstring:
+      a listed-only skill earns 0.75 of a skill's credit, so with the default
+      bands a profile that only lists skills tops out at 68 (Possible_Fit) and
+      can never be Recommended; the education/project component (15) is the
+      share of Required_Skills shown in practice (work, study, project,
+      volunteering or an AI-usable note); years of experience are not an input
+      at all; an empty requirement list counts as fully covered; a requirement
+      outside the vocabulary is matched as a whole word in the candidate's
+      texts. Evidence comes from confirmed facts, the profile's `key_skills`,
+      `summary` and `desired_title`, and AI-usable notes; name and location are
+      never evidence. The breakdown's lists are tuples.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.11, 2.1_
-  - [ ] 7.2 Scorer tests
+  - [x] 7.2 Scorer tests
     - Unit: band boundaries 49/50/69/70 with default and custom thresholds;
       required gap vs nice-to-have gap; listed-only → Uncertainty; academic
       evidence → Strength. Property (Hypothesis, ≥ 100 examples, tagged P1–P4):
       range, determinism, every required skill in exactly one list, years never
       lower the score
+    - Done 2026-11-13. 32 tests; the four properties run 200 examples each and
+      also assert that every Strength and Uncertainty cites a fact, profile
+      field or note that exists in the input (2.1). Also covered: a skill in
+      another script is not a Gap (2.6), scoring mutates nothing (2.3, 2.4).
     - _Requirements: 1.1, 1.2, 1.5, 1.6, 1.7, 1.8, 1.11_
 
 - [ ] 8. ai-matching-service: Model_Client_Interface extension and grounding
