@@ -751,7 +751,7 @@ class ExplanationSelf(BaseModel): reason: str; strengths: list[StrengthOut]; gap
 class ExplanationAdmin(ExplanationSelf): components: dict[str, float]                      # breakdown, admin only
 class JobSummaryOut(BaseModel): job_id: str; title: str; company_name: str; location: str | None; remote: str | None; status: str
 class MatchSelf(BaseModel): job: JobSummaryOut; score: int; band: Band; explanation: ExplanationSelf; stale: bool; computed_at: datetime
-class MatchAdmin(BaseModel): record_id: str; full_name: str; lifecycle_state: str; score: int; band: Band; explanation: ExplanationAdmin; stale: bool; computed_at: datetime
+class MatchAdmin(BaseModel): record_id: str; full_name: str; lifecycle_state: str; score: int; band: Band; explanation: ExplanationAdmin; stale: bool; computed_at: datetime; job: JobSummaryOut | None = None  # set by GET /admin/candidates/{record_id}/matches (18.1)
 class NotConfirmedOut(BaseModel): status: Literal["cv_not_confirmed"]
 class GuidanceItemOut(BaseModel): priority: int; title: str; why: str; evidence: EvidenceOut | None
 class CvGuidanceSelf(BaseModel): job: JobSummaryOut | None; items: list[GuidanceItemOut]; stale: bool

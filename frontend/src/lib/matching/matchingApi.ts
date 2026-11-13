@@ -73,6 +73,8 @@ export interface MatchAdmin {
   explanation: ExplanationAdmin;
   stale: boolean;
   computed_at: string;
+  /** The job; set on the per-candidate list (GET /admin/candidates/{id}/matches). */
+  job?: JobSummary | null;
 }
 
 /** NotConfirmedOut: the candidate has no confirmed CV yet. */

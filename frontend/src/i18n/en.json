@@ -602,6 +602,11 @@
       "generic": "Something went wrong. Try again.",
       "notAvailable": "This is not available.",
       "jobNotFound": "This job was not found."
+    },
+    "candidateMatches": {
+      "title": "Job scores",
+      "empty": "This candidate has no job scores yet.",
+      "jobUnknown": "Job"
     }
   }
 }
