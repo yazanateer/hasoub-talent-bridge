@@ -75,6 +75,14 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       `ai_usable_notes`, the gated statement, `AiUsableNotes` and the fingerprint
       helper were removed from this service (design.md revision note). C1 and C6
       now also treat an erased record (`erased_at` set) as absent.
+    - Defect found and fixed 2026-11-11 while building task 6: C1 exported
+      `facts` verbatim, and Confirmed_CV_Facts include the contact details the
+      CV carries (`email`, `phone`, `profile_url`), so they reached
+      ai-matching-service although the design says contact fields are not in
+      this contract. `matching_facts` now leaves out every fact whose name marks
+      a contact detail. An integration test of 1.6 had asserted the leaked email
+      as the expected value; it is corrected. Task 9 must apply the same rule
+      when it builds the snapshot, as a second layer.
     - _Requirements: 5.9, 6.1, 4.5, NFR 1.3_
   - [x] 1.4 Internal router and schemas
     - Create `app/schemas/matching_export.py` (`EligibleProfileOut`,
@@ -201,8 +209,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       generated) pass against a local database (see Notes).
     - _Requirements: 7.8, 8.2_
 
-- [ ] 4. ai-matching-service: identity client and request auth
-  - [ ] 4.1 Session resolution and role dependencies
+- [x] 4. ai-matching-service: identity client and request auth
+  - [x] 4.1 Session resolution and role dependencies
     - Create `app/services/session.py` (`Role`, `Session`), `app/clients/identity.py`
       (`IdentityClient` Protocol, `HttpIdentityClient` calling `GET /auth/me` with
       timeout and fixed error strings, mirroring candidate-service), and extend
@@ -211,28 +219,47 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       (`AuthenticationRequired`, `Forbidden`, `NotFound`, `DependencyUnavailable`,
       `BelowThresholdConfirmation`) and an exception handler producing the spec-2
       error envelope in `app/main.py`
+    - Done 2026-11-11. The envelope handler lives in `app/api/errors.py`
+      (`register_error_handlers`, called from `app/main.py`) with the schema in
+      `app/schemas/errors.py`. It maps only `ServiceError`: the existing parse and
+      erasure routes keep FastAPI's default error bodies, because
+      candidate-service's typed client is written against them.
+      `BelowThresholdConfirmation` is 409 and carries `detail {score, band}`.
     - _Requirements: 3.6, 3.8, 5.10, NFR 1.1_
-  - [ ] 4.2 Tests
+  - [x] 4.2 Tests
     - Unit: 401 before 403 ordering, unrecognised role → 403, error strings never
       contain the base URL; fake identity client in `tests/fakes.py`
+    - Done 2026-11-11. `tests/clients/test_identity.py` (contract stub and fault
+      fixtures) and `tests/api/test_auth_deps.py`, which mounts the real
+      dependencies on a minimal app because the matching routers arrive in task
+      15. Also covered: the internal key guard, a user token is not an internal
+      credential, and the parse routes' error body is unchanged.
     - _Requirements: 5.10, NFR 1.1_
 
-- [ ] 5. ai-matching-service: peer clients for profiles, jobs and notes
-  - [ ] 5.1 CandidateProfileClient (C1)
+- [x] 5. ai-matching-service: peer clients for profiles, jobs and notes
+  - [x] 5.1 CandidateProfileClient (C1)
     - Create `app/clients/candidate_profiles.py` with `list_profiles(since,
       cursor)` and `get_profile(record_id)` against `/internal/matching/profiles`,
       sending `X-Internal-Key`; typed `EligibleProfile`/`ProfilePage` models;
       `CandidateServiceUnavailableError` on failure
+    - Done 2026-11-11. 404 on the single lookup returns `None`. A rejected key
+      (401) is logged as a configuration fault and raised as unavailable. The
+      models declare no contact field, so one sent by mistake is dropped.
     - _Requirements: 5.9, 7.1_
-  - [ ] 5.2 JobClient with http and fixture implementations (C4)
+  - [x] 5.2 JobClient with http and fixture implementations (C4)
     - Create `app/clients/jobs.py` with `JobRead`, `JobPage`, `JobClient`
       Protocol, `HttpJobClient` (`GET /jobs?status=Open...`, `GET /jobs/{id}`) and
       `FixtureJobClient` reading `JOB_FIXTURE_PATH`; `build_job_client(settings)`
       rejects unknown kinds; add `app/fixtures/jobs.json` with at least six
       invented jobs (junior and mid, EN/AR/HE titles, required and nice-to-have
       skills)
+    - Done 2026-11-11. The fixture holds eight invented jobs (seven Open, one
+      Closed), every company name marked "(invented)", titles in English, Arabic
+      and Hebrew. A relative `JOB_FIXTURE_PATH` resolves from the service root,
+      not the working directory. `HttpJobClient` reuses
+      `CANDIDATE_CLIENT_TIMEOUT_SECONDS`; no separate job timeout key was added.
     - _Requirements: 1.3, 8.1, 8.2, 8.6, 8.8_
-  - [ ] 5.3 NotesClient with http and none implementations (C2)
+  - [x] 5.3 NotesClient with http and none implementations (C2)
     - Create `app/clients/notes.py` with `NotesRead(record_id, notes, fingerprint)`
       as the only notes type in the service, `HttpNotesClient` and `NoNotesClient`
       (empty, fingerprint `"none"`); `build_notes_client(settings)`.
@@ -242,37 +269,69 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       pairs). Add the setting `INTERNAL_AI_NOTES_TOKEN` (no code default,
       documented in `.env.example`); `NOTES_SOURCE_KIND=http` without it fails
       startup naming the key
+    - Done 2026-11-11. An answer whose `record_id` differs from the one asked for
+      is refused. 401 and 403 from the owner are logged as a configuration fault.
+      `.env.example` carries the same local placeholder as candidate-service.
     - _Requirements: 6.1, 6.3, 8.1, 8.6_
-  - [ ] 5.4 Timeline event on the existing candidate client (C6)
+  - [x] 5.4 Timeline event on the existing candidate client (C6)
     - Extend `app/clients/candidate.py` with `post_timeline_event(event)` sending
       the internal key; `TimelineEventOut` schema; retries as `report_status`
+    - Done 2026-11-11. `HttpStatusCallbackClient` takes an optional `internal_key`
+      (passed from `INTERNAL_SERVICE_KEY` in `app/main.py`) and sends it only on
+      this route, never on the parse callbacks. Transport errors and 5xx are
+      retried; 401 is a configuration fault; any other 4xx raises
+      `TimelineEventRejectedError` without retry.
     - _Requirements: 4.5, NFR 2.1_
-  - [ ] 5.5 Contract tests
+  - [x] 5.5 Contract tests
     - `tests/clients/`: each client against a stub transport implementing the
       contract plus timeout / 5xx / connection-refused fixtures; fixture job file
       validates against `JobRead`; `NoNotesClient` returns the `none` fingerprint
+    - Done 2026-11-11. Beyond the stubs, the three candidate-facing clients were
+      run once against a real candidate-service on a local database (a seeded
+      record with one AI-usable and one human-only note): C1 item and list
+      parse, null facts before confirmation, no contact data; C2 returns only
+      the AI-usable note; C6 delivered twice writes one timeline entry; wrong
+      key or credential is refused. 15 of 15 checks passed. `HttpJobClient` has
+      no real peer yet (spec 7).
     - _Requirements: 8.2, 8.3_
 
-- [ ] 6. ai-matching-service: skill normalisation and local embeddings
-  - [ ] 6.1 SkillNormalizer and vocabulary
+- [x] 6. ai-matching-service: skill normalisation and local embeddings
+  - [x] 6.1 SkillNormalizer and vocabulary
     - Create `app/data/skills.json` (canonical token → aliases in EN/AR/HE,
       e.g. `kubernetes: [k8s, كوبرنيتس, קוברנטיס]`) and `app/data/cities.json`;
       create `app/services/skills.py` with `normalize(term)`, `find_skills(fields,
       free_text) -> list[SkillEvidence]` (whole-word, case-insensitive, strength
       `listed` / `context` / `academic` by the field it was found in), and
       `normalize_location`
+    - Done 2026-11-11. 62 skills and 28 cities. Matching folds case, diacritics,
+      niqqud and letter variants, and accepts the one-letter particles Hebrew and
+      Arabic attach to a word ("בפייתון", "بالبايثون"). Where two skills overlap
+      the longer wins ("react native" over "react"). Tokens listed as `ambiguous`
+      in `skills.json` ("go", "c", "r", ...) count by their bare name only in a
+      field that lists skills, never in free text. Snippets are cut from the
+      original text.
     - _Requirements: 2.6, 1.7, 1.8, 5.5_
-  - [ ] 6.2 Embedding_Client_Interface
+  - [x] 6.2 Embedding_Client_Interface
     - Create `app/services/embeddings.py` with `EmbeddingClient` Protocol,
       `LocalEmbeddingClient` (deterministic hashed character n-gram vectors,
       L2-normalised, padded to `EMBEDDING_DIMENSION`, pure Python, no network) and
       `build_embedding_client(settings)` (`local` only; `bedrock` is a future
       switch); `cosine(a, b)` helper
+    - Done 2026-11-11. Hashing uses `zlib.crc32`, so vectors are identical across
+      processes and machines. The factory also refuses an `EMBEDDING_DIMENSION`
+      that differs from the stored vector width (1024). The local vectors are
+      lexical: they rank shared wording, in any script; cross-language
+      equivalence stays with the SkillNormalizer.
     - _Requirements: 8.1, 8.2, 8.3, 8.6_
-  - [ ] 6.3 Tests
+  - [x] 6.3 Tests
     - Unit: aliases and three scripts normalise to one token; whole-word
       boundaries (`c` vs `c++`); local embedding is deterministic, fixed-length
       and ranks a paraphrase above an unrelated text
+    - Done 2026-11-11. Also property tests (hypothesis): `normalize` is total and
+      returns only vocabulary tokens, folding is idempotent, every evidence item
+      names a real field, vectors are fixed-length with norm 0 or 1, cosine is
+      symmetric and bounded. The idempotence property found and fixed one edge
+      case (a character that folds to a space).
     - _Requirements: 2.6, 8.2_
 
 - [ ] 7. ai-matching-service: deterministic scorer

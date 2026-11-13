@@ -26,6 +26,7 @@ from app.services.matching_export import (
     decode_cursor,
     eligible_records_query,
     encode_cursor,
+    matching_facts,
 )
 
 NOW = datetime(2026, 11, 9, 12, 0, tzinfo=UTC)
@@ -127,6 +128,67 @@ def test_updated_at_moves_forward_on_a_later_confirmation() -> None:
     profile = build_profile(_record(), _facts(later))
 
     assert profile.updated_at == later
+
+
+def test_contact_details_from_the_cv_are_not_exported_as_facts() -> None:
+    """A CV carries its owner's email, phone and links; matching must not get them."""
+    facts = _facts(
+        NOW,
+        full_name="Dana Example",
+        email="dana.cv@example.com",
+        phone="+972 50 000 0000",
+        profile_url="linkedin.com/in/dana",
+        skill_1="Python",
+        education="BSc Computer Science",
+    )
+
+    profile = build_profile(_record(), facts)
+
+    assert profile.facts == {
+        "full_name": "Dana Example",
+        "skill_1": "Python",
+        "education": "BSc Computer Science",
+    }
+    dumped = repr(profile)
+    assert "dana.cv@example.com" not in dumped and "000 0000" not in dumped
+    assert "linkedin.com" not in dumped
+    # The stored facts are untouched; only the export leaves them out.
+    assert facts.facts["email"] == "dana.cv@example.com"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "email",
+        "Email",
+        "e_mail",
+        "e-mail",
+        "email_address",
+        "phone",
+        "phone_number",
+        "mobile",
+        "telephone",
+        "whatsapp",
+        "address",
+        "home_address",
+        "profile_url",
+        "linkedin",
+        "linkedin_url",
+        "github",
+        "website",
+        "contact_details",
+    ],
+)
+def test_any_contact_like_fact_name_is_dropped(name: str) -> None:
+    assert matching_facts({name: "x", "skill_1": "Python"}) == {"skill_1": "Python"}
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["full_name", "skill_1", "skills", "education", "experience_1", "summary", "languages"],
+)
+def test_matching_facts_keeps_everything_else(name: str) -> None:
+    assert matching_facts({name: "value"}) == {name: "value"}
 
 
 # --- C1: query shape and cursor ------------------------------------------------

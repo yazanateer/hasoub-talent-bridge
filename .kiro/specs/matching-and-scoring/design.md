@@ -22,6 +22,13 @@
 > spec's record-keyed artifacts (`candidate_snapshot`, `match_result`,
 > `cv_guidance`, `job_shortlist`) must be deleted for an erased record; the
 > audit tables need an explicit decision. See tasks.md Notes.
+>
+> **Revision 2026-11-11 (contact details in facts).** "Contact fields are not in
+> this contract" also covers `facts`: Confirmed_CV_Facts hold the contact details
+> a CV carries (`email`, `phone`, `profile_url`), and C1 leaves out every fact
+> whose name marks one. `SnapshotSync` applies the same rule again before it
+> stores `facts`, `search_text` or an embedding input, so a provider that names
+> such a field differently has two filters to pass.
 
 ## Overview
 

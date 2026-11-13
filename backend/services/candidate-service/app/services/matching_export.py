@@ -13,7 +13,9 @@ it must never import the human-only note model or the admin notes service (6.1).
 
 Privacy rules enforced here, not in the router (NFR 1.3, PRD A1):
 
-* contact fields (``contact_email``, ``phone_number``) never leave this module;
+* contact fields (``contact_email``, ``phone_number``) never leave this module,
+  and neither do the contact details a CV carries: Confirmed_CV_Facts whose name
+  marks an email, a phone number, an address or a link are left out of ``facts``;
 * only current, non-erased records are exported; ``facts_version_id`` and
   ``facts`` stay null until the candidate has explicitly Confirmed a CV version,
   so a parsed-but-unconfirmed CV can never reach search or scoring (5.9).
@@ -21,6 +23,7 @@ Privacy rules enforced here, not in the router (NFR 1.3, PRD A1):
 
 import base64
 import binascii
+import re
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -93,11 +96,27 @@ class OverrideEvent:
     detail: Mapping[str, Any]
 
 
+# Confirmed_CV_Facts are stored as the candidate confirmed them, and a CV carries
+# its owner's contact details (the extraction names them ``email``, ``phone``,
+# ``profile_url``). Matching has no use for them, so facts named like a contact
+# detail are not exported. The pattern is deliberately broad: a provider that
+# names these fields differently must not open a path for them.
+_CONTACT_FACT_NAME = re.compile(
+    r"e[-_]?mail|phone|mobile|telephone|whatsapp|address|url|link|github|website|contact", re.I
+)
+
+
+def matching_facts(facts: Mapping[str, Any]) -> dict[str, Any]:
+    """The confirmed facts matching may hold: everything except contact details."""
+    return {name: value for name, value in facts.items() if not _CONTACT_FACT_NAME.search(name)}
+
+
 def build_profile(record: CandidateRecord, facts: ConfirmedCvFacts | None) -> EligibleProfile:
     """The C1 item for a record; the single place that picks which columns leave.
 
     Contact fields are deliberately absent (NFR 1.3). ``facts`` is the Confirmed
-    version's JSON as the candidate confirmed it (cv-upload-and-parsing 7.8).
+    version's JSON as the candidate confirmed it (cv-upload-and-parsing 7.8),
+    without the facts that hold a contact detail.
     """
     updated_at = record.updated_at
     if facts is not None and facts.confirmed_at > updated_at:
@@ -116,7 +135,7 @@ def build_profile(record: CandidateRecord, facts: ConfirmedCvFacts | None) -> El
             preferred_languages=list(record.preferred_languages or []),
             summary=record.summary,
         ),
-        facts=dict(facts.facts) if facts is not None else None,
+        facts=matching_facts(facts.facts) if facts is not None else None,
         updated_at=updated_at,
     )
 

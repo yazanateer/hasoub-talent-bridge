@@ -1,0 +1,194 @@
+[
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000001",
+    "version": 1,
+    "title": "Junior Backend Engineer",
+    "company_name": "Tamarind Labs (invented)",
+    "location": "Haifa",
+    "remote": "hybrid",
+    "employment_type": "full_time",
+    "seniority": "junior",
+    "description": "Build and maintain REST services in Python for an invented logistics product. You will write tests, review code and ship small features with a mentor.",
+    "required_skills": [
+      "python",
+      "sql",
+      "git",
+      "rest api"
+    ],
+    "nice_to_have_skills": [
+      "docker",
+      "fastapi",
+      "postgresql"
+    ],
+    "status": "Open",
+    "updated_at": "2026-11-01T09:00:00Z"
+  },
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000002",
+    "version": 2,
+    "title": "Frontend Developer (React)",
+    "company_name": "Olive Grid (invented)",
+    "location": "Nazareth",
+    "remote": "onsite",
+    "employment_type": "full_time",
+    "seniority": "junior",
+    "description": "Develop accessible, right-to-left friendly interfaces in React and TypeScript for an invented booking platform.",
+    "required_skills": [
+      "javascript",
+      "typescript",
+      "react",
+      "html",
+      "css"
+    ],
+    "nice_to_have_skills": [
+      "tailwind css",
+      "testing library",
+      "accessibility"
+    ],
+    "status": "Open",
+    "updated_at": "2026-11-02T10:30:00Z"
+  },
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000003",
+    "version": 1,
+    "title": "مهندس/ة بيانات",
+    "company_name": "Sumac Data (invented)",
+    "location": "Tel Aviv",
+    "remote": "hybrid",
+    "employment_type": "full_time",
+    "seniority": "mid",
+    "description": "بناء وصيانة خطوط معالجة البيانات لمنتج تحليلات مُختلَق. العمل مع SQL و Python وأدوات تنظيم المهام، مع الحرص على جودة البيانات.",
+    "required_skills": [
+      "python",
+      "sql",
+      "etl",
+      "airflow"
+    ],
+    "nice_to_have_skills": [
+      "spark",
+      "dbt",
+      "aws"
+    ],
+    "status": "Open",
+    "updated_at": "2026-11-03T08:15:00Z"
+  },
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000004",
+    "version": 3,
+    "title": "מהנדס/ת DevOps",
+    "company_name": "Carob Cloud (invented)",
+    "location": "Haifa",
+    "remote": "remote",
+    "employment_type": "full_time",
+    "seniority": "mid",
+    "description": "תחזוקה ופיתוח של תשתית ענן וצנרת CI/CD עבור מוצר בדוי. עבודה עם Kubernetes, Terraform וניטור, בשיתוף צוותי הפיתוח.",
+    "required_skills": [
+      "kubernetes",
+      "docker",
+      "terraform",
+      "linux",
+      "ci/cd"
+    ],
+    "nice_to_have_skills": [
+      "aws",
+      "prometheus",
+      "python"
+    ],
+    "status": "Open",
+    "updated_at": "2026-11-04T12:00:00Z"
+  },
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000005",
+    "version": 1,
+    "title": "QA Automation Engineer",
+    "company_name": "Fig Systems (invented)",
+    "location": "Jerusalem",
+    "remote": "hybrid",
+    "employment_type": "full_time",
+    "seniority": "junior",
+    "description": "Write and maintain automated end-to-end and API tests for an invented fintech dashboard, and help developers reproduce defects.",
+    "required_skills": [
+      "python",
+      "selenium",
+      "api testing",
+      "git"
+    ],
+    "nice_to_have_skills": [
+      "playwright",
+      "ci/cd",
+      "sql"
+    ],
+    "status": "Open",
+    "updated_at": "2026-11-05T07:45:00Z"
+  },
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000006",
+    "version": 2,
+    "title": "مطوّر/ة تطبيقات موبايل",
+    "company_name": "Zaatar Apps (invented)",
+    "location": "Nazareth",
+    "remote": "hybrid",
+    "employment_type": "part_time",
+    "seniority": "junior",
+    "description": "تطوير تطبيقات موبايل باستخدام React Native لمنتج تعليمي مُختلَق، مع دعم كامل للّغة العربية والاتجاه من اليمين إلى اليسار.",
+    "required_skills": [
+      "javascript",
+      "react native",
+      "git"
+    ],
+    "nice_to_have_skills": [
+      "typescript",
+      "firebase",
+      "rest api"
+    ],
+    "status": "Open",
+    "updated_at": "2026-11-06T14:20:00Z"
+  },
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000007",
+    "version": 4,
+    "title": "Full-Stack Engineer",
+    "company_name": "Pomegranate Works (invented)",
+    "location": "Tel Aviv",
+    "remote": "hybrid",
+    "employment_type": "full_time",
+    "seniority": "mid",
+    "description": "Own features end to end across a FastAPI backend and a React frontend for an invented marketplace.",
+    "required_skills": [
+      "python",
+      "fastapi",
+      "react",
+      "postgresql",
+      "docker"
+    ],
+    "nice_to_have_skills": [
+      "kubernetes",
+      "redis",
+      "typescript"
+    ],
+    "status": "Open",
+    "updated_at": "2026-11-07T11:10:00Z"
+  },
+  {
+    "job_id": "0b0f7d2e-1c11-4a51-9a10-000000000008",
+    "version": 1,
+    "title": "Data Analyst (closed posting)",
+    "company_name": "Sesame Insights (invented)",
+    "location": "Haifa",
+    "remote": "onsite",
+    "employment_type": "full_time",
+    "seniority": "junior",
+    "description": "A closed invented posting, kept so the fixture also exercises jobs that must not be scored.",
+    "required_skills": [
+      "sql",
+      "excel",
+      "data visualization"
+    ],
+    "nice_to_have_skills": [
+      "python",
+      "tableau"
+    ],
+    "status": "Closed",
+    "updated_at": "2026-10-20T09:00:00Z"
+  }
+]

@@ -1,0 +1,515 @@
+{
+  "_comment": "Canonical skill token -> aliases per language. Extending the vocabulary is a data change (matching-and-scoring 2.6). Tokens in 'ambiguous' are everyday words or single letters: their bare name counts only in a field that lists skills, never in free text; their aliases count everywhere.",
+  "ambiguous": [
+    "go",
+    "c",
+    "r",
+    "swift",
+    "spark",
+    "agile",
+    "flask"
+  ],
+  "skills": {
+    "python": {
+      "en": [
+        "py",
+        "python3"
+      ],
+      "ar": [
+        "بايثون",
+        "بايثن"
+      ],
+      "he": [
+        "פייתון",
+        "פיתון"
+      ]
+    },
+    "java": {
+      "en": [],
+      "ar": [
+        "جافا"
+      ],
+      "he": [
+        "ג'אווה",
+        "גאווה"
+      ]
+    },
+    "javascript": {
+      "en": [
+        "js",
+        "ecmascript"
+      ],
+      "ar": [
+        "جافاسكريبت",
+        "جافا سكريبت"
+      ],
+      "he": [
+        "ג'אווהסקריפט",
+        "ג'אווה סקריפט"
+      ]
+    },
+    "typescript": {
+      "en": [
+        "ts"
+      ],
+      "ar": [
+        "تايب سكريبت"
+      ],
+      "he": [
+        "טייפסקריפט"
+      ]
+    },
+    "react": {
+      "en": [
+        "react.js",
+        "reactjs"
+      ],
+      "ar": [
+        "رياكت"
+      ],
+      "he": [
+        "ריאקט"
+      ]
+    },
+    "react native": {
+      "en": [
+        "react-native"
+      ],
+      "ar": [
+        "رياكت نيتف"
+      ],
+      "he": [
+        "ריאקט נייטיב"
+      ]
+    },
+    "node.js": {
+      "en": [
+        "node",
+        "nodejs"
+      ],
+      "ar": [
+        "نود جي اس"
+      ],
+      "he": [
+        "נוד"
+      ]
+    },
+    "angular": {
+      "en": [
+        "angularjs"
+      ],
+      "ar": [
+        "أنجولار"
+      ],
+      "he": [
+        "אנגולר"
+      ]
+    },
+    "vue": {
+      "en": [
+        "vue.js",
+        "vuejs"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "html": {
+      "en": [
+        "html5"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "css": {
+      "en": [
+        "css3"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "tailwind css": {
+      "en": [
+        "tailwind",
+        "tailwindcss"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "sql": {
+      "en": [],
+      "ar": [
+        "إس كيو إل"
+      ],
+      "he": []
+    },
+    "postgresql": {
+      "en": [
+        "postgres",
+        "psql"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "mysql": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "mongodb": {
+      "en": [
+        "mongo"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "redis": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "docker": {
+      "en": [
+        "containers",
+        "containerization"
+      ],
+      "ar": [
+        "دوكر"
+      ],
+      "he": [
+        "דוקר"
+      ]
+    },
+    "kubernetes": {
+      "en": [
+        "k8s"
+      ],
+      "ar": [
+        "كوبرنيتس",
+        "كوبيرنيتيس"
+      ],
+      "he": [
+        "קוברנטיס"
+      ]
+    },
+    "terraform": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "aws": {
+      "en": [
+        "amazon web services"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "azure": {
+      "en": [
+        "microsoft azure"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "gcp": {
+      "en": [
+        "google cloud",
+        "google cloud platform"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "linux": {
+      "en": [
+        "unix"
+      ],
+      "ar": [
+        "لينكس",
+        "لينوكس"
+      ],
+      "he": [
+        "לינוקס"
+      ]
+    },
+    "git": {
+      "en": [
+        "github",
+        "gitlab"
+      ],
+      "ar": [],
+      "he": [
+        "גיט"
+      ]
+    },
+    "ci/cd": {
+      "en": [
+        "ci cd",
+        "cicd",
+        "continuous integration",
+        "continuous delivery"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "prometheus": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "fastapi": {
+      "en": [
+        "fast api"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "django": {
+      "en": [],
+      "ar": [
+        "جانغو"
+      ],
+      "he": [
+        "ג'אנגו"
+      ]
+    },
+    "flask": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "rest api": {
+      "en": [
+        "rest",
+        "restful",
+        "rest apis",
+        "restful api"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "graphql": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "go": {
+      "en": [
+        "golang"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "c": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "c++": {
+      "en": [
+        "cpp"
+      ],
+      "ar": [
+        "سي بلس بلس"
+      ],
+      "he": []
+    },
+    "c#": {
+      "en": [
+        "csharp",
+        "c sharp"
+      ],
+      "ar": [
+        "سي شارب"
+      ],
+      "he": []
+    },
+    ".net": {
+      "en": [
+        "dotnet",
+        "asp.net"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "r": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "kotlin": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "swift": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "firebase": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "etl": {
+      "en": [
+        "data pipelines",
+        "data pipeline"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "airflow": {
+      "en": [
+        "apache airflow"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "spark": {
+      "en": [
+        "apache spark",
+        "pyspark"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "dbt": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "pandas": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "numpy": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "machine learning": {
+      "en": [
+        "ml"
+      ],
+      "ar": [
+        "تعلم الآلة",
+        "تعلّم الآلة"
+      ],
+      "he": [
+        "למידת מכונה"
+      ]
+    },
+    "deep learning": {
+      "en": [],
+      "ar": [
+        "التعلم العميق"
+      ],
+      "he": [
+        "למידה עמוקה"
+      ]
+    },
+    "data analysis": {
+      "en": [
+        "data analytics"
+      ],
+      "ar": [
+        "تحليل البيانات"
+      ],
+      "he": [
+        "ניתוח נתונים"
+      ]
+    },
+    "data visualization": {
+      "en": [
+        "data visualisation",
+        "dataviz"
+      ],
+      "ar": [
+        "تصوير البيانات"
+      ],
+      "he": [
+        "ויזואליזציה של נתונים"
+      ]
+    },
+    "excel": {
+      "en": [
+        "microsoft excel",
+        "ms excel"
+      ],
+      "ar": [
+        "إكسل",
+        "اكسل"
+      ],
+      "he": [
+        "אקסל"
+      ]
+    },
+    "tableau": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "power bi": {
+      "en": [
+        "powerbi"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "selenium": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "playwright": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "api testing": {
+      "en": [
+        "postman"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "testing library": {
+      "en": [
+        "react testing library"
+      ],
+      "ar": [],
+      "he": []
+    },
+    "pytest": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "accessibility": {
+      "en": [
+        "a11y",
+        "wcag"
+      ],
+      "ar": [
+        "إمكانية الوصول"
+      ],
+      "he": [
+        "נגישות"
+      ]
+    },
+    "figma": {
+      "en": [],
+      "ar": [],
+      "he": []
+    },
+    "agile": {
+      "en": [
+        "scrum",
+        "kanban"
+      ],
+      "ar": [],
+      "he": []
+    }
+  }
+}
