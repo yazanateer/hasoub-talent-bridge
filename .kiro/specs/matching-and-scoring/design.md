@@ -39,6 +39,29 @@
 > and order the items. `LoggedModelClient` (the design's `ModelInvocationLog`)
 > returns grounded results and rejects notes that did not come as a `NotesRead`.
 > Candidate-facing output must not cite note evidence (6.3); see tasks.md Notes.
+>
+> **Revision 2026-11-13 (task 9).** `SnapshotSync` deletes the snapshot, match
+> results and guidance of a record the owner no longer returns, stores a job the
+> source no longer has as Closed, and marks results Stale also when eligibility
+> or job status changes. Facts are filtered for contact details by name and by
+> value before they are stored. Erasure still has no trigger on this side; see
+> tasks.md Notes.
+>
+> **Revision 2026-11-13 (task 10).** `MatchResult.explanation` stores
+> `{reasons: {en, ar, he}, strengths, gaps, uncertainties, self: {same keys}}`.
+> `self` is the Candidate's explanation, built as if no note existed, so no
+> Candidate-facing output can cite a note (3.7, 6.3); the score and Band are
+> shared. Reasons are worded per language at compute time so reads never call
+> the model. `MatchService` gains `candidate_matches` (for
+> `GET /admin/candidates/{record_id}/matches`) and `mark_failed`; `compute`
+> returns None when there is nothing to score.
+>
+> **Revision 2026-11-13 (task 11).** `CvGuidance.items` stores
+> `[{language, items}]` for en, ar and he. Guidance is built without notes. The
+> general guidance names at most three most-requested missing skills. Section
+> tips other than the summary are given only when the confirmed facts describe
+> more than a name and skills. `GuidanceService.mark_general_stale()` is for
+> the worker.
 
 ## Overview
 

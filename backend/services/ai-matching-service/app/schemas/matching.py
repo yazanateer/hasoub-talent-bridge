@@ -1,0 +1,136 @@
+"""Response shapes of the matching routes (matching-and-scoring).
+
+Candidate-facing (``*Self``) and HL_Admin-facing (``*Admin``) shapes are separate
+models, never one shape with fields blanked out (NFR 1.2). A ``*Self`` shape has
+no score breakdown, no note, no other candidate's identifier and no position in
+a ranking (3.7). No shape carries an internal address or a storage reference
+(NFR 1.3).
+"""
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from app.models.matching_enums import Band
+
+# The Band as it is serialised: "Recommended", "Possible_Fit" or "Stretch".
+BandOut = Band
+
+
+class _Shape(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EvidenceOut(_Shape):
+    """Where a statement rests: a confirmed fact, a profile field or, for an
+    HL_Admin only, an AI-usable note."""
+
+    kind: Literal["fact", "profile", "note"]
+    key: str
+    snippet: str
+
+
+class StrengthOut(_Shape):
+    requirement: str
+    severity: Literal["required", "nice_to_have"] = "required"
+    evidence: EvidenceOut
+
+
+class GapOut(_Shape):
+    requirement: str
+    severity: Literal["required", "nice_to_have"]
+
+
+class UncertaintyOut(_Shape):
+    requirement: str
+    severity: Literal["required", "nice_to_have"] = "required"
+    evidence: EvidenceOut
+
+
+class ExplanationSelf(_Shape):
+    """The candidate's own explanation, built from the candidate's own data only."""
+
+    reason: str
+    strengths: list[StrengthOut]
+    gaps: list[GapOut]
+    uncertainties: list[UncertaintyOut]
+
+
+class ExplanationAdmin(ExplanationSelf):
+    # The score breakdown, HL_Admin only.
+    components: dict[str, float]
+
+
+class JobSummaryOut(_Shape):
+    job_id: str
+    title: str
+    company_name: str
+    location: str | None
+    remote: str | None
+    status: str
+
+
+class MatchSelf(_Shape):
+    """A candidate's own score for one job."""
+
+    job: JobSummaryOut
+    score: int
+    band: BandOut
+    explanation: ExplanationSelf
+    stale: bool
+    computed_at: datetime
+
+
+class MatchAdmin(_Shape):
+    """One candidate's score for one job, as an HL_Admin sees it."""
+
+    record_id: str
+    full_name: str
+    lifecycle_state: str
+    score: int
+    band: BandOut
+    explanation: ExplanationAdmin
+    stale: bool
+    computed_at: datetime
+    # Set on the per-candidate list; absent in a job's ranking.
+    job: JobSummaryOut | None = None
+
+
+class NotConfirmedOut(_Shape):
+    """The candidate has no confirmed CV yet, so there is no score (1.9)."""
+
+    status: Literal["cv_not_confirmed"] = "cv_not_confirmed"
+
+
+class GuidanceItemOut(_Shape):
+    """One CV tip: what to do, why it matters, and the field it refers to, if any."""
+
+    priority: int
+    title: str
+    why: str
+    evidence: EvidenceOut | None = None
+
+
+class CvGuidanceSelf(_Shape):
+    """A candidate's own CV_Guidance, general or for one job; at most seven tips."""
+
+    job: JobSummaryOut | None
+    items: list[GuidanceItemOut]
+    stale: bool
+
+
+def is_self_safe(payload: Any) -> bool:
+    """True when a serialised Candidate-facing payload carries no admin-only data.
+
+    Used by tests and by the routers as a last check before a response leaves.
+    """
+    if isinstance(payload, dict):
+        if {"components", "record_id", "full_name", "rank", "position"} & set(payload):
+            return False
+        if payload.get("kind") == "note":
+            return False
+        return all(is_self_safe(value) for value in payload.values())
+    if isinstance(payload, list):
+        return all(is_self_safe(item) for item in payload)
+    return True

@@ -432,8 +432,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       tokens, never as skills or numbers.
     - _Requirements: 2.1, 2.2, 2.5, 5.8, 8.4, 6.6_
 
-- [ ] 9. ai-matching-service: snapshot synchronisation
-  - [ ] 9.1 SnapshotSync
+- [x] 9. ai-matching-service: snapshot synchronisation
+  - [x] 9.1 SnapshotSync
     - Create `app/services/snapshot.py` with `sync_candidate`, `sync_candidates`,
       `sync_job`, `sync_jobs`, `mark_stale_for_candidate`, `mark_stale_for_job`:
       build `eligible` (not Declined and `facts_version_id` present), normalised
@@ -441,50 +441,120 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       texts), embedding, `notes_fingerprint`; when `facts_version_id`, `job.version`
       or the notes fingerprint changes, mark dependent `MatchResult`/`CvGuidance`
       rows Stale
+    - Done 2026-11-13. What a snapshot may hold is decided by two pure functions,
+      `build_candidate(profile, notes)` and `build_job(job)`; `SnapshotSync` only
+      embeds, upserts (`INSERT ... ON CONFLICT`) and marks Stale. Contact details
+      are filtered again here, by fact name and by value (a value that is an
+      email, a phone number or a link), as the second layer after C1. Results
+      also go Stale when a candidate's eligibility flips or a job's status
+      changes. Behaviour the design did not state: a record the owner no longer
+      returns (unknown, not current or erased) has its snapshot, match results
+      and guidance deleted; a job the source no longer has is stored as Closed;
+      a full job sync re-reads every job stored as Open that the source did not
+      list. Embeddings are requested through the logged client's interface.
     - _Requirements: 1.3, 4.3, 5.9, 6.3, 6.4, 7.4, 7.5_
-  - [ ] 9.2 Tests
+  - [x] 9.2 Tests
     - Unit with fake clients: eligibility rules; contact fields never land in the
       snapshot; fingerprint change marks results Stale. Property P6: a human-only
       text injected into the fake candidate-service (outside C2) never appears in
       `search_text`, `facts`, `profile`, the embedding input or any recorded model
       input
+    - Done 2026-11-13. `tests/services/test_snapshot_values.py` (30 tests, no
+      database, with P6 over 100 examples through the fake owner, the builders,
+      the scorer and the logged model) and `tests/services/test_snapshot_sync.py`
+      (18 tests against a real database). P6 proves that this service has no
+      path to a human-only note; it cannot prove that the owner never serves one
+      through C2, which is spec 6's guarantee (separate tables).
     - _Requirements: 4.3, 5.9, 6.1, 6.2, 6.4, 6.5, NFR 1.3_
 
-- [ ] 10. ai-matching-service: MatchService
-  - [ ] 10.1 Compute and read paths
+- [x] 10. ai-matching-service: MatchService
+  - [x] 10.1 Compute and read paths
     - Create `app/services/matching.py` with `compute(record_id, job_id)`
       (scorer → explain → ground → persist with input identifiers, `stale=False`;
       skip when the stored identifiers already equal the inputs; a job that is not
       Open does not get a new result), `get_self`, `list_self` (Approved_Active
       only, open jobs only, own `account_identifier`), `ranking(job_id, band)`
       (eligible only, ordered by Band then score desc), `request_recompute`
+    - Done 2026-11-13. Decisions the task left open:
+      (a) Two explanations are stored per result. The HL_Admin's uses everything
+      the score used. The Candidate's is built as if no note existed: its lists
+      come only from the candidate's own profile and confirmed facts, so a skill
+      that only a note shows is a Gap in the Candidate's view; score and Band
+      are the same in both. This is how 3.7 and 6.3 are met.
+      (b) The reason is worded in all three languages at compute time and stored
+      as `reasons {en, ar, he}`, so a read never calls the model (2.5, 7.3). The
+      stored `explanation` JSON is `{reasons, strengths, gaps, uncertainties,
+      self: {...}}`, not the single `reason` the design sketched.
+      (c) `compute` returns None when there is nothing to score (ineligible
+      candidate, job not Open) and raises `SnapshotOutOfDate` when the notes
+      read now differ from the snapshot's.
+      (d) `list_self` returns `NotConfirmed` or a list; it is empty while the
+      candidate is not Approved_Active. A job that closed still answers
+      `get_self` with its last result marked Stale.
+      (e) Added `candidate_matches` (the admin record page of frontend 18.1) and
+      `mark_failed` (for the worker, 7.6). `request_recompute` marks the results
+      Stale and hands the work to a `TaskEnqueuer`, which task 14 provides.
+      (f) Roles are checked again inside the service, not only on the router.
     - _Requirements: 1.1, 1.4, 1.9, 1.10, 1.11, 2.4, 3.1, 3.6, 3.7, 3.8, 4.1, 4.2, 4.3, 4.8, 7.3, 7.7_
-  - [ ] 10.2 Schemas
+  - [x] 10.2 Schemas
     - Create `app/schemas/matching.py` with the self and admin shapes from the
       design (`MatchSelf`, `MatchAdmin`, `ExplanationSelf`, `ExplanationAdmin`,
       `NotConfirmedOut`, `JobSummaryOut`, `BandOut`); self shapes carry no
       components, notes, other record ids or ranking position
+    - Done 2026-11-13. `StrengthOut` and `UncertaintyOut` also carry `severity`.
+      `BandOut` is the `Band` enum. `is_self_safe(payload)` checks a serialised
+      Candidate-facing payload for admin-only fields; the routers of task 15
+      should apply it before responding.
     - _Requirements: 3.7, 6.3, NFR 1.2, NFR 1.3_
-  - [ ] 10.3 Tests
+  - [x] 10.3 Tests
     - Unit: ordering, band filter, not-confirmed path, lifecycle gate, own-record
       rule → not found, no recompute on equal identifiers. Integration: compute
       persists one row per pair; a counting fake model asserts zero invocations on
       reads
+    - Done 2026-11-13. `tests/schemas/test_matching_schemas.py` (13 tests, no
+      database) and `tests/services/test_matching_service.py` (28 tests against a
+      real database). MatchService reads and writes the database in every path,
+      so its behaviour is covered by the database tests, which CI skips.
     - _Requirements: 1.9, 1.10, 3.1, 3.6, 3.8, 4.1, 4.3, 7.3, 7.7_
 
-- [ ] 11. ai-matching-service: GuidanceService
-  - [ ] 11.1 Guidance computation and reads
+- [x] 11. ai-matching-service: GuidanceService
+  - [x] 11.1 Guidance computation and reads
     - Create `app/services/guidance.py` with `compute(record_id, job_id | None)`
       (candidates from required gaps of the target job or the most frequent
       required skills across open jobs, missing profile sections, listed-only
       skills → `model.guide` → `ground_guidance` → ≤ 7 items) and `get_self`
       (not-confirmed path, own-record rule); schemas `CvGuidanceSelf`,
       `GuidanceItemOut`
+    - Done 2026-11-13. Decisions the task left open:
+      (a) Guidance is built without notes, from the candidate's own snapshot
+      only. For a job, the gaps come from scoring the candidate against it with
+      no notes, so a skill only an admin's note shows is still a gap to close in
+      the CV.
+      (b) The general guidance names at most three required skills, the ones
+      the most open jobs ask for and the candidate does not show.
+      (c) A missing education, projects or experience section is suggested only
+      when the confirmed facts describe more than a name and a list of skills.
+      The stub extraction returns nothing else, and from that alone one cannot
+      tell whether the CV has those sections. A missing summary is always known.
+      (d) Tips are worded in all three languages at compute time and stored as
+      `items: [{language, items}]`; a read never calls the model.
+      (e) `get_self` answers with no items, marked Stale, when the guidance has
+      not been computed yet; job guidance needs Approved_Active, like job
+      scores; general guidance does not. A Declined record gets none.
+      (f) `mark_general_stale()` exists for the worker: general guidance depends
+      on what open jobs ask for, which no input identifier captures.
+      `scorer.evidence_by_skill` was added for this service.
     - _Requirements: 3.3, 3.4, 3.5, 3.6, 2.2_
-  - [ ] 11.2 Tests
+  - [x] 11.2 Tests
     - Unit: ≤ 7 items each with `why`; job-specific guidance leads with that job's
       required gaps; not-confirmed returns `NotConfirmedOut`; another candidate's
       guidance → not found
+    - Done 2026-11-13. `tests/services/test_guidance_values.py` (14 tests, no
+      database) and `tests/services/test_guidance_service.py` (20 tests against a
+      real database). "Another candidate's guidance" cannot be asked for at all:
+      the read takes no record id, only the caller's session, so the test shows
+      that a candidate with nothing computed gets an empty answer while another
+      candidate's guidance for the same job exists.
     - _Requirements: 3.3, 3.4, 3.5, 3.6_
 
 - [ ] 12. ai-matching-service: SearchService
@@ -655,12 +725,12 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   which returns `MatchAdmin[]` with `job` set (design.md, Pydantic schemas).
   This endpoint is not in task 15's list yet; the router task must add it,
   HL_Admin only, eligible candidate only.
-- **For tasks 10 and 15 (found in task 8).** Requirement 6.3: an AI-usable note
-  may be cited as Evidence only in HL_Admin-facing output. The stored
-  explanation can hold evidence of kind `note`, so the Candidate-facing shape
-  (`MatchSelf`) must not return it: a Strength backed only by a note is shown
-  without its evidence, and the note text never reaches the Candidate.
-
+- **For task 15 (found in task 8, settled in task 10).** Requirement 6.3: an
+  AI-usable note may be cited as Evidence only in HL_Admin-facing output. Task
+  10 stores a separate Candidate explanation built without notes and serves it
+  through `MatchSelf`. The Candidate routes must return only `MatchSelf` /
+  `NotConfirmedOut`, never a `MatchAdmin`, and should run `is_self_safe` on the
+  payload.
 - **Database-marked tests: executed locally, still skipped in CI (2026-11-11).**
   CI runs `uv run pytest` with no PostgreSQL service, so every `integration`
   test is skipped there. On 2026-11-11 the full suites of both services were run
@@ -683,6 +753,12 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   delete them for an erased record, and the audit rows (`override_log`,
   `model_invocation`) need an explicit decision. Not designed or tasked yet;
   needs an approved addition to design.md and a new task before task 19.
+  Partly covered since task 9: `SnapshotSync.sync_candidate` deletes the
+  snapshot, match results and guidance of a record the owner no longer returns,
+  and C1 answers 404 for an erased record. What is still missing is the trigger:
+  nothing calls `sync_candidate` when an erasure happens, the periodic reconcile
+  lists only records that exist, and `job_shortlist`, `override_log` and
+  `model_invocation` rows keep the record id.
 
 - Spec 6 has implemented C2 (the AI_Notes_Contract); `NOTES_SOURCE_KIND=http`
   with `INTERNAL_AI_NOTES_TOKEN` switches from `NoNotesClient` once task 5.3
