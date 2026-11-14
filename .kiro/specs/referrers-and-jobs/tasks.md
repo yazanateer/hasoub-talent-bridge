@@ -73,8 +73,8 @@ Task completion criteria:
 
 ## Tasks
 
-- [ ] 1. identity-service: referrer persistence, pure rules and error envelope
-  - [ ] 1.1 Add the `ApprovalState` enum, `ReferrerProfile` model and Alembic revision `0005_referrer_profile`
+- [x] 1. identity-service: referrer persistence, pure rules and error envelope
+  - [x] 1.1 Add the `ApprovalState` enum, `ReferrerProfile` model and Alembic revision `0005_referrer_profile`
     - Add `ApprovalState` (`Pending_Approval`, `Approved`, `Declined`) to
       `app/models/enums.py`.
     - Add `app/models/referrer_profile.py` with the columns, checks and index
@@ -88,7 +88,7 @@ Task completion criteria:
       `app/services/audit.py`. No schema change to `audit_log`.
     - _Requirements: 1.1, 1.8, 3.1, 17.3, 17.10_
 
-  - [ ] 1.2 Implement the approval transition table, schemas, URL validator and standing mapper
+  - [x] 1.2 Implement the approval transition table, schemas, URL validator and standing mapper
     - `app/services/referrer_approval.py`: `ApprovalAction`,
       `APPROVAL_TRANSITIONS`, `EDITABLE_STATES`, `next_state` raising
       `ApprovalTransitionNotPermitted(current_state)`. Pure, no FastAPI.
@@ -105,7 +105,7 @@ Task completion criteria:
       ignoring `account_state`.
     - _Requirements: 1.2, 1.3, 1.4, 2.1, 2.5, 3.2, 3.4, 4.5, 4.6, 5.3, 5.4, 5.5, 5.7, 5.8_
 
-  - [ ] 1.3 Extend the identity error envelope with `fields` and `current_state`
+  - [x] 1.3 Extend the identity error envelope with `fields` and `current_state`
     - `app/schemas/errors.py` and `app/api/errors.py`: collect every offending
       location into a `fields` array (keep `field` as the first), and support
       `current_state` as an extra.
@@ -133,8 +133,8 @@ Task completion criteria:
       standing never contains a decline message or credential-like key.
     - **Validates: Requirements 5.3, 5.4, 5.5, 5.7, 5.8**
 
-- [ ] 2. identity-service: referrer service, notification and routers
-  - [ ] 2.1 Implement `ReferrerService`
+- [x] 2. identity-service: referrer service, notification and routers
+  - [x] 2.1 Implement `ReferrerService`
     - `app/services/referrers.py` with `submit_profile`, `read_own`,
       `update_own`, `approval_queue`, `read_for_admin`, `approve`, `decline`,
       `standing`, `standings` per the design signatures.
@@ -152,7 +152,7 @@ Task completion criteria:
       100 ids and report `not_found` separately.
     - _Requirements: 1.1, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.6, 3.3, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.8, 4.9, 4.10, 5.3, 5.4, 5.5, 5.8_
 
-  - [ ] 2.2 Add the shared email templates and the `ReferrerNotifier` wiring
+  - [x] 2.2 Add the shared email templates and the `ReferrerNotifier` wiring
     - Add `backend/shared/shared/email/templates/referrer_approved/{en,ar,he}.txt`
       and `referrer_declined/{en,ar,he}.txt`; register both ids in
       `TEMPLATE_IDS`. No domain code moves into `shared`.
@@ -165,7 +165,7 @@ Task completion criteria:
       identity setting.
     - _Requirements: 4.7, 4.8_
 
-  - [ ] 2.3 Add the identity routers and update `.env.example` comments
+  - [x] 2.3 Add the identity routers and update `.env.example` comments
     - `app/api/referrers.py` (`/referrers/me/profile`, `Referrer` only),
       `app/api/admin_referrers.py` (`HL_Admin`: queue, read, approve, decline),
       `app/api/internal_referrers.py` (`/internal/v1/referrers/{id}/standing`
@@ -203,14 +203,14 @@ Task completion criteria:
       set, ordered by `created_at` then account id, empty when none qualify.
     - **Validates: Requirements 4.1**
 
-- [ ] 3. Checkpoint - identity-service
+- [x] 3. Checkpoint - identity-service
   - Run ruff check, ruff format --check, mypy and pytest in
     `backend/services/identity-service/` and `backend/shared/`, plus
     `uv run alembic upgrade head`. Ensure all tests pass, ask the user if
     questions arise.
 
-- [ ] 4. job-service: configuration, clock and clients
-  - [ ] 4.1 Add job-service dependencies, settings, clock and `.env.example`
+- [x] 4. job-service: configuration, clock and clients
+  - [x] 4.1 Add job-service dependencies, settings, clock and `.env.example`
     - `pyproject.toml`: `httpx` to runtime, `hypothesis>=6.170.1` to dev;
       update the lock file.
     - `app/core/config.py`: every key in the design Configuration table with
@@ -222,7 +222,7 @@ Task completion criteria:
     - `.env.example` documents every setting.
     - _Requirements: 6.7, 9.2, 9.8, 17.7, 17.8, 19.1, 19.2_
 
-  - [ ] 4.2 Implement the session mirror and typed clients in `app/clients/`
+  - [x] 4.2 Implement the session mirror and typed clients in `app/clients/`
     - `app/services/session.py`: local `Role` mirror and `Session`.
     - `app/clients/identity.py`: `IdentityClient` Protocol and HTTP
       implementation (`resolve_session` on `GET /auth/me` with the caller's
@@ -244,8 +244,8 @@ Task completion criteria:
       `HL_Admin`, `Candidate`, `Referrer`; anything else is forbidden.
     - **Validates: Requirements 16.7, 17.9**
 
-- [ ] 5. job-service: data model and pure rules
-  - [ ] 5.1 Add the enums, models and Alembic revision `0002_job_tables`
+- [x] 5. job-service: data model and pure rules
+  - [x] 5.1 Add the enums, models and Alembic revision `0002_job_tables`
     - `app/models/enums.py` (`JobStatus`, `JobSource`, `EmploymentType`,
       `Seniority`, `JobReason`, `SkillKind`), `job.py`, `job_skill.py`,
       `job_status_history.py`, `job_edit_audit.py` per the Data Models section,
@@ -259,7 +259,7 @@ Task completion criteria:
       identity table.
     - _Requirements: 7.1, 7.4, 8.1, 8.2, 8.11, 17.2, 17.3, 17.4, 17.10_
 
-  - [ ] 5.2 Implement job input schemas and the pure validation rules
+  - [x] 5.2 Implement job input schemas and the pure validation rules
     - `app/schemas/job_input.py`: `JobCreateIn`, `JobPatchIn` (every field
       optional, at least one, presence tracked with `model_fields_set`,
       `extra="forbid"`), `JobStatusChangeIn`; `app/schemas/common.py`:
@@ -271,14 +271,14 @@ Task completion criteria:
     - Text is stored exactly as entered apart from trimming.
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 9.1, 9.5, 9.6, 10.6, 11.4, 15.2_
 
-  - [ ] 5.3 Implement the Job_Transition_Table and decision functions
+  - [x] 5.3 Implement the Job_Transition_Table and decision functions
     - `app/services/job_transitions.py`: `ActorKind`, `TransitionRule`,
       `JOB_TRANSITIONS` as data, `EXPIRY_REASON`, `allowed_targets`, `decide`
       raising `TransitionNotPermitted(current_status)`. SYSTEM is allowed only
       into `Closed` with reason `Expired`.
     - _Requirements: 8.3, 8.4, 8.5, 8.7, 8.8, 9.2_
 
-  - [ ] 5.4 Implement the pure access gates
+  - [x] 5.4 Implement the pure access gates
     - `app/services/job_access.py`: `StandingOutcome`, `referral_write_gate`,
       `LifecycleOutcome`, `browsing_gate`, `referral_count_view`. A negative,
       non-integer or missing count is `available = false`, never zero.
@@ -337,8 +337,8 @@ Task completion criteria:
       ids already scoped to the Referrer.
     - **Validates: Requirements 13.2, 13.3, 13.4, 13.5**
 
-- [ ] 6. job-service: services and expiry
-  - [ ] 6.1 Implement `JobService`
+- [x] 6. job-service: services and expiry
+  - [x] 6.1 Implement `JobService`
     - `app/services/jobs.py`: `create`, `patch`, `change_status`, `history`
       taking an already-resolved `Actor`.
     - Create inserts the job, skills and the `Created` history row in one
@@ -351,7 +351,7 @@ Task completion criteria:
       `JobClosed`. `source` and `posted_by` are never updated.
     - _Requirements: 7.1, 7.9, 7.10, 7.11, 8.2, 8.4, 8.5, 8.6, 8.9, 8.10, 8.12, 10.1, 10.3, 10.4, 10.5, 10.6, 10.7_
 
-  - [ ] 6.2 Implement `JobQueryService` with keyset pagination and filters
+  - [x] 6.2 Implement `JobQueryService` with keyset pagination and filters
     - `app/services/job_queries.py`: scoped list and read using `JobScope`,
       opaque cursor over `(created_at, id)` (bad cursor gives 422 on
       `cursor`), `limit` default 20 and maximum 100, no totals, `q` filter
@@ -360,7 +360,7 @@ Task completion criteria:
       remote filters.
     - _Requirements: 11.5, 11.6, 12.4, 14.1, 14.2, 14.3, 15.2, 15.5_
 
-  - [ ] 6.3 Implement the per-audience response schemas
+  - [x] 6.3 Implement the per-audience response schemas
     - `app/schemas/job_admin.py` (`JobAdminListItem`, `JobAdminDetail`,
       `JobStatusHistoryEntry`), `job_referrer.py` (`JobReferrerRead`),
       `job_candidate.py` (`JobCandidateRead` with `referral_available`).
@@ -369,7 +369,7 @@ Task completion criteria:
       `SYSTEM_ACTOR_ID`.
     - _Requirements: 11.7, 13.7, 14.1, 14.5, 14.7, 15.7, 15.8, 15.10, 16.8, 16.9_
 
-  - [ ] 6.4 Implement the Referrer, Candidate and Admin job services
+  - [x] 6.4 Implement the Referrer, Candidate and Admin job services
     - `app/services/referrer_jobs.py`: every method first checks
       `Role.REFERRER`, then standing through `IdentityClient` and
       `referral_write_gate` (reads included, D5), then builds
@@ -384,7 +384,7 @@ Task completion criteria:
       `IdentityUnavailable` return `referrer = None`.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.6, 8.7, 8.8, 8.13, 10.2, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 13.1, 13.2, 13.3, 13.4, 13.5, 14.4, 14.5, 14.6, 15.1, 15.2, 15.3, 15.4, 15.6, 15.9, 16.4, 16.5_
 
-  - [ ] 6.5 Implement the `Job_Read_Contract` schemas and `ContractJobService`
+  - [x] 6.5 Implement the `Job_Read_Contract` schemas and `ContractJobService`
     - `app/schemas/job_contract.py`: `JobContractRead`, `JobContractBatchRead`
       and the page envelope, as separate schemas from the other audiences.
       `closed_reason` and `closed_at` set iff `Closed`; `posted_by` as an
@@ -397,7 +397,7 @@ Task completion criteria:
       descriptions used by 7.3.
     - _Requirements: 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10_
 
-  - [ ] 6.6 Implement the expiry sweep
+  - [x] 6.6 Implement the expiry sweep
     - `app/services/expiry.py`: `ExpiryService.run_once` selecting batches with
       `FOR UPDATE SKIP LOCKED`, re-checking on the locked row, closing with the
       system actor, reason `Expired`, `closed_reason`, `closed_at`, one history
@@ -492,8 +492,8 @@ Task completion criteria:
       iff `Closed` in the contract view.
     - **Validates: Requirements 11.7, 12.2, 12.8, 13.7, 14.7, 15.7, 15.8, 15.10, 16.9, 19.10**
 
-- [ ] 7. job-service: API, dependencies and app wiring
-  - [ ] 7.1 Implement the error envelope and dependencies
+- [x] 7. job-service: API, dependencies and app wiring
+  - [x] 7.1 Implement the error envelope and dependencies
     - `app/api/errors.py`: one envelope with `code`, `message`, `field`,
       `fields`, extras (`current_status`); map every domain error per the
       Error Handling table, and convert FastAPI validation errors with all
@@ -504,7 +504,7 @@ Task completion criteria:
       lookup), clock, and getters for the three clients and every service.
     - _Requirements: 6.5, 12.1, 16.1, 16.3, 16.7, 17.5, 17.9_
 
-  - [ ] 7.2 Implement the admin, referrer and candidate routers
+  - [x] 7.2 Implement the admin, referrer and candidate routers
     - `app/api/admin_jobs.py`, `referrer_jobs.py`, `candidate_jobs.py` with
       exactly the paths, roles and statuses in the design endpoint table.
       Referrer and candidate lists expose no `posted_by` or `is_open`
@@ -513,14 +513,14 @@ Task completion criteria:
       one).
     - _Requirements: 8.11, 8.12, 8.13, 10.1, 10.2, 10.3, 10.7, 11.1, 11.2, 11.3, 11.4, 11.6, 14.1, 14.2, 14.5, 14.6, 15.1, 15.2, 15.6, 15.9, 16.1, 16.2_
 
-  - [ ] 7.3 Implement the internal Job_Read_Contract router
+  - [x] 7.3 Implement the internal Job_Read_Contract router
     - `app/api/internal_jobs.py`: `GET /internal/v1/jobs/{job_id}`,
       `POST /internal/v1/jobs/batch`, `GET /internal/v1/jobs` with the key
       dependency, OpenAPI descriptions carrying the status semantics and the
       versioning rule.
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.9_
 
-  - [ ] 7.4 Wire `create_app()` and the router
+  - [x] 7.4 Wire `create_app()` and the router
     - `app/api/router.py` includes all four routers. `create_app()` builds the
       clients once onto `app.state`, selects the referral count source and
       expiry trigger from settings, starts and stops the trigger in `lifespan`,
@@ -529,13 +529,13 @@ Task completion criteria:
       clients via `app.dependency_overrides`).
     - _Requirements: 9.2, 13.2, 17.1, 17.8, 19.1_
 
-- [ ] 8. Checkpoint - job-service
+- [x] 8. Checkpoint - job-service
   - Run ruff check, ruff format --check, mypy and pytest in
     `backend/services/job-service/`, plus `uv run alembic upgrade head`.
     Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Contract fixtures and candidate-service provider contract
-  - [ ] 9.1 Publish the Job_Read_Contract fixtures and drift check (job-service)
+- [x] 9. Contract fixtures and candidate-service provider contract
+  - [x] 9.1 Publish the Job_Read_Contract fixtures and drift check (job-service)
     - Under `backend/services/job-service/tests/contract/fixtures/` add
       `job_read_contract.v1.schema.json` (from
       `JobContractRead.model_json_schema()`), `job_read_contract.v1.examples.json`
@@ -547,29 +547,29 @@ Task completion criteria:
       example; `UPDATE_CONTRACT_FIXTURES=1` rewrites the schema.
     - _Requirements: 12.9, 19.7_
 
-  - [ ] 9.2 Publish identity-service fixtures and provider contract tests
+  - [x] 9.2 Publish identity-service fixtures and provider contract tests
     - Under `backend/services/identity-service/tests/contract/` add
       `referrer_standing.v1.*.json` (single, batch, no-profile, not-found) and
       `identity_me.v1.example.json`, with `test_standing_contract.py` and
       `test_me_contract.py` validating real responses against them.
     - _Requirements: 5.2, 5.3, 5.4, 5.7, 17.5, 19.7_
 
-  - [ ] 9.3 Add the candidate-service provider contract test (test only)
+  - [x] 9.3 Add the candidate-service provider contract test (test only)
     - `backend/services/candidate-service/tests/api/test_own_lifecycle_contract.py`:
       for a registered Candidate in each `LifecycleState`, `GET /candidates/me`
       returns 200 with a `lifecycle_state` from the enum; a Candidate with no
       record gets 404. No production change.
     - _Requirements: 15.1, 15.3, 17.6, 19.7_
 
-  - [ ] 9.4 Vendor consumer-side fixtures into job-service
+  - [x] 9.4 Vendor consumer-side fixtures into job-service
     - Copy the identity standing and `/auth/me` fixtures and a
       `candidate_me.subset.json` (only `lifecycle_state`) into
       `backend/services/job-service/tests/contract/vendored/`, with a README
       stating the owning service of each file.
     - _Requirements: 17.5, 17.6, 19.7_
 
-- [ ] 10. Frontend: API modules, hooks, i18n and shared components
-  - [ ] 10.1 Add path constants, API modules, hooks, Zod schemas and error mapping
+- [x] 10. Frontend: API modules, hooks, i18n and shared components
+  - [x] 10.1 Add path constants, API modules, hooks, Zod schemas and error mapping
     - `src/lib/referrers/{paths,referrersApi,useReferrerProfile,useApprovalQueue}.ts`
       and `src/lib/jobs/{paths,jobsApi,useReferrerJobs,useAdminJobs,useCandidateJobs,schemas,errors}.ts`
       with the hooks named in the design. TanStack Query for all server state;
@@ -580,13 +580,13 @@ Task completion criteria:
       Only the single `/api` origin is used.
     - _Requirements: 18.1, 18.3, 18.4, 18.5, 18.7, 18.10_
 
-  - [ ] 10.2 Add `referrer` and `jobs` i18n keys in en, ar and he
+  - [x] 10.2 Add `referrer` and `jobs` i18n keys in en, ar and he
     - Add the scopes and key sets listed in the design to `en.json`, `ar.json`
       and `he.json` with identical key sets, and extend
       `src/i18n/locales.test.ts` to assert the `referrer` and `jobs` scopes.
     - _Requirements: 18.7_
 
-  - [ ] 10.3 Add `BidiText` and shared referrer and job components
+  - [x] 10.3 Add `BidiText` and shared referrer and job components
     - `components/BidiText.tsx` (`dir="auto"` span or block) and
       `components/referrers/{ApprovalStateBadge,DeclineForm,ReferrerProfileForm}.tsx`,
       `components/jobs/{JobForm,SkillListInput,JobFilters,JobCard,JobStatusBadge,JobSourceBadge,ReferralAvailableBadge,JobStatusControls,ReferralCountSlot,StatusHistoryTable}.tsx`.
@@ -597,7 +597,7 @@ Task completion criteria:
       or `t("jobs.referralCount.unavailable")`.
     - _Requirements: 13.6, 18.3, 18.6, 18.7, 18.8_
 
-  - [ ] 10.4 Add the narrow 403 exception to the auth interceptor
+  - [x] 10.4 Add the narrow 403 exception to the auth interceptor
     - In `installAuthInterceptors`, leave a 403 whose body `error.code` is
       `browsing_not_available` or `referrer_not_approved` to the calling page
       without navigating; every other 403 still goes to `/not-authorized`, and
@@ -606,15 +606,15 @@ Task completion criteria:
       unchanged default.
     - _Requirements: 18.2, 18.5, 18.11_
 
-- [ ] 11. Frontend: Referrer pages
-  - [ ] 11.1 Implement `ReferrerProfilePage`
+- [x] 11. Frontend: Referrer pages
+  - [x] 11.1 Implement `ReferrerProfilePage`
     - `src/pages/ReferrerProfilePage.tsx`: profile form on a 404, otherwise the
       approval state badge, state explanation and, when declined, the decline
       message; editable only while `Pending_Approval`. Field errors from the
       `fields` array render beside inputs.
     - _Requirements: 1.4, 2.1, 2.4, 2.6, 18.1, 18.7, 18.8_
 
-  - [ ] 11.2 Implement `ReferrerJobsPage` and `ReferrerJobFormPage`
+  - [x] 11.2 Implement `ReferrerJobsPage` and `ReferrerJobFormPage`
     - `ReferrerJobsPage`: reads the profile first; while `Pending_Approval` or
       `Declined` it shows the explanation (with the decline message) and does
       not render posting controls or call job endpoints. When `Approved` it
@@ -623,13 +623,13 @@ Task completion criteria:
       `/referrer/jobs/:jobId/edit`). A 409 renders a conflict message.
     - _Requirements: 11.1, 11.3, 11.7, 13.6, 18.2, 18.3, 18.6, 18.7, 18.8_
 
-- [ ] 12. Frontend: HL_Admin pages
-  - [ ] 12.1 Implement `AdminReferrerQueuePage`
+- [x] 12. Frontend: HL_Admin pages
+  - [x] 12.1 Implement `AdminReferrerQueuePage`
     - Queue with contact email and submitted time, approve control, and a
       decline control that requires a message before submit.
     - _Requirements: 4.1, 4.4, 4.5, 4.6, 18.4, 18.7_
 
-  - [ ] 12.2 Implement the admin job pages
+  - [x] 12.2 Implement the admin job pages
     - `AdminJobsPage` (filters by source, status and text; cursor paging; the
       `referrer = null` case shows `jobs.admin.referrerUnavailable`),
       `AdminJobDetailPage` (fields, status history table, status controls from
@@ -637,16 +637,16 @@ Task completion criteria:
       referral count, candidate or score data is displayed.
     - _Requirements: 10.1, 10.3, 14.1, 14.2, 14.4, 14.5, 18.4, 18.6, 18.7, 18.8_
 
-- [ ] 13. Frontend: Candidate pages
-  - [ ] 13.1 Implement `CandidateJobsPage` and `CandidateJobDetailPage`
+- [x] 13. Frontend: Candidate pages
+  - [x] 13.1 Implement `CandidateJobsPage` and `CandidateJobDetailPage`
     - Open job list with filters (source, type, seniority, remote, text),
       "Referral available" marker for Referral jobs, and detail view. Show
       `t("jobs.candidate.notAvailable")` on a 403 `browsing_not_available` and a
       retry message on 503. No Apply control, score or band.
     - _Requirements: 15.5, 15.7, 15.10, 18.5, 18.7, 18.8_
 
-- [ ] 14. Frontend: routes, guards and navigation
-  - [ ] 14.1 Register routes and navigation links
+- [x] 14. Frontend: routes, guards and navigation
+  - [x] 14.1 Register routes and navigation links
     - Add every route in the design table to `App.tsx` under the existing
       `RouteGuard` groups (`Referrer`, `HL_Admin`, `Candidate`). Keep
       `/admin/jobs/:jobId/ranking` from spec 10 working.
@@ -654,7 +654,7 @@ Task completion criteria:
       jobs) and to `AdminPage` (referrer queue, jobs view).
     - _Requirements: 18.1, 18.3, 18.4, 18.5, 18.9_
 
-- [ ] 15. Frontend tests
+- [x] 15. Frontend tests
   - [ ]* 15.1 Write page and component tests
     - Page tests: profile form on 404; pending and declined messages hiding
       posting controls and making no job calls; approved list; queue approve and
@@ -671,7 +671,7 @@ Task completion criteria:
       contains `localhost:800` or `X-Internal`.
     - _Requirements: 18.8, 18.9, 18.10_
 
-- [ ] 16. RBAC, lifecycle, API, contract and structure tests
+- [x] 16. RBAC, lifecycle, API, contract and structure tests
   - [ ]* 16.1 Write identity API tests and extend the RBAC matrix
     - `tests/api/test_referrers_api.py`, `test_admin_referrers_api.py`,
       `test_internal_referrers_api.py`: success, validation, 401, 403, 404, 409
@@ -754,7 +754,7 @@ Task completion criteria:
       job. Skipped otherwise; never runs in CI.
     - _Requirements: 17.8, 19.1_
 
-- [ ] 17. Final checkpoint - Ensure all tests pass
+- [x] 17. Final checkpoint - Ensure all tests pass
   - Run the four backend checks in identity-service, job-service,
     candidate-service and `backend/shared/`, and the frontend checks from
     `frontend/`. Ensure all tests pass, ask the user if questions arise.

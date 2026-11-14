@@ -12,6 +12,11 @@ ROLE_CHANGED = "role.changed"
 STATE_CHANGED = "state.changed"
 LOGIN_FAILED = "login.failed"
 PASSWORD_RESET = "password.reset"
+# referrers-and-jobs: payloads carry state and field names only, never profile
+# values or the decline message.
+REFERRER_PROFILE_CREATED = "referrer.profile_created"
+REFERRER_PROFILE_UPDATED = "referrer.profile_updated"
+REFERRER_APPROVAL_CHANGED = "referrer.approval_changed"
 
 # Keys that must never reach an audit entry.
 _FORBIDDEN_KEYS = frozenset({"password", "new_password", "hashed_password", "token"})

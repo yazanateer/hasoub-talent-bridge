@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { SIGN_IN_PATH } from "@/lib/auth/navigation";
 import { useSession } from "@/lib/auth/useSession";
 import { CANDIDATE_PROFILE_PATH } from "@/lib/candidates/paths";
+import { CANDIDATE_JOBS_PATH, REFERRER_JOBS_PATH } from "@/lib/jobs/paths";
+import { REFERRER_PROFILE_PATH } from "@/lib/referrers/paths";
 
 export function AccountPage() {
   const { t } = useTranslation();
@@ -36,6 +38,30 @@ export function AccountPage() {
         >
           {t("account.candidateProfile")}
         </Link>
+      )}
+      {session.role === "Candidate" && (
+        <Link
+          to={CANDIDATE_JOBS_PATH}
+          className="text-primary underline-offset-4 hover:underline"
+        >
+          {t("jobs.candidate.title")}
+        </Link>
+      )}
+      {session.role === "Referrer" && (
+        <>
+          <Link
+            to={REFERRER_PROFILE_PATH}
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            {t("referrer.profile.title")}
+          </Link>
+          <Link
+            to={REFERRER_JOBS_PATH}
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            {t("jobs.referrer.title")}
+          </Link>
+        </>
       )}
       <Button variant="outline" onClick={() => void onSignOut()}>
         {t("account.signOut")}

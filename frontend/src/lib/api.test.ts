@@ -12,11 +12,11 @@ import { clearSession, getTokens, setTokens } from "@/lib/auth/sessionStore";
 
 let seen: InternalAxiosRequestConfig[] = [];
 
-function respondWith(status: number): AxiosAdapter {
+function respondWith(status: number, data: unknown = {}): AxiosAdapter {
   return async (config) => {
     seen.push(config);
     const response = {
-      data: {},
+      data,
       status,
       statusText: String(status),
       headers: {},
@@ -79,6 +79,39 @@ describe("api client", () => {
     ).rejects.toBeInstanceOf(AxiosError);
     expect(getTokens()?.accessToken).toBe("access-123");
     expect(navigate).toHaveBeenCalledWith("/not-authorized");
+  });
+
+  it.each(["browsing_not_available", "referrer_not_approved"])(
+    "leaves a 403 %s to the calling page without navigating",
+    async (code) => {
+      await expect(
+        api.get("/jobs/candidate/jobs", {
+          adapter: respondWith(403, { error: { code } }),
+        }),
+      ).rejects.toBeInstanceOf(AxiosError);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(getTokens()?.accessToken).toBe("access-123");
+    },
+  );
+
+  it("still sends any other 403 to not-authorized", async () => {
+    await expect(
+      api.get("/jobs/admin/jobs", {
+        adapter: respondWith(403, { error: { code: "forbidden" } }),
+      }),
+    ).rejects.toBeInstanceOf(AxiosError);
+    expect(navigate).toHaveBeenCalledWith("/not-authorized");
+    expect(getTokens()?.accessToken).toBe("access-123");
+  });
+
+  it("still clears the session on 401 even with an error code", async () => {
+    await expect(
+      api.get("/jobs/referrer/jobs", {
+        adapter: respondWith(401, { error: { code: "referrer_not_approved" } }),
+      }),
+    ).rejects.toBeInstanceOf(AxiosError);
+    expect(getTokens()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith("/sign-in");
   });
 
   it("leaves failed sign-in attempts to the form", async () => {

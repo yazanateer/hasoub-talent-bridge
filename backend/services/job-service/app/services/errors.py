@@ -1,0 +1,84 @@
+"""Domain errors raised by the service layer.
+
+The API layer maps each to one HTTP status and the error envelope
+(app/api/errors.py); services never import FastAPI. Messages are fixed strings
+that never carry an internal address or a peer response body.
+"""
+
+from collections.abc import Sequence
+
+
+class ServiceError(Exception):
+    code = "error"
+    message = "The request could not be completed."
+
+    def __init__(self, message: str | None = None) -> None:
+        super().__init__(message or self.message)
+        self.message = message or self.message
+
+
+class ValidationFailed(ServiceError):
+    """422: one or more submitted fields are invalid; ``fields`` lists every one."""
+
+    code = "validation_error"
+    message = "A submitted field is invalid."
+
+    def __init__(self, fields: Sequence[str], message: str | None = None) -> None:
+        super().__init__(message)
+        self.fields = list(fields)
+
+
+class AuthenticationRequired(ServiceError):
+    """401: no valid session (missing/invalid/expired token, Disabled account, bad key)."""
+
+    code = "unauthenticated"
+    message = "Authentication is required."
+
+
+class Forbidden(ServiceError):
+    """403: authenticated but not permitted."""
+
+    code = "forbidden"
+    message = "You are not allowed to perform this action."
+
+
+class ReferrerNotApproved(Forbidden):
+    code = "referrer_not_approved"
+    message = "Your referrer profile is not approved, so you cannot manage referral jobs."
+
+
+class BrowsingNotAvailable(Forbidden):
+    code = "browsing_not_available"
+    message = "Job browsing is not available for your account yet."
+
+
+class NotFound(ServiceError):
+    """404: identical for a missing job and one outside the caller's scope (11.5)."""
+
+    code = "not_found"
+    message = "Not found."
+
+
+class StatusConflict(ServiceError):
+    """409 carrying the job's current status."""
+
+    def __init__(self, current_status: str, message: str | None = None) -> None:
+        super().__init__(message)
+        self.current_status = current_status
+
+
+class TransitionNotPermitted(StatusConflict):
+    code = "transition_not_permitted"
+    message = "This status change is not permitted from the job's current status."
+
+
+class JobClosed(StatusConflict):
+    code = "job_closed"
+    message = "A closed job cannot be edited."
+
+
+class DependencyUnavailable(ServiceError):
+    """503: a required peer contract timed out, was unreachable or answered unexpectedly."""
+
+    code = "dependency_unavailable"
+    message = "A required service is temporarily unavailable. Try again shortly."

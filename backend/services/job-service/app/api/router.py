@@ -1,6 +1,11 @@
 from fastapi import APIRouter
 
-from app.api import health
+from app.api import admin_jobs, candidate_jobs, health, internal_jobs, referrer_jobs
 
 api_router = APIRouter()
 api_router.include_router(health.router, prefix="/health", tags=["health"])
+api_router.include_router(admin_jobs.router, prefix="/admin/jobs", tags=["admin-jobs"])
+api_router.include_router(referrer_jobs.router, prefix="/referrer/jobs", tags=["referrer-jobs"])
+api_router.include_router(candidate_jobs.router, prefix="/candidate/jobs", tags=["candidate-jobs"])
+# Job_Read_Contract v1: service-to-service only; never routed publicly.
+api_router.include_router(internal_jobs.router, prefix="/internal/v1/jobs", tags=["internal"])

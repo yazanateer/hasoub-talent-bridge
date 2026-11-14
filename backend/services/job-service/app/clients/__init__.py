@@ -14,6 +14,7 @@ Convention (microservices-foundation, Requirement 11):
 - A service never calls its own HTTP API. Work inside the same service goes
   through its service layer directly.
 
-No concrete clients exist yet: add one only when an approved spec introduces a
-real cross-service or external dependency.
+Clients (referrers-and-jobs): ``identity`` (session and Referrer_Standing),
+``candidate`` (own lifecycle) and ``referral_counts`` (Referral_Count_Source).
+Add another only when an approved spec introduces a real dependency.
 """

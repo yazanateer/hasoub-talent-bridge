@@ -1,0 +1,11 @@
+{
+  "status": 404,
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "Not found.",
+      "field": null,
+      "fields": []
+    }
+  }
+}

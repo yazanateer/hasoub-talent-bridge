@@ -608,5 +608,157 @@
       "empty": "עדיין אין למועמד/ת ציוני התאמה למשרות.",
       "jobUnknown": "משרה"
     }
+  },
+  "referrer": {
+    "profile": {
+      "title": "פרופיל הממליץ שלך",
+      "fullName": "שם מלא",
+      "companyName": "מקום עבודה",
+      "jobTitle": "תפקיד",
+      "profileUrl": "קישור לפרופיל מקצועי (לא חובה)",
+      "submit": "שליחה לאישור",
+      "saving": "שומר...",
+      "saved": "הפרופיל שלך נשמר.",
+      "pendingBody": "צוות HasoubLabs בוחן את הפרופיל שלך. אפשר יהיה לפרסם משרות לאחר האישור.",
+      "approvedBody": "אושרת. אפשר לפרסם ולנהל משרות עם הפניה.",
+      "declinedBody": "צוות HasoubLabs לא יכול היה לאשר את פרופיל הממליץ שלך.",
+      "declineMessageLabel": "הודעה מ-HasoubLabs",
+      "editNote": "אפשר לערוך את הפרופיל רק כל עוד הוא ממתין לאישור."
+    },
+    "state": {
+      "Pending_Approval": "ממתין לאישור",
+      "Approved": "אושר",
+      "Declined": "נדחה"
+    },
+    "queue": {
+      "title": "ממליצים הממתינים לאישור",
+      "empty": "אין ממליצים הממתינים לאישור.",
+      "approve": "אישור",
+      "decline": "דחייה",
+      "declineMessage": "הודעה לממליץ",
+      "confirmDecline": "שליחת דחייה",
+      "contactEmail": "דוא\"ל ליצירת קשר",
+      "submittedAt": "נשלח"
+    },
+    "errors": {
+      "validation": "יש לבדוק את השדה הזה.",
+      "profile_exists": "כבר שלחת פרופיל ממליץ.",
+      "profile_not_editable": "לא ניתן עוד לערוך את הפרופיל שלך.",
+      "approval_transition_not_permitted": "כבר התקבלה החלטה לגבי ממליץ זה.",
+      "dependency_unavailable": "אחד השירותים אינו זמין כרגע. נסו שוב בעוד רגע.",
+      "generic": "משהו השתבש. נסו שוב."
+    }
+  },
+  "jobs": {
+    "fields": {
+      "title": "שם המשרה",
+      "companyName": "חברה",
+      "location": "מיקום",
+      "isRemote": "מרחוק",
+      "employmentType": "סוג העסקה",
+      "seniority": "דרג",
+      "description": "תיאור",
+      "requiredSkills": "כישורים נדרשים",
+      "nice_to_have_skills": "כישורים רצויים",
+      "salaryMin": "שכר שנתי מינימלי",
+      "salaryMax": "שכר שנתי מקסימלי",
+      "salaryCurrency": "מטבע (למשל ILS)",
+      "applicationLink": "קישור להגשת מועמדות",
+      "expiryDate": "תאריך תפוגה",
+      "source": "מקור",
+      "status": "סטטוס",
+      "postedBy": "פורסם על ידי",
+      "revision": "גרסה",
+      "createdAt": "נוצר",
+      "skillsHint": "כישור אחד בכל שורה."
+    },
+    "status": {
+      "Open": "פתוחה",
+      "Paused": "מושהית",
+      "Closed": "סגורה"
+    },
+    "source": {
+      "HL_Posted": "פורסם על ידי HasoubLabs",
+      "Referral": "הפניה"
+    },
+    "employmentType": {
+      "Full_Time": "משרה מלאה",
+      "Part_Time": "משרה חלקית",
+      "Contract": "חוזה",
+      "Internship": "התמחות"
+    },
+    "seniority": {
+      "Junior": "ג'וניור",
+      "Mid": "בינוני",
+      "Senior": "סניור",
+      "Lead": "מוביל/ה"
+    },
+    "actions": {
+      "create": "פרסום משרה",
+      "save": "שמירה",
+      "pause": "השהיה",
+      "resume": "פתיחה מחדש",
+      "close": "סגירה",
+      "edit": "עריכה",
+      "confirmClose": "לסגור את המשרה? לא ניתן לפתוח מחדש משרה סגורה.",
+      "cancel": "ביטול",
+      "loadMore": "טעינת עוד"
+    },
+    "reason": {
+      "Created": "נוצרה",
+      "Paused": "הושהתה",
+      "Resumed": "נפתחה מחדש",
+      "Closed": "נסגרה",
+      "Expired": "פג תוקפה"
+    },
+    "system": "המערכת",
+    "history": {
+      "reason": "שינוי",
+      "actor": "על ידי"
+    },
+    "filters": {
+      "any": "הכול"
+    },
+    "referralAvailable": "הפניה זמינה",
+    "referralCount": {
+      "label": "מועמדים שהופנו דרך הקישור שלך",
+      "unavailable": "עדיין לא זמין"
+    },
+    "referrer": {
+      "title": "המשרות שלך עם הפניה",
+      "empty": "עדיין לא פרסמת משרה.",
+      "notApproved": "פרסום משרות עדיין אינו זמין.",
+      "pendingExplain": "פרופיל הממליץ שלך ממתין לאישור HasoubLabs. אפשר יהיה לפרסם משרות לאחר האישור.",
+      "declinedExplain": "פרופיל הממליץ שלך נדחה, ולכן אי אפשר לפרסם משרות."
+    },
+    "admin": {
+      "title": "משרות",
+      "empty": "אין משרות תואמות.",
+      "filters": "סינון משרות",
+      "searchPlaceholder": "חיפוש לפי שם משרה או חברה",
+      "history": "היסטוריית סטטוס",
+      "referrerUnavailable": "שם הממליץ אינו זמין",
+      "createTitle": "פרסום משרה",
+      "editTitle": "עריכת משרה"
+    },
+    "candidate": {
+      "title": "משרות פתוחות",
+      "empty": "אין משרות פתוחות התואמות לסינון.",
+      "notAvailable": "עיון במשרות יהיה זמין לאחר ש-HasoubLabs יאשרו את הפרופיל שלך.",
+      "filters": "סינון משרות",
+      "detailTitle": "פרטי המשרה",
+      "remote": "מרחוק בלבד"
+    },
+    "errors": {
+      "validation": "יש לבדוק את השדה הזה.",
+      "forbidden": "אין לך הרשאה לבצע פעולה זו.",
+      "referrer_not_approved": "פרופיל הממליץ שלך לא אושר, ולכן אי אפשר לנהל משרות.",
+      "browsing_not_available": "עיון במשרות עדיין אינו זמין לחשבון שלך.",
+      "job_closed": "המשרה סגורה ולא ניתן לערוך אותה.",
+      "transition_not_permitted": "שינוי הסטטוס הזה כבר אינו אפשרי. המשרה רועננה.",
+      "dependency_unavailable": "אחד השירותים אינו זמין כרגע. נסו שוב בעוד רגע.",
+      "not_found": "המשרה לא נמצאה.",
+      "generic": "משהו השתבש. נסו שוב."
+    }
   }
 }

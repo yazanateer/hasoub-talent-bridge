@@ -75,3 +75,32 @@ class InvalidToken(ServiceError):
 class NotFound(ServiceError):
     code = "not_found"
     message = "Not found."
+
+
+class ProfileAlreadyExists(Conflict):
+    """409: the account already has a Referrer_Profile (referrers-and-jobs 1.5)."""
+
+    code = "profile_exists"
+    message = "A referrer profile already exists for this account."
+
+
+class StateConflict(Conflict):
+    """409 carrying the current state, so the caller can show why it was rejected."""
+
+    def __init__(self, current_state: str, message: str | None = None) -> None:
+        super().__init__(message)
+        self.current_state = current_state
+
+
+class ProfileNotEditable(StateConflict):
+    """409: a Referrer_Profile is editable only while Pending_Approval (2.4)."""
+
+    code = "profile_not_editable"
+    message = "The referrer profile cannot be edited in its current approval state."
+
+
+class ApprovalTransitionNotPermitted(StateConflict):
+    """409: the approval transition is not in the table (3.3, 3.4)."""
+
+    code = "approval_transition_not_permitted"
+    message = "This approval decision is not permitted in the current approval state."

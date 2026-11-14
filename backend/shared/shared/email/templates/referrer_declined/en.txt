@@ -1,0 +1,9 @@
+An update on your Hasoub Talent Bridge referrer profile
+
+Hello,
+
+Thank you for offering to refer candidates through HasoubLabs. After reviewing your referrer profile, we are not able to approve it at this time. HasoubLabs shared the following message with you:
+
+${decline_message}
+
+— HasoubLabs

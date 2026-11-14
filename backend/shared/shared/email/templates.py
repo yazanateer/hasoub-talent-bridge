@@ -45,6 +45,9 @@ TEMPLATE_IDS = (
     "calendar_event_cancelled",
     # candidate-file-and-admin-notes. No personal data; needs no template data.
     "candidate_erasure_completed",
+    # referrers-and-jobs: the HL approval decision on a Referrer_Profile.
+    "referrer_approved",
+    "referrer_declined",
 )
 
 

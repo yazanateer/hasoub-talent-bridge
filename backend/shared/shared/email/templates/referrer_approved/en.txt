@@ -1,0 +1,11 @@
+You are approved as a referrer on Hasoub Talent Bridge
+
+Hello,
+
+HasoubLabs has reviewed and approved your referrer profile. You can now post referral jobs with your personal referral link:
+
+${jobs_url}
+
+Thank you for helping our community get referred.
+
+— HasoubLabs

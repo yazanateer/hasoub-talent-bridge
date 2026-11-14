@@ -1,4 +1,8 @@
-"""One error envelope for every failure: {"error": {"code", "message", "field"}}."""
+"""One error envelope for every failure.
+
+``{"error": {"code", "message", "field", "fields"[, "current_state"]}}``: ``field`` is
+the first offending field and ``fields`` lists all of them (referrers-and-jobs D16).
+"""
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +17,7 @@ from app.services.errors import (
     InvalidToken,
     NotFound,
     ServiceError,
+    StateConflict,
     ValidationFailed,
 )
 
@@ -32,9 +37,23 @@ def error_response(
     message: str,
     field: str | None = None,
     headers: dict[str, str] | None = None,
+    *,
+    fields: list[str] | None = None,
+    current_state: str | None = None,
 ) -> JSONResponse:
-    body = ErrorResponse(error=ErrorBody(code=code, message=message, field=field))
-    return JSONResponse(body.model_dump(), status_code=status_code, headers=headers)
+    if fields is None:
+        fields = [field] if field else []
+    error = ErrorBody(
+        code=code,
+        message=message,
+        field=field if field is not None else (fields[0] if fields else None),
+        fields=fields,
+        current_state=current_state,
+    )
+    payload = ErrorResponse(error=error).model_dump()
+    if current_state is None:
+        del payload["error"]["current_state"]
+    return JSONResponse(payload, status_code=status_code, headers=headers)
 
 
 async def _service_error(_: Request, exc: Exception) -> JSONResponse:
@@ -44,21 +63,36 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
         status.HTTP_400_BAD_REQUEST,
     )
     headers = {"WWW-Authenticate": "Bearer"} if status_code == 401 else None
-    return error_response(status_code, exc.code, exc.message, exc.field, headers)
+    current_state = exc.current_state if isinstance(exc, StateConflict) else None
+    return error_response(
+        status_code, exc.code, exc.message, exc.field, headers, current_state=current_state
+    )
 
 
 async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     errors = exc.errors()
     first = errors[0] if errors else {}
-    loc = [part for part in first.get("loc", ()) if isinstance(part, str)]
-    field = loc[-1] if loc and loc[-1] != "body" else None
+    fields: list[str] = []
+    for error in errors:
+        name = _field_name(error.get("loc", ()))
+        if name is not None and name not in fields:
+            fields.append(name)
     return error_response(
         status.HTTP_422_UNPROCESSABLE_CONTENT,
         ValidationFailed.code,
         str(first.get("msg", ValidationFailed.message)),
-        field,
+        _field_name(first.get("loc", ())),
+        fields=fields,
     )
+
+
+def _field_name(loc: object) -> str | None:
+    """The last named part of a validation location, or None for the body itself."""
+    if not isinstance(loc, tuple | list):
+        return None
+    parts = [part for part in loc if isinstance(part, str)]
+    return parts[-1] if parts and parts[-1] != "body" else None
 
 
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
