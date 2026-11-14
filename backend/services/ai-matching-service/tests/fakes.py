@@ -7,7 +7,12 @@ from datetime import datetime
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.clients.candidate import FileFetchError, TimelineEventOut
+from app.clients.candidate import (
+    CandidateServiceUnavailableError,
+    FileFetchError,
+    TimelineEventOut,
+    TimelineEventRejectedError,
+)
 from app.clients.candidate_profiles import EligibleProfile, ProfilePage
 from app.clients.identity import (
     IdentityUnauthenticatedError,
@@ -26,6 +31,10 @@ class FakeCandidateService:
         self.reports: list[tuple[str, int, str]] = []
         # matching-and-scoring C6 override events, as delivered.
         self.timeline_events: list[TimelineEventOut] = []
+        # False makes C6 unavailable; True in timeline_rejected makes it refuse (4xx).
+        self.timeline_available = True
+        self.timeline_rejected = False
+        self.timeline_attempts = 0
 
     async def fetch_original_file(self, file_url: str) -> bytes:
         if file_url not in self.files:
@@ -38,7 +47,14 @@ class FakeCandidateService:
         self.reports.append((cv_version_id, attempt, parse_status))
 
     async def post_timeline_event(self, event: TimelineEventOut) -> None:
-        self.timeline_events.append(event)
+        self.timeline_attempts += 1
+        if not self.timeline_available:
+            raise CandidateServiceUnavailableError("candidate-service request failed")
+        if self.timeline_rejected:
+            raise TimelineEventRejectedError("candidate-service refused the timeline event")
+        # The owner is idempotent on the key: a repeat writes nothing new.
+        if all(e.idempotency_key != event.idempotency_key for e in self.timeline_events):
+            self.timeline_events.append(event)
 
 
 class FakeOcr:
