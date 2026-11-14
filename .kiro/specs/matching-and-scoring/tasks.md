@@ -607,8 +607,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       queries, and a question in Hebrew or Arabic finding profiles in English.
     - _Requirements: 5.1, 5.3, 5.4, 5.7, 6.2, 7.8_
 
-- [ ] 13. ai-matching-service: ShortlistService (Recommendation_Action)
-  - [ ] 13.1 Recommend with the below-threshold gate
+- [x] 13. ai-matching-service: ShortlistService (Recommendation_Action)
+  - [x] 13.1 Recommend with the below-threshold gate
     - Create `app/services/shortlist.py` with `recommend(session, job_id,
       record_id, confirm_below_threshold)`: Band below Recommended and no
       confirmation → raise `BelowThresholdConfirmation(score, band)`; otherwise
@@ -616,12 +616,29 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       transaction, then `post_timeline_event` (failure → enqueue
       `MatchTask(kind=timeline_retry)`); `list_for_job`; schemas `ShortlistIn`,
       `ShortlistEntryOut`, `BelowThresholdOut`
+    - Done 2026-11-14. Decisions the task left open:
+      (a) Recommending a candidate who is already on the job's shortlist returns
+      the existing entry and writes nothing more: one entry, one override, one
+      timeline event per pair, whoever repeats it.
+      (b) The Band is the stored one, also when the result is Stale.
+      (c) A pair with no stored result, or a candidate who is not eligible, is
+      NotFound: there is no score to name in the confirmation.
+      (d) A C6 delivery that fails keeps the shortlist entry and the override
+      and schedules `timeline_retry`; one the owner refuses (4xx) is logged and
+      not retried. `redeliver_override` is the worker's entry point for the
+      retry and reuses the override id as the idempotency key.
+      (e) `ShortlistEntry` carries `override`; `list_for_job` takes the session
+      and is HL_Admin only.
     - _Requirements: 4.4, 4.5, 4.6, 4.7, NFR 2.1_
-  - [ ] 13.2 Tests
+  - [x] 13.2 Tests
     - Unit and integration: 409 payload carries score and band and writes
       nothing; confirmation writes shortlist + override log and posts C6 with the
       override id as idempotency key; Recommended band needs no confirmation and
       writes no override; no path changes a candidate or application state
+    - Done 2026-11-14. `tests/schemas/test_shortlist_schemas.py` (6 tests, no
+      database, including the 409 body as the frontend reads it) and
+      `tests/services/test_shortlist_service.py` (14 tests against a real
+      database).
     - _Requirements: 4.4, 4.5, 4.6, 4.7_
 
 - [ ] 14. ai-matching-service: MatchWorker and Reconciler

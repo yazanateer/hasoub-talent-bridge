@@ -169,6 +169,38 @@ class SearchResultPageOut(_Shape):
     no_match: bool
 
 
+class ShortlistIn(BaseModel):
+    """A Recommendation_Action. ``confirm_below_threshold`` is the soft confirmation (4.4)."""
+
+    record_id: Annotated[str, Field(min_length=1, max_length=64)]
+    confirm_below_threshold: bool = False
+
+
+class ShortlistEntryOut(_Shape):
+    record_id: str
+    job_id: str
+    created_at: datetime
+    # True when the entry was made below the Recommended band, after confirmation.
+    override: bool = False
+
+
+class BelowThresholdDetail(BaseModel):
+    score: int
+    band: BandOut
+
+
+class BelowThresholdBody(BaseModel):
+    code: Literal["below_threshold_confirmation_required"]
+    message: str
+    detail: BelowThresholdDetail
+
+
+class BelowThresholdOut(BaseModel):
+    """The 409 answered when a below-threshold recommendation is not yet confirmed."""
+
+    error: BelowThresholdBody
+
+
 def is_self_safe(payload: Any) -> bool:
     """True when a serialised Candidate-facing payload carries no admin-only data.
 
