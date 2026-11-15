@@ -222,7 +222,7 @@ Task completion criteria:
   - Create `application-service/tests/integration/test_live_stack.py`, marked `integration` and skipped unless `APPLICATIONS_LIVE_STACK=1`: seed admin and approved candidate sign in, HL job, apply, `Submitted`, age the row with a test-only SQL fixture, one sweep, nudge visible in the local email sink, override to `Hired`, candidate becomes `Placed`, and job-service reports the referral count for a referral job.
   - _Requirements: 1.1, 8.1, 10.2, 11.9_
 
-- [ ] 25. Integration and wiring
+- [x] 25. Integration and wiring
   - Update `.github/workflows/ci.yml` so a `backend/shared` change also checks `application-service`; update `docker-compose.yml` build context for application-service if it builds it; confirm `.pre-commit-config.yaml` covers application-service and job-service changes; check that no stub, `TODO` or unused placeholder remains in application-service, the two contracts or the frontend; confirm the proxy `/api/applications` route works with the new pages.
   - Run every backend check in `application-service`, `candidate-service`, `job-service` and `backend/shared`, and every frontend check, and fix failures.
   - Update `docs/roadmap.md` row 8 status to `done` only after the user confirms the final checkpoint.
