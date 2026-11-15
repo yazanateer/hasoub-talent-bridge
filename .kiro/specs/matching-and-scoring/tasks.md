@@ -641,8 +641,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       database).
     - _Requirements: 4.4, 4.5, 4.6, 4.7_
 
-- [ ] 14. ai-matching-service: MatchWorker and Reconciler
-  - [ ] 14.1 Task processing
+- [x] 14. ai-matching-service: MatchWorker and Reconciler
+  - [x] 14.1 Task processing
     - Create `app/worker/match_worker.py` (`MatchWorker.handle(task_id)`:
       `candidate_changed` → sync candidate, compute every open job pair and
       guidance; `job_changed` → sync job, compute every eligible candidate;
@@ -650,17 +650,58 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       kept Stale on failure, `failure_count` incremented) and
       `app/services/tasks.py` (`MatchTaskService.enqueue(kind, record_id,
       job_id)` idempotent on the pending-task index, using the existing `JobQueue`)
+    - Done 2026-11-14. Decisions the task left open:
+      (a) `MatchTaskService.enqueue` is the `TaskEnqueuer` that `MatchService`
+      and `ShortlistService` already call; `schedule` is the same and returns
+      the task id, or None when a task for the target is already pending. Also
+      `claim` (queued tasks only, counts the attempt), `finish` and
+      `requeue_pending`.
+      (b) The worker gets its own queue instance: `JobQueue.start` takes one
+      handler, so parse jobs and match tasks cannot share one.
+      (c) One failing pair does not stop the others of the task. The failed pair
+      is marked Stale with `failure_count + 1`, the rest is computed, and the
+      task is then retried; the retry repeats only what failed (7.7).
+      (d) A retry is sent again after a delay (30 s times the attempt number)
+      instead of at once, so three attempts do not all hit a provider that is
+      still down. After `MATCH_MAX_ATTEMPTS` the task is `failed`.
+      (e) `job_changed` refreshes every general guidance only when the job's
+      version or status really changed; a recompute an HL_Admin asked for
+      leaves guidance alone.
+      (f) `MatchService.rollback` was added so the worker can abandon a
+      half-done computation before it records the failure.
     - _Requirements: 7.1, 7.2, 7.5, 7.6, 7.7_
-  - [ ] 14.2 Reconciler
+  - [x] 14.2 Reconciler
     - Create `app/worker/reconciler.py` (`run_once`: pull C1 and C4 with `since`
       = last run, enqueue tasks for changed identifiers; `start`/`stop` with
       `MATCH_RECONCILE_INTERVAL_SECONDS`, `0` disables)
+    - Done 2026-11-14. The reconciler only schedules; the worker refreshes and
+      computes. Beyond the task text:
+      (a) The first pass and every 12th are full passes (everything is compared,
+      not only what changed since); `since` reaches 60 s before the last pass.
+      (b) Every pass re-sends the tasks still waiting, which is what brings the
+      in-memory queue back after a restart.
+      (c) AI-usable notes have no change event. Each pass compares the notes
+      fingerprint of the snapshots that hold notes; a full pass compares all.
+      So a candidate's first AI-usable note reaches the score within an hour at
+      the default cadence, a later edit within five minutes, and at once when
+      an HL_Admin asks for a recompute.
+      (d) A full pass schedules the records and open jobs the owner no longer
+      lists (the worker then removes or closes them) and the Stale results that
+      nothing is scheduled to replace, except pairs that already failed
+      `MATCH_MAX_ATTEMPTS` times.
+      (e) A pass that fails (an owner is down) does not move `since`; the loop
+      keeps running.
     - _Requirements: 7.1, 7.2, 7.5_
-  - [ ] 14.3 Tests
+  - [x] 14.3 Tests
     - Integration: event → task → results computed and previous ones Stale during
       recompute; job edit recomputes all pairs; unchanged inputs produce no second
       compute; failing model → Stale kept, retries bounded; reconcile heals a
       missed event
+    - Done 2026-11-14. `tests/services/test_tasks.py` (7),
+      `tests/worker/test_match_worker.py` (17), `tests/worker/test_reconciler.py`
+      (9), all against a real database, and `tests/worker/test_reconciler_loop.py`
+      (3, no database). ai-matching-service: 479 passed / 153 skipped without a
+      database, 631 passed / 1 skipped with it; `alembic check` clean.
     - _Requirements: 7.1, 7.2, 7.5, 7.6, 7.7_
 
 - [ ] 15. ai-matching-service: routers and wiring
@@ -777,6 +818,11 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   through `MatchSelf`. The Candidate routes must return only `MatchSelf` /
   `NotConfirmedOut`, never a `MatchAdmin`, and should run `is_self_safe` on the
   payload.
+- **For task 15 (wiring, from task 14).** `app/main.py` needs a second queue
+  for match tasks (`build_queue` again), `MatchWorker` started on it with a
+  `WorkerServices` factory, `Reconciler.start()`, and at shutdown
+  `reconciler.stop()`, `worker.stop()`, `queue.stop()`. The internal event
+  routes only call `MatchTaskService.schedule`; they never sync or compute.
 - **Database-marked tests: executed locally, still skipped in CI (2026-11-11).**
   CI runs `uv run pytest` with no PostgreSQL service, so every `integration`
   test is skipped there. On 2026-11-11 the full suites of both services were run
@@ -805,6 +851,12 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   nothing calls `sync_candidate` when an erasure happens, the periodic reconcile
   lists only records that exist, and `job_shortlist`, `override_log` and
   `model_invocation` rows keep the record id.
+  Update 2026-11-14 (task 14): there is now a trigger, a slow one. A full
+  reconcile pass (the first after start-up and every 12th, one hour at the
+  default cadence) schedules every snapshot the owner no longer lists, and the
+  worker then deletes its snapshot, match results and guidance. Still open: an
+  immediate trigger from `ErasureService`, and the `job_shortlist`,
+  `override_log` and `model_invocation` rows.
 
 - Spec 6 has implemented C2 (the AI_Notes_Contract); `NOTES_SOURCE_KIND=http`
   with `INTERNAL_AI_NOTES_TOKEN` switches from `NoNotesClient` once task 5.3

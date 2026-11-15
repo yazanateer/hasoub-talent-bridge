@@ -289,6 +289,10 @@ class MatchService:
             query = query.execution_options(populate_existing=True)
         return await self._db.scalar(query)
 
+    async def rollback(self) -> None:
+        """Abandon a computation that failed half-way, before recording the failure."""
+        await self._db.rollback()
+
     async def mark_failed(self, *, record_id: str, job_id: str) -> int:
         """Keep the last good result, labelled Stale, and count the failure (7.6)."""
         result = await self._db.execute(
