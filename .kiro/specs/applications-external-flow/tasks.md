@@ -179,14 +179,14 @@ Task completion criteria:
   - Write `tests/test_app_startup.py` (starts with fakes, unknown selectors fail, trigger and queue start and stop).
   - _Requirements: 8.12, 8.14, 13.5, 13.12, NFR 4.1, NFR 4.2_
 
-- [ ] 18. candidate-service: lookup and placement contracts
-  - [ ] 18.1 Lookup contract
+- [x] 18. candidate-service: lookup and placement contracts
+  - [x] 18.1 Lookup contract
     - Create `app/schemas/application_integration.py`, `app/services/application_integration.py` and `app/api/internal_applications.py` (`POST /internal/v1/applications/candidates/lookup`, 1 to 100 ids, `require_internal_key`); mount with `prefix="/internal"` in `app/api/router.py`. Return only record id, full name and lifecycle state of current, non-erased records, plus `not_found`.
     - _Requirements: 7.11, 12.8, 13.3, 13.11, 13.13_
-  - [ ] 18.2 Placement contract
+  - [x] 18.2 Placement contract
     - Add `POST /internal/v1/applications/placements`: lock the current record `FOR UPDATE`; `Placed` returns `already_placed` with no change; `Approved_Active` transitions through `LifecycleStateMachine` and the existing record-update path, and appends one `TimelineEventType.PLACED` entry with actor and application id; other states return 409 `current_state`; unknown or erased account 404; wrong key 401.
     - _Requirements: 10.2, 10.3, 10.4, 10.9, 10.10, 13.3, 13.11, 13.13_
-  - [ ] 18.3 Tests
+  - [x] 18.3 Tests
     - Write `tests/api/test_internal_applications.py`, `tests/services/test_application_integration.py` and provider guard tests against `tests/contracts/applications_lookup_v1.json` and `applications_placement_v1.json` (identical content to the copies from task 6.3); cover every case in the design, including that the matching `since` export sees the placed record.
     - _Requirements: 7.11, 10.2, 10.3, 10.4, 10.9, 10.10, 12.8, 13.11, 13.13_
 

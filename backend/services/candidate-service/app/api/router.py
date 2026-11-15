@@ -12,6 +12,7 @@ from app.api import (
     deletion,
     health,
     internal_ai_notes,
+    internal_applications,
     internal_matching,
     internal_parse,
     meetings,
@@ -29,6 +30,8 @@ api_router.include_router(deletion.admin_router, prefix="/admin", tags=["admin-d
 api_router.include_router(internal_parse.router, prefix="/internal", tags=["internal"])
 api_router.include_router(internal_ai_notes.router, prefix="/internal", tags=["internal"])
 api_router.include_router(internal_matching.router, prefix="/internal", tags=["internal"])
+# Candidate lookup and placement contracts v1, for application-service.
+api_router.include_router(internal_applications.router, prefix="/internal", tags=["internal"])
 api_router.include_router(cv_files.router, prefix="/cv-files", tags=["cv-files"])
 api_router.include_router(admin_scheduling.router, prefix="/admin", tags=["admin-scheduling"])
 api_router.include_router(candidate_scheduling.router, prefix="/candidates/me", tags=["scheduling"])

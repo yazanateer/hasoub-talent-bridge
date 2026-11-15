@@ -17,6 +17,10 @@ from app.clients.identity import (
 from app.core.clock import Clock, utcnow
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
+from app.services.application_integration import (
+    CandidateLookupService,
+    PlacementIntegrationService,
+)
 from app.services.candidates import CandidateService
 from app.services.cv import CvService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
@@ -169,6 +173,19 @@ def get_matching_export_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> MatchingExportService:
     return MatchingExportService(db, clock)
+
+
+def get_candidate_lookup_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+) -> CandidateLookupService:
+    return CandidateLookupService(db)
+
+
+def get_placement_integration_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> PlacementIntegrationService:
+    return PlacementIntegrationService(db, clock)
 
 
 def get_scheduling_service(
