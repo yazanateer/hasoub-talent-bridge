@@ -773,13 +773,37 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       down and the loop kept running.
     - _Requirements: 3.6, 3.7, 3.8, 5.10, NFR 1.1, NFR 1.2_
 
-- [ ] 16. ai-matching-service: evaluation set
-  - [ ] 16.1 Eval data and runner
+- [x] 16. ai-matching-service: evaluation set
+  - [x] 16.1 Eval data and runner
     - Create `tests/evals/matching_eval.json` (≥ 10 invented candidate–job pairs
       with expected Band and expected `required` gaps; ≥ 5 natural-language
       queries with expected result sets, in EN/AR/HE) and
       `tests/evals/test_eval_set.py` running them through the stub model and
       local embeddings, printing a scoreboard and failing on any mismatch
+    - Done 2026-11-15. `tests/evals/matching_eval.json` holds 13 invented
+      candidates (English, Arabic and Hebrew CVs; one without a confirmed CV, one
+      Declined), 7 invented jobs, 14 pairs and 10 questions (8 natural-language
+      in English, Arabic and Hebrew, 2 filter-only). `tests/evals/harness.py` runs
+      them through the real `build_candidate`, `build_job`, `score`, the stub
+      model with `ground_explanation`, the local embeddings and `SearchService`;
+      `tests/evals/test_eval_set.py` prints a scoreboard of expected against
+      actual and fails with every mismatch listed, not only the first. The pair
+      part needs no database and runs in CI (3 + 12 tests); the query part needs
+      one (2 tests). Beyond the task text: the set also pins the ceiling of a
+      listed-only profile (never Recommended), that years of experience change
+      nothing, that a note closes a Gap in the admin view but not in the
+      Candidate's, that grounding drops nothing of the stub's wording in any
+      language, and that unconfirmed and Declined candidates are never found.
+      Checked that it catches a change: setting the listed-only credit to 1.0
+      moves p02 to Recommended and the run fails. ai-matching-service: 563
+      passed / 164 skipped without a database, 726 passed / 1 skipped with it.
+    - Finding, not changed (task 7's decision): a profile that only lists every
+      required skill and no nice-to-have scores 48 (Stretch), two points under
+      Possible_Fit, because listed-only earns 0.75 of the credit and no
+      evidence points. The set's listed-only pair also lists two nice-to-haves
+      and scores 58. If listed-only profiles should reach Possible_Fit on the
+      required skills alone, the credit or the floor would have to change; that
+      needs a decision, then an updated expectation here.
     - _Requirements: 8.7, 8.8, 1.2, 1.5, 5.3_
 
 - [x] 17. Frontend: matching API, hooks and candidate matches page
