@@ -1,0 +1,833 @@
+{
+  "_comment": "Invented candidates, jobs and questions only (no real person's CV). Run by tests/evals/test_eval_set.py; see that file for what each expectation means. A change to scoring or search that moves any of these must say why in its PR.",
+  "candidates": [
+    {
+      "id": "layla-backend",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Layla Haddad (invented)",
+        "location": "Haifa",
+        "years_experience": 3,
+        "desired_title": "Backend Developer",
+        "key_skills": [
+          "Python",
+          "SQL",
+          "Git"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Builds REST APIs with FastAPI."
+      },
+      "facts": {
+        "full_name": "Layla Haddad (invented)",
+        "education": "BSc Computer Science",
+        "experience_1": "Built REST API services in Python with PostgreSQL and Docker at an invented logistics start-up",
+        "experience_2": "Wrote SQL reports and used Git daily in a team of five",
+        "skill_1": "Python",
+        "skill_2": "SQL",
+        "skill_3": "Git",
+        "skill_4": "Docker"
+      }
+    },
+    {
+      "id": "layla-veteran",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Layla Haddad (invented)",
+        "location": "Haifa",
+        "years_experience": 15,
+        "desired_title": "Backend Developer",
+        "key_skills": [
+          "Python",
+          "SQL",
+          "Git"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Builds REST APIs with FastAPI."
+      },
+      "facts": {
+        "full_name": "Layla Haddad (invented)",
+        "education": "BSc Computer Science",
+        "experience_1": "Built REST API services in Python with PostgreSQL and Docker at an invented logistics start-up",
+        "experience_2": "Wrote SQL reports and used Git daily in a team of five",
+        "skill_1": "Python",
+        "skill_2": "SQL",
+        "skill_3": "Git",
+        "skill_4": "Docker"
+      }
+    },
+    {
+      "id": "omar-listed-only",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Omar Khoury (invented)",
+        "location": "Nazareth",
+        "years_experience": 2,
+        "desired_title": "Junior Developer",
+        "key_skills": [
+          "Python",
+          "SQL",
+          "Git",
+          "REST API",
+          "Docker",
+          "PostgreSQL"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": null
+      },
+      "facts": {
+        "full_name": "Omar Khoury (invented)",
+        "education": "High school graduate"
+      }
+    },
+    {
+      "id": "rana-frontend",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Rana Mansour (invented)",
+        "location": "Tel Aviv",
+        "years_experience": 4,
+        "desired_title": "Frontend Developer",
+        "key_skills": [
+          "JavaScript",
+          "TypeScript",
+          "React"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Builds accessible interfaces."
+      },
+      "facts": {
+        "full_name": "Rana Mansour (invented)",
+        "experience_1": "Built React and TypeScript interfaces with HTML and CSS for an invented booking site",
+        "skill_1": "JavaScript",
+        "skill_2": "TypeScript",
+        "skill_3": "React",
+        "skill_4": "HTML",
+        "skill_5": "CSS"
+      }
+    },
+    {
+      "id": "sami-data-ar",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "سامي نصار (invented)",
+        "location": "Nazareth",
+        "years_experience": 3,
+        "desired_title": "محلل بيانات",
+        "key_skills": [
+          "بايثون",
+          "SQL"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "محلل بيانات يعمل على التقارير والتحليل."
+      },
+      "facts": {
+        "full_name": "سامي نصار (invented)",
+        "education": "بكالوريوس إحصاء",
+        "experience_1": "تحليل بيانات باستخدام بايثون و SQL في شركة مختلقة لخدمات التوصيل",
+        "experience_2": "بناء خطوط معالجة بيانات يومية بواسطة بايثون"
+      }
+    },
+    {
+      "id": "noa-devops-he",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "נועה לוי (invented)",
+        "location": "Haifa",
+        "years_experience": 5,
+        "desired_title": "מהנדסת DevOps",
+        "key_skills": [
+          "דוקר",
+          "לינוקס"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "מהנדסת DevOps עם ניסיון בענן."
+      },
+      "facts": {
+        "full_name": "נועה לוי (invented)",
+        "education": "תואר ראשון בהנדסת תוכנה",
+        "experience_1": "ניהול קונטיינרים עם דוקר וקוברנטיס על שרתי לינוקס בחברה מומצאת",
+        "experience_2": "עבודה עם גיט וצנרת פריסה אוטומטית"
+      }
+    },
+    {
+      "id": "yossi-sales",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Yossi Cohen (invented)",
+        "location": "Jerusalem",
+        "years_experience": 8,
+        "desired_title": "Sales Manager",
+        "key_skills": [
+          "Negotiation",
+          "CRM"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Retail sales leader."
+      },
+      "facts": {
+        "full_name": "Yossi Cohen (invented)",
+        "experience_1": "Managed a retail sales team of twelve in an invented store chain",
+        "skill_1": "Negotiation",
+        "skill_2": "Customer relations"
+      }
+    },
+    {
+      "id": "dina-partial",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Dina Saleh (invented)",
+        "location": "Tel Aviv",
+        "years_experience": 5,
+        "desired_title": "Systems Engineer",
+        "key_skills": [
+          "Python",
+          "Docker"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Automates infrastructure tasks."
+      },
+      "facts": {
+        "full_name": "Dina Saleh (invented)",
+        "experience_1": "Wrote Python automation scripts and ran Docker containers on Linux servers",
+        "skill_1": "Python",
+        "skill_2": "Docker",
+        "skill_3": "Linux"
+      }
+    },
+    {
+      "id": "hadi-qa",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Hadi Jabour (invented)",
+        "location": "Nazareth",
+        "years_experience": 4,
+        "desired_title": "QA Automation Engineer",
+        "key_skills": [
+          "Selenium",
+          "Python"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Automates web testing."
+      },
+      "facts": {
+        "full_name": "Hadi Jabour (invented)",
+        "experience_1": "Wrote Selenium and pytest automated tests in Python for an invented banking app",
+        "experience_2": "Used Git workflows and ran tests in CI/CD pipelines",
+        "skill_1": "Selenium",
+        "skill_2": "Python",
+        "skill_3": "pytest",
+        "skill_4": "Git"
+      }
+    },
+    {
+      "id": "maya-mobile",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Maya Peretz (invented)",
+        "location": "Tel Aviv",
+        "years_experience": 3,
+        "desired_title": "Mobile Developer",
+        "key_skills": [
+          "Kotlin",
+          "Java"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Builds Android apps."
+      },
+      "facts": {
+        "full_name": "Maya Peretz (invented)",
+        "experience_1": "Built Android apps in Kotlin and Java that call REST APIs, for an invented transit app",
+        "skill_1": "Kotlin",
+        "skill_2": "Java",
+        "skill_3": "Git",
+        "experience_2": "Set up CI/CD pipelines that build and test every release of the app"
+      }
+    },
+    {
+      "id": "ahmad-terraform-note",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Ahmad Nasser (invented)",
+        "location": "Haifa",
+        "years_experience": 3,
+        "desired_title": "DevOps Engineer",
+        "key_skills": [
+          "Docker",
+          "Linux"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Early-career DevOps engineer."
+      },
+      "facts": {
+        "full_name": "Ahmad Nasser (invented)",
+        "experience_1": "Ran Docker containers and Kubernetes clusters on Linux for an invented hosting company",
+        "experience_2": "Used Git and AWS; set up CI/CD pipelines",
+        "skill_1": "Docker",
+        "skill_2": "Kubernetes",
+        "skill_3": "Linux",
+        "skill_4": "Git",
+        "skill_5": "AWS"
+      }
+    },
+    {
+      "id": "tariq-no-cv",
+      "lifecycle_state": "Approved_Active",
+      "profile": {
+        "full_name": "Tariq Awad (invented)",
+        "location": "Haifa",
+        "years_experience": 2,
+        "desired_title": "Developer",
+        "key_skills": [
+          "Python",
+          "Docker"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Waiting to confirm a CV."
+      },
+      "facts": null
+    },
+    {
+      "id": "lina-declined",
+      "lifecycle_state": "Declined",
+      "profile": {
+        "full_name": "Lina Ghanem (invented)",
+        "location": "Jerusalem",
+        "years_experience": 4,
+        "desired_title": "Developer",
+        "key_skills": [
+          "Python",
+          "SQL"
+        ],
+        "preferred_languages": [
+          "ar",
+          "he",
+          "en"
+        ],
+        "summary": "Declined after review."
+      },
+      "facts": {
+        "full_name": "Lina Ghanem (invented)",
+        "experience_1": "Wrote Python and SQL reports",
+        "skill_1": "Python"
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "job_id": "eval-junior-backend",
+      "version": 1,
+      "title": "Junior Backend Engineer",
+      "company_name": "Tamarind Labs (invented)",
+      "location": "Haifa",
+      "remote": "hybrid",
+      "employment_type": "full_time",
+      "seniority": "junior",
+      "description": "Build and maintain REST services in Python for an invented logistics product.",
+      "required_skills": [
+        "python",
+        "sql",
+        "git",
+        "rest api"
+      ],
+      "nice_to_have_skills": [
+        "docker",
+        "fastapi",
+        "postgresql"
+      ],
+      "status": "Open",
+      "updated_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "job_id": "eval-frontend-react",
+      "version": 1,
+      "title": "Frontend Developer (React)",
+      "company_name": "Olive Grid (invented)",
+      "location": "Nazareth",
+      "remote": "hybrid",
+      "employment_type": "full_time",
+      "seniority": "junior",
+      "description": "Develop accessible interfaces in React and TypeScript for an invented booking platform.",
+      "required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css"
+      ],
+      "nice_to_have_skills": [],
+      "status": "Open",
+      "updated_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "job_id": "eval-data-engineer-ar",
+      "version": 1,
+      "title": "مهندس/ة بيانات",
+      "company_name": "Sumac Data (invented)",
+      "location": "Tel Aviv",
+      "remote": "hybrid",
+      "employment_type": "full_time",
+      "seniority": "mid",
+      "description": "بناء وصيانة خطوط معالجة البيانات لمنتج تحليلات مختلق، مع الحرص على جودة البيانات.",
+      "required_skills": [
+        "python",
+        "sql",
+        "airflow"
+      ],
+      "nice_to_have_skills": [
+        "spark"
+      ],
+      "status": "Open",
+      "updated_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "job_id": "eval-devops-he",
+      "version": 1,
+      "title": "מהנדס/ת DevOps",
+      "company_name": "Cedar Cloud (invented)",
+      "location": "Haifa",
+      "remote": "hybrid",
+      "employment_type": "full_time",
+      "seniority": "mid",
+      "description": "ניהול תשתית ענן ופריסה אוטומטית עבור מוצר מומצא.",
+      "required_skills": [
+        "docker",
+        "kubernetes",
+        "linux",
+        "terraform"
+      ],
+      "nice_to_have_skills": [
+        "aws",
+        "ci/cd"
+      ],
+      "status": "Open",
+      "updated_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "job_id": "eval-qa-automation",
+      "version": 1,
+      "title": "QA Automation Engineer",
+      "company_name": "Fig Systems (invented)",
+      "location": "Jerusalem",
+      "remote": "hybrid",
+      "employment_type": "full_time",
+      "seniority": "junior",
+      "description": "Write and maintain automated tests for an invented banking product.",
+      "required_skills": [
+        "selenium",
+        "python",
+        "git"
+      ],
+      "nice_to_have_skills": [
+        "pytest",
+        "ci/cd"
+      ],
+      "status": "Open",
+      "updated_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "job_id": "eval-mobile-ar",
+      "version": 1,
+      "title": "مطوّر/ة تطبيقات موبايل",
+      "company_name": "Palm Mobile (invented)",
+      "location": "Nazareth",
+      "remote": "hybrid",
+      "employment_type": "full_time",
+      "seniority": "junior",
+      "description": "تطوير تطبيقات أندرويد لمنتج مواصلات مختلق.",
+      "required_skills": [
+        "kotlin",
+        "java",
+        "rest api",
+        "git"
+      ],
+      "nice_to_have_skills": [
+        "ci/cd"
+      ],
+      "status": "Open",
+      "updated_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "job_id": "eval-platform",
+      "version": 1,
+      "title": "Platform Engineer",
+      "company_name": "Quince Infra (invented)",
+      "location": "Tel Aviv",
+      "remote": "hybrid",
+      "employment_type": "full_time",
+      "seniority": "senior",
+      "description": "Run the platform that other teams deploy to, for an invented company.",
+      "required_skills": [
+        "python",
+        "docker",
+        "linux",
+        "kubernetes",
+        "aws",
+        "terraform"
+      ],
+      "nice_to_have_skills": [
+        "ci/cd"
+      ],
+      "status": "Open",
+      "updated_at": "2026-11-01T09:00:00Z"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "p01-strong-backend",
+      "candidate": "layla-backend",
+      "job": "eval-junior-backend",
+      "why": "Every required skill is shown in the CV's own words.",
+      "expected": {
+        "band": "Recommended",
+        "required_gaps": []
+      }
+    },
+    {
+      "id": "p02-listed-only",
+      "candidate": "omar-listed-only",
+      "job": "eval-junior-backend",
+      "why": "Every required and nice-to-have skill of the job is only listed, none is shown: it earns most of the credit but can never reach Recommended.",
+      "expected": {
+        "band": "Possible_Fit",
+        "required_gaps": [],
+        "max_score": 68
+      }
+    },
+    {
+      "id": "p03-strong-frontend",
+      "candidate": "rana-frontend",
+      "job": "eval-frontend-react",
+      "why": "Five of five required skills shown.",
+      "expected": {
+        "band": "Recommended",
+        "required_gaps": []
+      }
+    },
+    {
+      "id": "p04-wrong-field",
+      "candidate": "rana-frontend",
+      "job": "eval-junior-backend",
+      "why": "A frontend profile for a backend job.",
+      "expected": {
+        "band": "Stretch",
+        "required_gaps": [
+          "git",
+          "python",
+          "rest api",
+          "sql"
+        ]
+      }
+    },
+    {
+      "id": "p05-arabic-partial",
+      "candidate": "sami-data-ar",
+      "job": "eval-data-engineer-ar",
+      "why": "Arabic CV and Arabic job; Airflow is missing.",
+      "expected": {
+        "band": "Possible_Fit",
+        "required_gaps": [
+          "airflow"
+        ]
+      }
+    },
+    {
+      "id": "p06-hebrew-devops",
+      "candidate": "noa-devops-he",
+      "job": "eval-devops-he",
+      "why": "Hebrew CV; Terraform is missing.",
+      "expected": {
+        "band": "Possible_Fit",
+        "required_gaps": [
+          "terraform"
+        ]
+      }
+    },
+    {
+      "id": "p07-no-overlap",
+      "candidate": "yossi-sales",
+      "job": "eval-junior-backend",
+      "why": "Eight years of experience, none of it relevant.",
+      "expected": {
+        "band": "Stretch",
+        "required_gaps": [
+          "git",
+          "python",
+          "rest api",
+          "sql"
+        ]
+      }
+    },
+    {
+      "id": "p08-many-gaps",
+      "candidate": "dina-partial",
+      "job": "eval-platform",
+      "why": "Three of six required skills shown.",
+      "expected": {
+        "band": "Stretch",
+        "required_gaps": [
+          "aws",
+          "kubernetes",
+          "terraform"
+        ]
+      }
+    },
+    {
+      "id": "p09-qa",
+      "candidate": "hadi-qa",
+      "job": "eval-qa-automation",
+      "why": "All three required skills shown, plus a nice-to-have.",
+      "expected": {
+        "band": "Recommended",
+        "required_gaps": []
+      }
+    },
+    {
+      "id": "p10-mobile-arabic-job",
+      "candidate": "maya-mobile",
+      "job": "eval-mobile-ar",
+      "why": "English CV for an Arabic job; REST API is only implied by a sentence, CI/CD is shown.",
+      "expected": {
+        "band": "Recommended",
+        "required_gaps": []
+      }
+    },
+    {
+      "id": "p11-note-closes-a-gap",
+      "candidate": "ahmad-terraform-note",
+      "job": "eval-devops-he",
+      "why": "Terraform is missing from the CV; an AI-usable note shows it. The Candidate's own view (no notes) keeps the gap.",
+      "expected": {
+        "band": "Recommended",
+        "required_gaps": [],
+        "required_gaps_without_notes": [
+          "terraform"
+        ],
+        "notes": [
+          {
+            "note_id": "note-1",
+            "text": "Wrote the Terraform modules for the hackathon team's AWS setup."
+          }
+        ]
+      }
+    },
+    {
+      "id": "p12-years-are-not-an-input",
+      "candidate": "layla-veteran",
+      "job": "eval-junior-backend",
+      "why": "The same profile as p01 with 15 years instead of 3: the same score.",
+      "expected": {
+        "band": "Recommended",
+        "required_gaps": [],
+        "same_score_as": "p01-strong-backend"
+      }
+    },
+    {
+      "id": "p13-no-confirmed-cv",
+      "candidate": "tariq-no-cv",
+      "job": "eval-junior-backend",
+      "why": "No confirmed CV: nothing is scored.",
+      "expected": {
+        "eligible": false
+      }
+    },
+    {
+      "id": "p14-declined",
+      "candidate": "lina-declined",
+      "job": "eval-junior-backend",
+      "why": "Declined: nothing is scored.",
+      "expected": {
+        "eligible": false
+      }
+    }
+  ],
+  "queries": [
+    {
+      "id": "q01-en-list-skill",
+      "language": "en",
+      "query": "Which candidates know Kubernetes?",
+      "filters": null,
+      "expected": {
+        "intent": "list",
+        "ids": [
+          "ahmad-terraform-note",
+          "noa-devops-he"
+        ]
+      }
+    },
+    {
+      "id": "q02-he-skill-and-city",
+      "language": "he",
+      "query": "מי מכיר פייתון חיפה",
+      "filters": null,
+      "expected": {
+        "intent": "list",
+        "ids": [
+          "layla-backend",
+          "layla-veteran"
+        ]
+      }
+    },
+    {
+      "id": "q03-ar-list-skill",
+      "language": "ar",
+      "query": "مين بيعرف رياكت",
+      "filters": null,
+      "expected": {
+        "intent": "list",
+        "ids": [
+          "rana-frontend"
+        ]
+      }
+    },
+    {
+      "id": "q04-ar-python-not-confirmed-or-declined",
+      "language": "ar",
+      "query": "مين بيعرف بايثون",
+      "filters": null,
+      "expected": {
+        "intent": "list",
+        "ids": [
+          "dina-partial",
+          "hadi-qa",
+          "layla-backend",
+          "layla-veteran",
+          "omar-listed-only",
+          "sami-data-ar"
+        ]
+      }
+    },
+    {
+      "id": "q05-he-docker",
+      "language": "he",
+      "query": "מי יודע דוקר",
+      "filters": null,
+      "expected": {
+        "intent": "list",
+        "ids": [
+          "ahmad-terraform-note",
+          "dina-partial",
+          "layla-backend",
+          "layla-veteran",
+          "noa-devops-he",
+          "omar-listed-only"
+        ]
+      }
+    },
+    {
+      "id": "q06-en-two-skills",
+      "language": "en",
+      "query": "list everyone who knows Python and Docker",
+      "filters": null,
+      "expected": {
+        "intent": "list",
+        "ids": [
+          "dina-partial",
+          "layla-backend",
+          "layla-veteran",
+          "omar-listed-only"
+        ]
+      }
+    },
+    {
+      "id": "q07-en-unknown-skill",
+      "language": "en",
+      "query": "who knows Cobol?",
+      "filters": null,
+      "expected": {
+        "intent": "rank",
+        "no_match": true
+      }
+    },
+    {
+      "id": "q08-en-rank",
+      "language": "en",
+      "query": "experienced with Selenium test automation",
+      "filters": null,
+      "expected": {
+        "intent": "rank",
+        "top": "hadi-qa"
+      }
+    },
+    {
+      "id": "f01-skill-and-years",
+      "language": "en",
+      "query": null,
+      "filters": {
+        "skills": [
+          "react"
+        ],
+        "min_years": 3
+      },
+      "expected": {
+        "intent": "filter",
+        "ids": [
+          "rana-frontend"
+        ]
+      }
+    },
+    {
+      "id": "f02-city",
+      "language": "en",
+      "query": null,
+      "filters": {
+        "location": "Nazareth"
+      },
+      "expected": {
+        "intent": "filter",
+        "ids": [
+          "hadi-qa",
+          "omar-listed-only",
+          "sami-data-ar"
+        ]
+      }
+    }
+  ]
+}

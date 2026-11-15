@@ -71,6 +71,34 @@ bytes are kept in `LocalEmailSink.recorded`. With `EMAIL_LOCAL_SINK_MODE=smtp`
 and a local catcher such as Mailpit at `EMAIL_LOCAL_SMTP_URL`, the invitation
 arrives as a real attachment you can open in a calendar application.
 
+## Matching contracts (matching-and-scoring)
+
+candidate-service stays the source of truth for the confirmed profile; ai-matching-service
+only holds a snapshot of it. Full table of contracts C1 to C6:
+`../ai-matching-service/README.md`. What this service provides and calls:
+
+- **C1** `GET /internal/matching/profiles` (keyset pages, `since`, `cursor`, `limit` up to
+  200) and `GET /internal/matching/profiles/{record_id}`, behind `X-Internal-Key`
+  (`INTERNAL_SERVICE_KEY`). They serve current, non-erased records only. `facts` and
+  `facts_version_id` are null until a CV version is Confirmed, so a parsed but unconfirmed
+  CV never reaches search or scoring. Contact fields (`contact_email`, `phone_number`,
+  `profile_url`) are never exported, and neither are Confirmed facts named like a contact
+  detail (email, phone, address, link).
+- **C2** is the AI_Notes_Contract of candidate-file-and-admin-notes
+  (`GET /internal/candidates/{record_id}/ai-notes`, `INTERNAL_AI_NOTES_TOKEN`). It reads
+  only the AI-usable note table; human-only notes are in another table that no matching
+  code imports.
+- **C3** is called, not served: after a CV version is confirmed, `AiMatchingClient` posts
+  `{record_id, facts_version_id, occurred_at}` to ai-matching-service's
+  `/internal/profile-events`. A failure is logged and never reaches the Candidate; the
+  matching reconciler finds the change.
+- **C6** `POST /internal/matching/timeline-events` accepts one event type,
+  `match_override_recommended` (an HL_Admin recommended a candidate below the Recommended
+  band), idempotent on `idempotency_key`. It appears on the admin timeline and never on the
+  Candidate's.
+
+Locally, the two services need the same `INTERNAL_SERVICE_KEY` (default `dev-internal-key`).
+
 ## Configuration
 
 Every setting the service reads is documented in `.env.example`; copy it to
