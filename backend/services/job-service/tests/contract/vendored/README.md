@@ -16,6 +16,7 @@ provider test) first, then re-copy.
 | `referrer_standing.v1.batch.json` | identity-service | `backend/services/identity-service/tests/contract/referrer_standing.v1.batch.json` | `POST /internal/v1/referrers/standings` (200) |
 | `referrer_standing.v1.not_found.json` | identity-service | `backend/services/identity-service/tests/contract/referrer_standing.v1.not_found.json` | unknown or non-Referrer account (404) |
 | `candidate_me.subset.json` | candidate-service | subset of `GET /candidates/me` (`CandidateRecordSelf`), pinned by `backend/services/candidate-service/tests/api/test_own_lifecycle_contract.py` | `HttpCandidateClient.get_own_lifecycle` (reads `lifecycle_state` only; 404 means no record) |
+| `referral_counts.v1.json` | application-service | `backend/services/application-service/tests/contracts/referral_counts_v1.json` | `HttpReferralCountSource.get_counts` (`POST /internal/v1/referral-counts`, Referral_Count_Contract v1) |
 
 job-service's own published contract (Job_Read_Contract) lives in
 `../fixtures/` and is owned here.

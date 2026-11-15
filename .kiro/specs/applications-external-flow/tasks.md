@@ -190,7 +190,7 @@ Task completion criteria:
     - Write `tests/api/test_internal_applications.py`, `tests/services/test_application_integration.py` and provider guard tests against `tests/contracts/applications_lookup_v1.json` and `applications_placement_v1.json` (identical content to the copies from task 6.3); cover every case in the design, including that the matching `since` export sees the placed record.
     - _Requirements: 7.11, 10.2, 10.3, 10.4, 10.9, 10.10, 12.8, 13.11, 13.13_
 
-- [ ] 19. job-service: HTTP Referral_Count_Source
+- [x] 19. job-service: HTTP Referral_Count_Source
   - Add `HttpReferralCountSource` to `app/clients/referral_counts.py` (chunks of 100, `X-Internal-Api-Key`, `REFERRAL_COUNT_TIMEOUT_SECONDS`, any failure or a negative or non-integer value raises `ReferralCountUnavailableError`); accept `http` in `build_referral_count_source` and `KNOWN_REFERRAL_COUNT_SOURCE_KINDS`; add `APPLICATION_SERVICE_BASE_URL` and `APPLICATION_INTERNAL_API_KEY` to `Settings` and `.env.example`, with the default key refused outside dev when the kind is `http`; default kind stays `unavailable`; `httpx` is already a runtime dependency of job-service.
   - Write the client tests with `MockTransport` using a copy of `referral_counts_v1.json`, the `build_referral_count_source("http")` and `check_settings` tests, and an API test that the referrer representation shows the integer, shows `unavailable` on failure without failing the request, and that Candidate and HL_Admin representations never carry the count.
   - _Requirements: 11.9, 13.5, 13.13_

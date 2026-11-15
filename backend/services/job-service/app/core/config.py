@@ -9,10 +9,12 @@ MAX_PEER_TIMEOUT_SECONDS = 10.0
 # refuses them in any other environment.
 DEV_IDENTITY_INTERNAL_API_KEY = "local-dev-identity-internal-key"
 DEV_JOB_INTERNAL_API_KEY = "local-dev-job-internal-key"
+DEV_APPLICATION_INTERNAL_API_KEY = "local-dev-application-internal-key"
 # EXPIRY_SWEEP_TRIGGER values; a cloud trigger is added by infra-baseline (spec 12).
 KNOWN_EXPIRY_SWEEP_TRIGGERS = ("local", "disabled")
-# REFERRAL_COUNT_SOURCE_KIND values; applications-external-flow (spec 8) adds `http`.
-KNOWN_REFERRAL_COUNT_SOURCE_KINDS = ("unavailable",)
+# REFERRAL_COUNT_SOURCE_KIND values; `http` is application-service's
+# Referral_Count_Contract (applications-external-flow, spec 8).
+KNOWN_REFERRAL_COUNT_SOURCE_KINDS = ("unavailable", "http")
 
 
 class JobServiceConfigError(RuntimeError):
@@ -39,9 +41,12 @@ class Settings(BaseSettings):
     # Key other services present on this service's /internal/v1/jobs* (Job_Read_Contract).
     job_internal_api_key: str = DEV_JOB_INTERNAL_API_KEY
 
-    # Referral_Count_Source: only `unavailable` until spec 8.
+    # Referral_Count_Source: `unavailable` (default) or `http`, application-service's
+    # Referral_Count_Contract consumed by app/clients/referral_counts.py.
     referral_count_source_kind: str = "unavailable"
     referral_count_timeout_seconds: float = Field(default=3.0, gt=0, le=MAX_PEER_TIMEOUT_SECONDS)
+    application_service_base_url: str = "http://localhost:8004"
+    application_internal_api_key: str = DEV_APPLICATION_INTERNAL_API_KEY
 
     # Expiry sweep (referrers-and-jobs 9.2).
     expiry_sweep_trigger: str = "local"
@@ -78,6 +83,14 @@ def check_settings(settings: Settings) -> None:
         if settings.job_internal_api_key == DEV_JOB_INTERNAL_API_KEY:
             raise JobServiceConfigError(
                 "JOB_INTERNAL_API_KEY must be set to a non-default value when APP_ENV is not 'dev'"
+            )
+        if (
+            kind == "http"
+            and settings.application_internal_api_key == DEV_APPLICATION_INTERNAL_API_KEY
+        ):
+            raise JobServiceConfigError(
+                "APPLICATION_INTERNAL_API_KEY must be set to a non-default value when "
+                "APP_ENV is not 'dev' and REFERRAL_COUNT_SOURCE_KIND is 'http'"
             )
 
 
