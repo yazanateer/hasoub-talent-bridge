@@ -1,7 +1,7 @@
 import hmac
 from collections.abc import Awaitable, Callable
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,9 +15,23 @@ from app.core.config import Settings, get_settings
 from app.db.session import get_session
 from app.services.erasure import ArtifactErasureService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
+from app.services.guidance import GuidanceService
+from app.services.matching import MatchService
+from app.services.model_client import DEFAULT_LANGUAGE, LANGUAGES, Lang
 from app.services.parsing import ParseJobService
 from app.services.queue import JobQueue
+from app.services.search import SearchService
 from app.services.session import Role, Session
+from app.services.shortlist import ShortlistService
+from app.services.tasks import MatchTaskService
+from app.wiring import (
+    MatchingPeers,
+    guidance_service,
+    match_service,
+    search_service,
+    shortlist_service,
+    task_service,
+)
 
 _bearer = HTTPBearer(auto_error=False, description="Access token issued by identity-service")
 
@@ -98,3 +112,67 @@ def get_artifact_erasure_service(
     db: AsyncSession = Depends(get_session),  # noqa: B008
 ) -> ArtifactErasureService:
     return ArtifactErasureService(db)
+
+
+def get_matching_peers(request: Request) -> MatchingPeers:
+    peers: MatchingPeers = request.app.state.matching
+    return peers
+
+
+def choose_language(lang: str | None, accept_language: str | None) -> Lang:
+    """The language of an answer: ``?lang=``, else the browser's first supported one, else English.
+
+    The three supported languages are written the same in both places; a region
+    or quality suffix (``ar-IL;q=0.8``) is ignored.
+    """
+    candidates = [lang] if lang else []
+    for part in (accept_language or "").split(","):
+        candidates.append(part.split(";")[0])
+    for candidate in candidates:
+        primary = (candidate or "").strip().lower().split("-")[0]
+        for supported in LANGUAGES:
+            if primary == supported:
+                return supported
+    return DEFAULT_LANGUAGE
+
+
+def get_language(
+    request: Request,
+    lang: str | None = Query(default=None, max_length=16),  # noqa: B008
+) -> Lang:
+    return choose_language(lang, request.headers.get("Accept-Language"))
+
+
+def get_match_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
+) -> MatchService:
+    return match_service(db, peers)
+
+
+def get_guidance_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
+) -> GuidanceService:
+    return guidance_service(db, peers)
+
+
+def get_search_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
+) -> SearchService:
+    return search_service(db, peers)
+
+
+def get_shortlist_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
+) -> ShortlistService:
+    return shortlist_service(db, peers)
+
+
+def get_task_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
+) -> MatchTaskService:
+    return task_service(db, peers)

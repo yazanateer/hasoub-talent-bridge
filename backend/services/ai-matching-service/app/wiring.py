@@ -1,0 +1,93 @@
+"""Builds the matching services for one database session from the shared peers.
+
+The peers (model, embeddings, the clients of candidate-service, the job source
+and the notes source, the match queue) live as long as the application. Services
+live as long as one request or one worker task and are bound to its session.
+The routers and the worker build their services here, so both see the same
+configuration (matching-and-scoring 8.1, 8.3).
+"""
+
+from dataclasses import dataclass
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.clients.candidate_profiles import CandidateProfileClient
+from app.clients.jobs import JobClient
+from app.clients.notes import NotesClient
+from app.core.config import Settings
+from app.services.guidance import GuidanceService
+from app.services.invocations import LoggedEmbeddingClient, LoggedModelClient
+from app.services.matching import MatchService
+from app.services.queue import JobQueue
+from app.services.search import SearchService
+from app.services.shortlist import ShortlistService, TimelineClient
+from app.services.snapshot import SnapshotSync
+from app.services.tasks import MatchTaskService
+from app.worker.match_worker import WorkerServices
+
+
+@dataclass(frozen=True)
+class MatchingPeers:
+    settings: Settings
+    # The guarded clients: every call is checked and logged as a ModelInvocation.
+    model: LoggedModelClient
+    embeddings: LoggedEmbeddingClient
+    notes: NotesClient
+    jobs: JobClient
+    profiles: CandidateProfileClient
+    candidate: TimelineClient
+    # The queue of match tasks; parse jobs have their own.
+    queue: JobQueue
+
+
+def task_service(db: AsyncSession, peers: MatchingPeers) -> MatchTaskService:
+    return MatchTaskService(db, peers.queue)
+
+
+def match_service(db: AsyncSession, peers: MatchingPeers) -> MatchService:
+    return MatchService(
+        db,
+        model=peers.model,
+        notes=peers.notes,
+        bands=peers.settings.band_thresholds,
+        tasks=task_service(db, peers),
+    )
+
+
+def guidance_service(db: AsyncSession, peers: MatchingPeers) -> GuidanceService:
+    return GuidanceService(db, model=peers.model, bands=peers.settings.band_thresholds)
+
+
+def search_service(db: AsyncSession, peers: MatchingPeers) -> SearchService:
+    return SearchService(
+        db,
+        model=peers.model,
+        embeddings=peers.embeddings,
+        notes=peers.notes,
+        min_similarity=peers.settings.search_min_similarity,
+        page_size_max=peers.settings.search_page_size_max,
+    )
+
+
+def shortlist_service(db: AsyncSession, peers: MatchingPeers) -> ShortlistService:
+    return ShortlistService(db, candidate=peers.candidate, tasks=task_service(db, peers))
+
+
+def snapshot_sync(db: AsyncSession, peers: MatchingPeers) -> SnapshotSync:
+    return SnapshotSync(
+        db,
+        profiles=peers.profiles,
+        notes=peers.notes,
+        jobs=peers.jobs,
+        embeddings=peers.embeddings,
+    )
+
+
+def worker_services(db: AsyncSession, peers: MatchingPeers) -> WorkerServices:
+    return WorkerServices(
+        sync=snapshot_sync(db, peers),
+        matches=match_service(db, peers),
+        guidance=guidance_service(db, peers),
+        shortlist=shortlist_service(db, peers),
+        tasks=task_service(db, peers),
+    )

@@ -704,8 +704,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       database, 631 passed / 1 skipped with it; `alembic check` clean.
     - _Requirements: 7.1, 7.2, 7.5, 7.6, 7.7_
 
-- [ ] 15. ai-matching-service: routers and wiring
-  - [ ] 15.1 User-facing and internal routers
+- [x] 15. ai-matching-service: routers and wiring
+  - [x] 15.1 User-facing and internal routers
     - Create `app/api/matches.py` (`GET /matches/me`, `GET /matches/me/jobs/{job_id}`),
       `app/api/guidance.py` (`GET /guidance/me`, `GET /guidance/me/jobs/{job_id}`),
       `app/api/admin_matching.py` (`GET /admin/jobs/{job_id}/ranking`,
@@ -715,18 +715,62 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       (`POST /internal/profile-events`, `POST /internal/job-events`, 202, behind
       `require_internal_key`); role dependencies at the router; include all in
       `app/api/router.py`
+    - Done 2026-11-14. Decisions the task left open:
+      (a) Language: the answer language is `?lang=`, else the first supported
+      language of `Accept-Language`, else English. The frontend does not send
+      `lang` yet; a Candidate whose browser is not set to their UI language gets
+      English until it does (frontend follow-up for spec 11 or Tasneem).
+      (b) `POST /admin/jobs/{id}/shortlist` answers 201 with the entry, also on
+      a repeat, which returns the existing entry and writes nothing more.
+      `POST .../ranking/recompute` answers 202 `{accepted, marked}`.
+      (c) Search is in `admin_matching.py`, as the task says; the design sketch
+      named a separate `search.py`.
+      (d) 422 uses the error envelope with `field` on the matching routes only
+      (design: "422 naming the field"). The parse and erasure routes keep
+      FastAPI's default body, which candidate-service's client reads.
+      (e) Every Candidate payload goes through `self_checked`, the last
+      `is_self_safe` check; a failure is a server error, never a response.
+      (f) `POST /internal/profile-events` and `/job-events` only schedule a
+      task and answer `{accepted: true}` at once; a pending task for the same
+      target is reused. Their bodies carry identifiers only.
     - _Requirements: 3.1, 3.5, 4.1, 4.2, 4.4, 4.8, 5.10, 7.1, 7.2_
-  - [ ] 15.2 Application wiring
+  - [x] 15.2 Application wiring
     - In `app/main.py` build the identity, profile, job, notes and embedding
       clients, the `MatchWorker` and `Reconciler`, register them in the lifespan
       next to `ParseWorker`, and expose services through `app/api/deps.py`
       factories (`get_match_service`, `get_guidance_service`, `get_search_service`,
       `get_shortlist_service`, `get_task_service`)
+    - Done 2026-11-14. Decisions the task left open:
+      (a) `app/wiring.py` holds `MatchingPeers` (the guarded model and embedding
+      clients, the notes, job and profile clients, candidate-service's client
+      and the match queue) and one factory per service. The routers (through
+      `deps.py`) and the worker use the same factories, so both are configured
+      alike.
+      (b) The match worker has its own queue; the reconciler starts after both
+      queues, and stops first at shutdown. With `MATCH_RECONCILE_INTERVAL_SECONDS`
+      `0` there is no periodic pass.
+      (c) Every model and embedding call is wrapped in `LoggedModelClient` and
+      `LoggedEmbeddingClient`; `ParseWorker` keeps the raw model as before.
+      (d) The profile client reuses `INTERNAL_SERVICE_KEY`. No new setting.
     - _Requirements: 8.1, 8.3, 8.6_
-  - [ ] 15.3 API tests
+  - [x] 15.3 API tests
     - `tests/api/test_matching_api.py`: 401/403/404 matrix for self and admin
       endpoints; self payloads contain no admin-only fields; internal endpoints
       refuse without the key; 202 on events
+    - Done 2026-11-14. `tests/api/test_matching_api.py` (65, no database: 401
+      and 403 for every role on every route, a guard that fails for any future
+      matching route without credentials, 404, 409 and 422 envelopes, Candidate
+      payload shapes and the last privacy check, language choice, internal
+      events), `tests/api/test_matching_api_db.py` (9: HTTP event, task, worker,
+      stored results read by a Candidate and an HL_Admin; a note is quoted to
+      the admin only; a candidate sees only their own record; recommendation
+      flow; recompute; search) and `tests/api/test_app_wiring.py` (2).
+      ai-matching-service: 546 passed / 162 skipped without a database, 707
+      passed / 1 skipped with it; `alembic check` clean. The real app was also
+      started against the local database: an event with the key became a task,
+      the worker synced the fixture job and finished it; without the key the
+      answer was 401; a reconcile pass failed cleanly with candidate-service
+      down and the loop kept running.
     - _Requirements: 3.6, 3.7, 3.8, 5.10, NFR 1.1, NFR 1.2_
 
 - [ ] 16. ai-matching-service: evaluation set
@@ -818,11 +862,6 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   through `MatchSelf`. The Candidate routes must return only `MatchSelf` /
   `NotConfirmedOut`, never a `MatchAdmin`, and should run `is_self_safe` on the
   payload.
-- **For task 15 (wiring, from task 14).** `app/main.py` needs a second queue
-  for match tasks (`build_queue` again), `MatchWorker` started on it with a
-  `WorkerServices` factory, `Reconciler.start()`, and at shutdown
-  `reconciler.stop()`, `worker.stop()`, `queue.stop()`. The internal event
-  routes only call `MatchTaskService.schedule`; they never sync or compute.
 - **Database-marked tests: executed locally, still skipped in CI (2026-11-11).**
   CI runs `uv run pytest` with no PostgreSQL service, so every `integration`
   test is skipped there. On 2026-11-11 the full suites of both services were run

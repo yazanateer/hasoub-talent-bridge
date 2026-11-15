@@ -88,6 +88,16 @@
 > AI-usable note reaches the score within an hour at the default cadence unless
 > an HL_Admin asks for a recompute. `ReconcileReport` is `full`, `requeued`,
 > `jobs_scheduled`, `candidates_scheduled`, `pairs_scheduled`. No new settings.
+>
+> **Revision 2026-11-14 (task 15, routers and wiring).** The answer language of
+> the Candidate and admin routes is `?lang=`, then `Accept-Language`, then
+> English. `POST /admin/jobs/{id}/shortlist` answers 201 also on a repeat (the
+> existing entry); recompute answers 202 `{accepted, marked}`. Search lives in
+> `app/api/admin_matching.py`, not a separate `search.py`. A 422 on a matching
+> route uses the error envelope with `field`; the parse and erasure routes keep
+> FastAPI's default body. `app/wiring.py` builds the services for a session from
+> `MatchingPeers`, for the routers and the worker alike; the match worker has its
+> own queue. Candidate payloads pass `self_checked` before they leave.
 
 ## Overview
 

@@ -1,10 +1,13 @@
 """One envelope for the matching errors: {"error": {"code", "message", "field?", "detail?"}}.
 
-Only ``ServiceError`` is mapped here. The parse and erasure routes keep FastAPI's
-default error bodies, which candidate-service's typed client is written against.
+``ServiceError`` is mapped here, and request validation errors of the matching
+routes. The parse and erasure routes keep FastAPI's default error bodies, which
+candidate-service's typed client is written against.
 """
 
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.schemas.errors import ErrorBody, ErrorResponse
@@ -41,5 +44,34 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
+async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
+    """422 in the envelope, naming the field, on the matching routes (5.8).
+
+    The parse and erasure routes keep FastAPI's default body, which
+    candidate-service's client reads; the matching routes carry the tag.
+    """
+    assert isinstance(exc, RequestValidationError)
+    route = request.scope.get("route")
+    if "matching" not in (getattr(route, "tags", None) or []):
+        return await request_validation_exception_handler(request, exc)
+    errors = exc.errors()
+    first = errors[0] if errors else {}
+    # loc is ("body" | "query" | "path", "<field>", ...): the first name is the field.
+    names = [part for part in first.get("loc", ()) if isinstance(part, str)]
+    field = names[1] if len(names) > 1 else (names[0] if names else None)
+    body = ErrorResponse(
+        error=ErrorBody(
+            code="validation_error",
+            message=str(first.get("msg", "The request is not valid.")),
+            field=field,
+        )
+    )
+    return JSONResponse(
+        body.model_dump(mode="json", exclude_none=True),
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ServiceError, _service_error)
+    app.add_exception_handler(RequestValidationError, _validation_error)
