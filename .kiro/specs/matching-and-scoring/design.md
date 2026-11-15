@@ -75,6 +75,29 @@
 > schedules `timeline_retry`; a refused one is not retried.
 > `ShortlistService.redeliver_override` serves the retry. `list_for_job` takes
 > the session. `ShortlistEntryOut` carries `override`.
+>
+> **Revision 2026-11-14 (task 14, worker and reconciler).** `MatchWorker` also
+> handles `timeline_retry` and takes its own `JobQueue` instance. A failed task
+> is sent again after a delay (30 s times the attempt number), not at once; one
+> failing pair does not stop the others of a task. `Reconciler` only schedules
+> and does more than pull C1 and C4 with `since`: it re-sends waiting tasks
+> (the in-memory queue does not survive a restart), compares notes fingerprints
+> (AI-usable notes have no change event), and on a full pass (the first and
+> every 12th) schedules what the owners no longer list and the Stale results
+> nothing else will replace. Consequence to know: a candidate's first
+> AI-usable note reaches the score within an hour at the default cadence unless
+> an HL_Admin asks for a recompute. `ReconcileReport` is `full`, `requeued`,
+> `jobs_scheduled`, `candidates_scheduled`, `pairs_scheduled`. No new settings.
+>
+> **Revision 2026-11-14 (task 15, routers and wiring).** The answer language of
+> the Candidate and admin routes is `?lang=`, then `Accept-Language`, then
+> English. `POST /admin/jobs/{id}/shortlist` answers 201 also on a repeat (the
+> existing entry); recompute answers 202 `{accepted, marked}`. Search lives in
+> `app/api/admin_matching.py`, not a separate `search.py`. A 422 on a matching
+> route uses the error envelope with `field`; the parse and erasure routes keep
+> FastAPI's default body. `app/wiring.py` builds the services for a session from
+> `MatchingPeers`, for the routers and the worker alike; the match worker has its
+> own queue. Candidate payloads pass `self_checked` before they leave.
 
 ## Overview
 

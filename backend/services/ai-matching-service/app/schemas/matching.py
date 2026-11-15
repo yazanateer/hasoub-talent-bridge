@@ -7,6 +7,7 @@ a ranking (3.7). No shape carries an internal address or a storage reference
 (NFR 1.3).
 """
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -215,3 +216,48 @@ def is_self_safe(payload: Any) -> bool:
     if isinstance(payload, list):
         return all(is_self_safe(item) for item in payload)
     return True
+
+
+class UnsafeSelfPayload(RuntimeError):
+    """A Candidate-facing payload carried admin-only data; the response is not sent."""
+
+
+def self_checked[T: BaseModel | Sequence[BaseModel]](payload: T) -> T:
+    """Return a Candidate-facing payload after the last privacy check (NFR 1.2).
+
+    The ``*Self`` shapes cannot hold admin-only fields; this guards against a
+    future change that lets one through. A failure is a server error, never a
+    response with the data in it.
+    """
+    items = [payload] if isinstance(payload, BaseModel) else payload
+    if not all(is_self_safe(item.model_dump(mode="json")) for item in items):
+        raise UnsafeSelfPayload("a Candidate-facing payload carried admin-only data")
+    return payload
+
+
+class RecomputeAcceptedOut(BaseModel):
+    """202 for a requested recompute: the results marked Stale until the worker is done."""
+
+    accepted: bool = True
+    marked: int
+
+
+class ProfileEventIn(BaseModel):
+    """C3: a Candidate confirmed a CV version. Only identifiers travel (NFR 1.3)."""
+
+    record_id: Annotated[str, Field(min_length=1, max_length=64)]
+    facts_version_id: Annotated[str, Field(max_length=64)] | None = None
+    occurred_at: datetime | None = None
+
+
+class JobEventIn(BaseModel):
+    """C5: a Job was created, edited or closed."""
+
+    job_id: Annotated[str, Field(min_length=1, max_length=64)]
+    version: int | None = None
+    status: Annotated[str, Field(max_length=32)] | None = None
+    occurred_at: datetime | None = None
+
+
+class EventAcceptedOut(BaseModel):
+    accepted: bool = True

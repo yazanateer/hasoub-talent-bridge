@@ -641,8 +641,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       database).
     - _Requirements: 4.4, 4.5, 4.6, 4.7_
 
-- [ ] 14. ai-matching-service: MatchWorker and Reconciler
-  - [ ] 14.1 Task processing
+- [x] 14. ai-matching-service: MatchWorker and Reconciler
+  - [x] 14.1 Task processing
     - Create `app/worker/match_worker.py` (`MatchWorker.handle(task_id)`:
       `candidate_changed` → sync candidate, compute every open job pair and
       guidance; `job_changed` → sync job, compute every eligible candidate;
@@ -650,21 +650,62 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       kept Stale on failure, `failure_count` incremented) and
       `app/services/tasks.py` (`MatchTaskService.enqueue(kind, record_id,
       job_id)` idempotent on the pending-task index, using the existing `JobQueue`)
+    - Done 2026-11-14. Decisions the task left open:
+      (a) `MatchTaskService.enqueue` is the `TaskEnqueuer` that `MatchService`
+      and `ShortlistService` already call; `schedule` is the same and returns
+      the task id, or None when a task for the target is already pending. Also
+      `claim` (queued tasks only, counts the attempt), `finish` and
+      `requeue_pending`.
+      (b) The worker gets its own queue instance: `JobQueue.start` takes one
+      handler, so parse jobs and match tasks cannot share one.
+      (c) One failing pair does not stop the others of the task. The failed pair
+      is marked Stale with `failure_count + 1`, the rest is computed, and the
+      task is then retried; the retry repeats only what failed (7.7).
+      (d) A retry is sent again after a delay (30 s times the attempt number)
+      instead of at once, so three attempts do not all hit a provider that is
+      still down. After `MATCH_MAX_ATTEMPTS` the task is `failed`.
+      (e) `job_changed` refreshes every general guidance only when the job's
+      version or status really changed; a recompute an HL_Admin asked for
+      leaves guidance alone.
+      (f) `MatchService.rollback` was added so the worker can abandon a
+      half-done computation before it records the failure.
     - _Requirements: 7.1, 7.2, 7.5, 7.6, 7.7_
-  - [ ] 14.2 Reconciler
+  - [x] 14.2 Reconciler
     - Create `app/worker/reconciler.py` (`run_once`: pull C1 and C4 with `since`
       = last run, enqueue tasks for changed identifiers; `start`/`stop` with
       `MATCH_RECONCILE_INTERVAL_SECONDS`, `0` disables)
+    - Done 2026-11-14. The reconciler only schedules; the worker refreshes and
+      computes. Beyond the task text:
+      (a) The first pass and every 12th are full passes (everything is compared,
+      not only what changed since); `since` reaches 60 s before the last pass.
+      (b) Every pass re-sends the tasks still waiting, which is what brings the
+      in-memory queue back after a restart.
+      (c) AI-usable notes have no change event. Each pass compares the notes
+      fingerprint of the snapshots that hold notes; a full pass compares all.
+      So a candidate's first AI-usable note reaches the score within an hour at
+      the default cadence, a later edit within five minutes, and at once when
+      an HL_Admin asks for a recompute.
+      (d) A full pass schedules the records and open jobs the owner no longer
+      lists (the worker then removes or closes them) and the Stale results that
+      nothing is scheduled to replace, except pairs that already failed
+      `MATCH_MAX_ATTEMPTS` times.
+      (e) A pass that fails (an owner is down) does not move `since`; the loop
+      keeps running.
     - _Requirements: 7.1, 7.2, 7.5_
-  - [ ] 14.3 Tests
+  - [x] 14.3 Tests
     - Integration: event → task → results computed and previous ones Stale during
       recompute; job edit recomputes all pairs; unchanged inputs produce no second
       compute; failing model → Stale kept, retries bounded; reconcile heals a
       missed event
+    - Done 2026-11-14. `tests/services/test_tasks.py` (7),
+      `tests/worker/test_match_worker.py` (17), `tests/worker/test_reconciler.py`
+      (9), all against a real database, and `tests/worker/test_reconciler_loop.py`
+      (3, no database). ai-matching-service: 479 passed / 153 skipped without a
+      database, 631 passed / 1 skipped with it; `alembic check` clean.
     - _Requirements: 7.1, 7.2, 7.5, 7.6, 7.7_
 
-- [ ] 15. ai-matching-service: routers and wiring
-  - [ ] 15.1 User-facing and internal routers
+- [x] 15. ai-matching-service: routers and wiring
+  - [x] 15.1 User-facing and internal routers
     - Create `app/api/matches.py` (`GET /matches/me`, `GET /matches/me/jobs/{job_id}`),
       `app/api/guidance.py` (`GET /guidance/me`, `GET /guidance/me/jobs/{job_id}`),
       `app/api/admin_matching.py` (`GET /admin/jobs/{job_id}/ranking`,
@@ -674,18 +715,62 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       (`POST /internal/profile-events`, `POST /internal/job-events`, 202, behind
       `require_internal_key`); role dependencies at the router; include all in
       `app/api/router.py`
+    - Done 2026-11-14. Decisions the task left open:
+      (a) Language: the answer language is `?lang=`, else the first supported
+      language of `Accept-Language`, else English. The frontend does not send
+      `lang` yet; a Candidate whose browser is not set to their UI language gets
+      English until it does (frontend follow-up for spec 11 or Tasneem).
+      (b) `POST /admin/jobs/{id}/shortlist` answers 201 with the entry, also on
+      a repeat, which returns the existing entry and writes nothing more.
+      `POST .../ranking/recompute` answers 202 `{accepted, marked}`.
+      (c) Search is in `admin_matching.py`, as the task says; the design sketch
+      named a separate `search.py`.
+      (d) 422 uses the error envelope with `field` on the matching routes only
+      (design: "422 naming the field"). The parse and erasure routes keep
+      FastAPI's default body, which candidate-service's client reads.
+      (e) Every Candidate payload goes through `self_checked`, the last
+      `is_self_safe` check; a failure is a server error, never a response.
+      (f) `POST /internal/profile-events` and `/job-events` only schedule a
+      task and answer `{accepted: true}` at once; a pending task for the same
+      target is reused. Their bodies carry identifiers only.
     - _Requirements: 3.1, 3.5, 4.1, 4.2, 4.4, 4.8, 5.10, 7.1, 7.2_
-  - [ ] 15.2 Application wiring
+  - [x] 15.2 Application wiring
     - In `app/main.py` build the identity, profile, job, notes and embedding
       clients, the `MatchWorker` and `Reconciler`, register them in the lifespan
       next to `ParseWorker`, and expose services through `app/api/deps.py`
       factories (`get_match_service`, `get_guidance_service`, `get_search_service`,
       `get_shortlist_service`, `get_task_service`)
+    - Done 2026-11-14. Decisions the task left open:
+      (a) `app/wiring.py` holds `MatchingPeers` (the guarded model and embedding
+      clients, the notes, job and profile clients, candidate-service's client
+      and the match queue) and one factory per service. The routers (through
+      `deps.py`) and the worker use the same factories, so both are configured
+      alike.
+      (b) The match worker has its own queue; the reconciler starts after both
+      queues, and stops first at shutdown. With `MATCH_RECONCILE_INTERVAL_SECONDS`
+      `0` there is no periodic pass.
+      (c) Every model and embedding call is wrapped in `LoggedModelClient` and
+      `LoggedEmbeddingClient`; `ParseWorker` keeps the raw model as before.
+      (d) The profile client reuses `INTERNAL_SERVICE_KEY`. No new setting.
     - _Requirements: 8.1, 8.3, 8.6_
-  - [ ] 15.3 API tests
+  - [x] 15.3 API tests
     - `tests/api/test_matching_api.py`: 401/403/404 matrix for self and admin
       endpoints; self payloads contain no admin-only fields; internal endpoints
       refuse without the key; 202 on events
+    - Done 2026-11-14. `tests/api/test_matching_api.py` (65, no database: 401
+      and 403 for every role on every route, a guard that fails for any future
+      matching route without credentials, 404, 409 and 422 envelopes, Candidate
+      payload shapes and the last privacy check, language choice, internal
+      events), `tests/api/test_matching_api_db.py` (9: HTTP event, task, worker,
+      stored results read by a Candidate and an HL_Admin; a note is quoted to
+      the admin only; a candidate sees only their own record; recommendation
+      flow; recompute; search) and `tests/api/test_app_wiring.py` (2).
+      ai-matching-service: 546 passed / 162 skipped without a database, 707
+      passed / 1 skipped with it; `alembic check` clean. The real app was also
+      started against the local database: an event with the key became a task,
+      the worker synced the fixture job and finished it; without the key the
+      answer was 401; a reconcile pass failed cleanly with candidate-service
+      down and the loop kept running.
     - _Requirements: 3.6, 3.7, 3.8, 5.10, NFR 1.1, NFR 1.2_
 
 - [ ] 16. ai-matching-service: evaluation set
@@ -805,6 +890,12 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   nothing calls `sync_candidate` when an erasure happens, the periodic reconcile
   lists only records that exist, and `job_shortlist`, `override_log` and
   `model_invocation` rows keep the record id.
+  Update 2026-11-14 (task 14): there is now a trigger, a slow one. A full
+  reconcile pass (the first after start-up and every 12th, one hour at the
+  default cadence) schedules every snapshot the owner no longer lists, and the
+  worker then deletes its snapshot, match results and guidance. Still open: an
+  immediate trigger from `ErasureService`, and the `job_shortlist`,
+  `override_log` and `model_invocation` rows.
 
 - Spec 6 has implemented C2 (the AI_Notes_Contract); `NOTES_SOURCE_KIND=http`
   with `INTERNAL_AI_NOTES_TOKEN` switches from `NoNotesClient` once task 5.3

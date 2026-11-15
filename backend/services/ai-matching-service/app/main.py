@@ -6,13 +6,22 @@ from fastapi import FastAPI
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
 from app.clients.candidate import HttpStatusCallbackClient
+from app.clients.candidate_profiles import HttpCandidateProfileClient
 from app.clients.identity import HttpIdentityClient
+from app.clients.jobs import build_job_client
+from app.clients.notes import build_notes_client
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker
+from app.services.embeddings import build_embedding_client
+from app.services.invocations import LoggedEmbeddingClient, LoggedModelClient, SqlInvocationSink
 from app.services.model_client import build_model_client
 from app.services.queue import build_queue
+from app.services.tasks import MatchTaskService
 from app.services.text_extraction import TesseractOcr
+from app.wiring import MatchingPeers, worker_services
+from app.worker.match_worker import MatchWorker
 from app.worker.parse_worker import ParseWorker
+from app.worker.reconciler import Reconciler
 
 
 def create_app() -> FastAPI:
@@ -20,6 +29,8 @@ def create_app() -> FastAPI:
     # Background_Queue_Interface and Model_Client_Interface, selected by
     # QUEUE_KIND and MODEL_CLIENT_KIND; unknown kinds fail startup.
     queue = build_queue(settings)
+    # Match tasks have their own queue: a queue delivers to one handler.
+    match_queue = build_queue(settings)
     model = build_model_client(settings)
     candidate_client = HttpStatusCallbackClient(
         base_url=settings.candidate_service_base_url,
@@ -31,23 +42,71 @@ def create_app() -> FastAPI:
         base_url=settings.identity_service_base_url,
         timeout_seconds=settings.identity_client_timeout_seconds,
     )
+    # The inputs of matching: confirmed profiles, AI-usable notes and open jobs,
+    # each from the service that owns them. Unknown kinds fail startup (8.6).
+    profiles = HttpCandidateProfileClient(
+        base_url=settings.candidate_service_base_url,
+        timeout_seconds=settings.candidate_client_timeout_seconds,
+        internal_key=settings.internal_service_key,
+    )
+    notes = build_notes_client(settings)
+    jobs = build_job_client(settings)
+    # Every model and embedding call is guarded and logged, without its content.
+    sink = SqlInvocationSink(lambda: get_sessionmaker()())
+    peers = MatchingPeers(
+        settings=settings,
+        model=LoggedModelClient(model, sink),
+        embeddings=LoggedEmbeddingClient(build_embedding_client(settings), sink),
+        notes=notes,
+        jobs=jobs,
+        profiles=profiles,
+        candidate=candidate_client,
+        queue=match_queue,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        # With the local queue the worker runs in this process; with SQS it will
-        # run as its own task (infra-baseline).
-        worker = ParseWorker(
+        # With the local queue the workers run in this process; with SQS they will
+        # run as their own task (infra-baseline).
+        parse_worker = ParseWorker(
             sessions=get_sessionmaker(),
             candidate=candidate_client,
             model=model,
             ocr=TesseractOcr(),
             ocr_threshold=settings.ocr_threshold,
         )
-        await queue.start(worker.handle)
+        match_worker = MatchWorker(
+            sessions=get_sessionmaker(),
+            services=lambda db: worker_services(db, peers),
+            queue=match_queue,
+            max_attempts=settings.match_max_attempts,
+        )
+        reconciler = Reconciler(
+            sessions=get_sessionmaker(),
+            tasks=lambda db: MatchTaskService(db, match_queue),
+            profiles=profiles,
+            notes=notes,
+            jobs=jobs,
+            interval_seconds=settings.match_reconcile_interval_seconds,
+            max_attempts=settings.match_max_attempts,
+        )
+        await queue.start(parse_worker.handle)
+        await match_queue.start(match_worker.handle)
+        # The first pass re-queues what a restart lost and finds what was missed
+        # while the service was down; an interval of 0 turns the loop off.
+        await reconciler.start()
         yield
+        await reconciler.stop()
+        await match_queue.stop()
+        await match_worker.stop()
         await queue.stop()
         await candidate_client.aclose()
         await identity_client.aclose()
+        await profiles.aclose()
+        for client in (notes, jobs):
+            close = getattr(client, "aclose", None)
+            if close is not None:
+                await close()
 
     application = FastAPI(
         title="AI Matching Service",
@@ -57,6 +116,7 @@ def create_app() -> FastAPI:
     )
     application.state.queue = queue
     application.state.identity_client = identity_client
+    application.state.matching = peers
     register_error_handlers(application)
     application.include_router(api_router)
     return application
