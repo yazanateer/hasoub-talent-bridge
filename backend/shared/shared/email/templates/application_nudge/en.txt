@@ -1,0 +1,13 @@
+Any news on your application to ${company_name}?
+
+Hello,
+
+A little while ago you told us you submitted your application for ${job_title} at ${company_name}. We have not seen an update since.
+
+Please take a moment to update its status, whatever the news is: an interview, an answer from the company, or no reply yet.
+
+${applications_url}
+
+Keeping your applications up to date helps HasoubLabs support you.
+
+— HasoubLabs

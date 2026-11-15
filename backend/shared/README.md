@@ -32,7 +32,8 @@ typed clients in their own `app/clients/`, never through shared domain code.
 
 Wiring a service to this package requires an approved spec that names it. The
 transactional-email spec names two consumers, `identity-service` and
-`candidate-service`. Each declares an editable `[tool.uv.sources]` path
+`candidate-service`; applications-external-flow names `application-service` as a
+third. Each declares an editable `[tool.uv.sources]` path
 dependency on `../../shared` and builds its image with context `backend/`,
 copying only `shared/` and its own directory. The package is a library vendored
 into each image, not a running service. The other services declare no

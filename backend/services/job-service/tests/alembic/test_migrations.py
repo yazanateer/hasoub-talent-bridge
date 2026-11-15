@@ -14,7 +14,7 @@ SERVICE_DIR = Path(__file__).resolve().parents[2]
 
 @pytest.mark.integration
 @requires_db
-async def test_alembic_upgrade_head_applies_foundation_revision() -> None:
+async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     database_url = os.environ["DATABASE_URL"]
 
     result = subprocess.run(
@@ -33,4 +33,4 @@ async def test_alembic_upgrade_head_applies_foundation_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0001_foundation"
+    assert version == "0002_job_tables"

@@ -11,20 +11,30 @@ from app.db.session import get_sessionmaker
 from app.services.auth_provider import build_auth_provider
 from app.services.email_delivery import SqlDeliveryStore
 from app.services.notifications import EmailTokenNotifier, LoggingTokenNotifier, TokenNotifier
+from app.services.referrer_notifications import (
+    EmailReferrerNotifier,
+    LoggingReferrerNotifier,
+    ReferrerNotifier,
+)
 
 KNOWN_TOKEN_NOTIFIERS = ("logging", "email")
 
 
-def build_token_notifier(settings: Settings) -> TokenNotifier:
-    """Select the implementation named by TOKEN_NOTIFIER; an unknown value fails startup.
+def build_notifiers(settings: Settings) -> tuple[TokenNotifier, ReferrerNotifier]:
+    """Select the implementations named by TOKEN_NOTIFIER; an unknown value fails startup.
 
     The email sender is built (and EMAIL_SENDER validated) once per process
     either way, so a bad email configuration never waits for the first send.
+    With ``email``, one DeliveryEngine serves the token and referrer-decision
+    notifiers.
     """
     sender = build_email_sender(settings)
     name = settings.token_notifier.strip().lower()
     if name == "logging":
-        return LoggingTokenNotifier(reveal_tokens=settings.app_env == "dev")
+        return (
+            LoggingTokenNotifier(reveal_tokens=settings.app_env == "dev"),
+            LoggingReferrerNotifier(),
+        )
     if name == "email":
         engine = DeliveryEngine(
             sender=sender,
@@ -34,11 +44,20 @@ def build_token_notifier(settings: Settings) -> TokenNotifier:
             max_attempts=settings.email_max_attempts,
             dedup_window_seconds=settings.email_dedup_window_seconds,
         )
-        return EmailTokenNotifier(engine, link_base_url=settings.email_link_base_url)
+        return (
+            EmailTokenNotifier(engine, link_base_url=settings.email_link_base_url),
+            EmailReferrerNotifier(
+                engine, get_sessionmaker(), link_base_url=settings.email_link_base_url
+            ),
+        )
     raise ValueError(
         f"TOKEN_NOTIFIER={settings.token_notifier!r} is not known; "
         f"expected one of: {', '.join(KNOWN_TOKEN_NOTIFIERS)}"
     )
+
+
+def build_token_notifier(settings: Settings) -> TokenNotifier:
+    return build_notifiers(settings)[0]
 
 
 def create_app() -> FastAPI:
@@ -55,7 +74,9 @@ def create_app() -> FastAPI:
     )
     application.state.auth_provider = auth_provider
     # Resolved once per process; an unknown TOKEN_NOTIFIER or EMAIL_SENDER fails startup.
-    application.state.token_notifier = build_token_notifier(settings)
+    token_notifier, referrer_notifier = build_notifiers(settings)
+    application.state.token_notifier = token_notifier
+    application.state.referrer_notifier = referrer_notifier
     register_error_handlers(application)
     application.include_router(api_router)
     return application

@@ -1,14 +1,119 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.email.settings import EmailSettings
+
+from app.services.nudges import Thresholds, validate_thresholds
+
+# Upper bound on every peer request timeout (applications-external-flow 13.5).
+MAX_PEER_TIMEOUT_SECONDS = 10.0
+# Local-development shared secrets. Only usable while APP_ENV=dev: create_app()
+# refuses them in any other environment (NFR 2.2).
+DEV_IDENTITY_INTERNAL_API_KEY = "local-dev-identity-internal-key"
+DEV_JOB_INTERNAL_API_KEY = "local-dev-job-internal-key"
+DEV_CANDIDATE_INTERNAL_KEY = "dev-internal-key"
+DEV_APPLICATION_INTERNAL_API_KEY = "local-dev-application-internal-key"
+# Selector values; cloud implementations are added by infra-baseline (spec 12).
+KNOWN_SWEEP_TRIGGERS = ("local", "disabled")
+KNOWN_QUEUE_KINDS = ("local",)
+KNOWN_NOTIFIERS = ("logging", "email")
 
 
-class Settings(BaseSettings):
+class ApplicationServiceConfigError(RuntimeError):
+    """An application-service setting is unusable; the service must not start."""
+
+
+class Settings(BaseSettings, EmailSettings):
+    # EMAIL_* keys (transactional-email) are inherited from EmailSettings.
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str
     app_env: str = "dev"
     service_name: str = "application-service"
+
+    # identity-service: GET /auth/me (caller's bearer token) and
+    # GET /internal/v1/accounts/{id}/contact (the key below).
+    identity_service_base_url: str = "http://localhost:8001"
+    identity_internal_api_key: str = DEV_IDENTITY_INTERNAL_API_KEY
+    identity_client_timeout_seconds: float = Field(default=5.0, gt=0, le=MAX_PEER_TIMEOUT_SECONDS)
+
+    # job-service Job_Read_Contract v1: /internal/v1/jobs*.
+    job_service_base_url: str = "http://localhost:8003"
+    job_internal_api_key: str = DEV_JOB_INTERNAL_API_KEY
+    job_client_timeout_seconds: float = Field(default=5.0, gt=0, le=MAX_PEER_TIMEOUT_SECONDS)
+
+    # candidate-service: GET /candidates/me (caller's bearer token) and
+    # /internal/v1/applications/* (X-Internal-Key; equals its INTERNAL_SERVICE_KEY).
+    candidate_service_base_url: str = "http://localhost:8002"
+    candidate_internal_key: str = DEV_CANDIDATE_INTERNAL_KEY
+    candidate_client_timeout_seconds: float = Field(default=5.0, gt=0, le=MAX_PEER_TIMEOUT_SECONDS)
+
+    # Key job-service presents on this service's Referral_Count_Contract.
+    application_internal_api_key: str = DEV_APPLICATION_INTERNAL_API_KEY
+
+    # Nudge_Thresholds, in days from the start of a Nudge_Cycle (8.12).
+    nudge_email_after_days: int = 7
+    nudge_attention_after_days: int = 14
+    stale_after_days: int = 30
+
+    # Stale_Sweep and background work.
+    sweep_trigger: str = "local"
+    sweep_interval_seconds: int = Field(default=60, gt=0)
+    sweep_batch_size: int = Field(default=100, gt=0)
+    queue_kind: str = "local"
+    notifier: str = "logging"
+    nudge_email_max_attempts: int = Field(default=5, ge=1)
+    placement_retry_seconds: int = Field(default=300, gt=0)
+
+    @property
+    def thresholds(self) -> Thresholds:
+        return validate_thresholds(
+            self.nudge_email_after_days, self.nudge_attention_after_days, self.stale_after_days
+        )
+
+
+def _check_selector(name: str, value: str, known: tuple[str, ...]) -> None:
+    if value.strip().lower() not in known:
+        raise ApplicationServiceConfigError(
+            f"{name}={value!r} is not known; expected one of: {', '.join(known)}"
+        )
+
+
+def check_settings(settings: Settings) -> None:
+    """Startup refusals: unknown selectors, invalid thresholds, and the
+    placeholder internal keys outside dev."""
+    _check_selector("SWEEP_TRIGGER", settings.sweep_trigger, KNOWN_SWEEP_TRIGGERS)
+    _check_selector("QUEUE_KIND", settings.queue_kind, KNOWN_QUEUE_KINDS)
+    _check_selector("NOTIFIER", settings.notifier, KNOWN_NOTIFIERS)
+    try:
+        validate_thresholds(
+            settings.nudge_email_after_days,
+            settings.nudge_attention_after_days,
+            settings.stale_after_days,
+        )
+    except ValueError as exc:
+        raise ApplicationServiceConfigError(str(exc)) from exc
+    if settings.app_env != "dev":
+        defaults = (
+            (
+                "IDENTITY_INTERNAL_API_KEY",
+                settings.identity_internal_api_key,
+                DEV_IDENTITY_INTERNAL_API_KEY,
+            ),
+            ("JOB_INTERNAL_API_KEY", settings.job_internal_api_key, DEV_JOB_INTERNAL_API_KEY),
+            ("CANDIDATE_INTERNAL_KEY", settings.candidate_internal_key, DEV_CANDIDATE_INTERNAL_KEY),
+            (
+                "APPLICATION_INTERNAL_API_KEY",
+                settings.application_internal_api_key,
+                DEV_APPLICATION_INTERNAL_API_KEY,
+            ),
+        )
+        for name, value, default in defaults:
+            if value == default:
+                raise ApplicationServiceConfigError(
+                    f"{name} must be set to a non-default value when APP_ENV is not 'dev'"
+                )
 
 
 @lru_cache

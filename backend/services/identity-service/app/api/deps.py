@@ -15,6 +15,8 @@ from app.services.auth import AuthService
 from app.services.auth_provider import AuthProvider, InvalidTokenError
 from app.services.errors import AuthenticationRequired, Forbidden
 from app.services.notifications import TokenNotifier
+from app.services.referrer_notifications import ReferrerNotifier
+from app.services.referrers import ReferrerService
 from app.services.session import Session
 
 AccountLookup = Callable[[uuid.UUID], Awaitable[Account | None]]
@@ -29,6 +31,11 @@ def get_auth_provider(request: Request) -> AuthProvider:
 
 def get_token_notifier(request: Request) -> TokenNotifier:
     notifier: TokenNotifier = request.app.state.token_notifier
+    return notifier
+
+
+def get_referrer_notifier(request: Request) -> ReferrerNotifier:
+    notifier: ReferrerNotifier = request.app.state.referrer_notifier
     return notifier
 
 
@@ -93,3 +100,11 @@ def get_account_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> AccountService:
     return AccountService(db, provider, settings, clock)
+
+
+def get_referrer_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    notifier: ReferrerNotifier = Depends(get_referrer_notifier),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> ReferrerService:
+    return ReferrerService(db, notifier, clock)

@@ -608,5 +608,262 @@
       "empty": "لا توجد بعد درجات ملاءمة لهذا المرشّح.",
       "jobUnknown": "وظيفة"
     }
+  },
+  "referrer": {
+    "profile": {
+      "title": "ملفك كمُحيل",
+      "fullName": "الاسم الكامل",
+      "companyName": "جهة العمل",
+      "jobTitle": "المسمى الوظيفي",
+      "profileUrl": "رابط الملف المهني (اختياري)",
+      "submit": "إرسال للموافقة",
+      "saving": "جارٍ الحفظ...",
+      "saved": "تم حفظ ملفك.",
+      "pendingBody": "تراجع HasoubLabs ملفك. يمكنك نشر وظائف إحالة بعد الموافقة عليه.",
+      "approvedBody": "تمت الموافقة عليك. يمكنك نشر وظائف الإحالة وإدارتها.",
+      "declinedBody": "لم تتمكن HasoubLabs من الموافقة على ملفك كمُحيل.",
+      "declineMessageLabel": "رسالة من HasoubLabs",
+      "editNote": "يمكنك تعديل ملفك فقط أثناء انتظار الموافقة."
+    },
+    "state": {
+      "Pending_Approval": "بانتظار الموافقة",
+      "Approved": "تمت الموافقة",
+      "Declined": "مرفوض"
+    },
+    "queue": {
+      "title": "المُحيلون بانتظار الموافقة",
+      "empty": "لا يوجد مُحيلون بانتظار الموافقة.",
+      "approve": "موافقة",
+      "decline": "رفض",
+      "declineMessage": "رسالة إلى المُحيل",
+      "confirmDecline": "إرسال الرفض",
+      "contactEmail": "البريد الإلكتروني للتواصل",
+      "submittedAt": "تاريخ الإرسال"
+    },
+    "errors": {
+      "validation": "تحقّق من هذا الحقل.",
+      "profile_exists": "لقد أرسلت ملفك كمُحيل مسبقًا.",
+      "profile_not_editable": "لم يعد بالإمكان تعديل ملفك.",
+      "approval_transition_not_permitted": "تم البت في هذا المُحيل مسبقًا.",
+      "dependency_unavailable": "إحدى الخدمات غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
+      "generic": "حدث خطأ ما. حاول مرة أخرى."
+    }
+  },
+  "jobs": {
+    "fields": {
+      "title": "المسمى الوظيفي",
+      "companyName": "الشركة",
+      "location": "الموقع",
+      "isRemote": "عن بُعد",
+      "employmentType": "نوع التوظيف",
+      "seniority": "مستوى الخبرة",
+      "description": "الوصف",
+      "requiredSkills": "المهارات المطلوبة",
+      "nice_to_have_skills": "مهارات مرغوبة",
+      "salaryMin": "الحد الأدنى للراتب السنوي",
+      "salaryMax": "الحد الأقصى للراتب السنوي",
+      "salaryCurrency": "العملة (مثل ILS)",
+      "applicationLink": "رابط التقديم",
+      "expiryDate": "تاريخ الانتهاء",
+      "source": "المصدر",
+      "status": "الحالة",
+      "postedBy": "نشرها",
+      "revision": "المراجعة",
+      "createdAt": "تاريخ الإنشاء",
+      "skillsHint": "مهارة واحدة في كل سطر."
+    },
+    "status": {
+      "Open": "مفتوحة",
+      "Paused": "متوقفة مؤقتًا",
+      "Closed": "مغلقة"
+    },
+    "source": {
+      "HL_Posted": "نشرتها HasoubLabs",
+      "Referral": "إحالة"
+    },
+    "employmentType": {
+      "Full_Time": "دوام كامل",
+      "Part_Time": "دوام جزئي",
+      "Contract": "عقد",
+      "Internship": "تدريب"
+    },
+    "seniority": {
+      "Junior": "مبتدئ",
+      "Mid": "متوسط الخبرة",
+      "Senior": "خبير",
+      "Lead": "قيادي"
+    },
+    "actions": {
+      "create": "نشر وظيفة",
+      "save": "حفظ",
+      "pause": "إيقاف مؤقت",
+      "resume": "إعادة فتح",
+      "close": "إغلاق",
+      "edit": "تعديل",
+      "confirmClose": "إغلاق هذه الوظيفة؟ لا يمكن إعادة فتح وظيفة مغلقة.",
+      "cancel": "إلغاء",
+      "loadMore": "عرض المزيد"
+    },
+    "reason": {
+      "Created": "أُنشئت",
+      "Paused": "أُوقفت مؤقتًا",
+      "Resumed": "أُعيد فتحها",
+      "Closed": "أُغلقت",
+      "Expired": "انتهت صلاحيتها"
+    },
+    "system": "النظام",
+    "history": {
+      "reason": "التغيير",
+      "actor": "بواسطة"
+    },
+    "filters": {
+      "any": "الكل"
+    },
+    "referralAvailable": "إحالة متاحة",
+    "referralCount": {
+      "label": "المرشحون الذين أُحيلوا عبر رابطك",
+      "unavailable": "غير متاح بعد"
+    },
+    "referrer": {
+      "title": "وظائف الإحالة الخاصة بك",
+      "empty": "لم تنشر أي وظيفة بعد.",
+      "notApproved": "نشر الوظائف غير متاح بعد.",
+      "pendingExplain": "ملفك كمُحيل بانتظار موافقة HasoubLabs. يمكنك نشر الوظائف بعد الموافقة عليه.",
+      "declinedExplain": "رُفض ملفك كمُحيل، لذا لا يمكنك نشر الوظائف."
+    },
+    "admin": {
+      "title": "الوظائف",
+      "empty": "لا توجد وظائف مطابقة.",
+      "filters": "تصفية الوظائف",
+      "searchPlaceholder": "ابحث في المسمى أو الشركة",
+      "history": "سجل الحالة",
+      "referrerUnavailable": "اسم المُحيل غير متاح",
+      "createTitle": "نشر وظيفة",
+      "editTitle": "تعديل الوظيفة"
+    },
+    "candidate": {
+      "title": "الوظائف المتاحة",
+      "empty": "لا توجد وظائف متاحة تطابق عوامل التصفية.",
+      "notAvailable": "يصبح تصفح الوظائف متاحًا بعد موافقة HasoubLabs على ملفك.",
+      "filters": "تصفية الوظائف",
+      "detailTitle": "تفاصيل الوظيفة",
+      "remote": "عن بُعد فقط"
+    },
+    "errors": {
+      "validation": "تحقّق من هذا الحقل.",
+      "forbidden": "غير مسموح لك بذلك.",
+      "referrer_not_approved": "ملفك كمُحيل غير موافق عليه، لذا لا يمكنك إدارة الوظائف.",
+      "browsing_not_available": "تصفح الوظائف غير متاح لحسابك بعد.",
+      "job_closed": "هذه الوظيفة مغلقة ولا يمكن تعديلها.",
+      "transition_not_permitted": "لم يعد تغيير الحالة هذا ممكنًا. تم تحديث الوظيفة.",
+      "dependency_unavailable": "إحدى الخدمات غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
+      "not_found": "لم يتم العثور على هذه الوظيفة.",
+      "generic": "حدث خطأ ما. حاول مرة أخرى."
+    }
+  },
+  "applications": {
+    "title": "طلباتي",
+    "apply": "قدّم",
+    "applying": "جارٍ التقديم...",
+    "iSubmitted": "قدّمت طلبي",
+    "reactivate": "حدّث هذا الطلب",
+    "reactivateHint": "لم يصلنا تحديث عن هذا الطلب منذ فترة. أخبرنا أين وصل لإعادته.",
+    "empty": "لا توجد لديك طلبات بعد. افتح وظيفة واختر «قدّم».",
+    "browseJobs": "تصفّح الوظائف المفتوحة",
+    "statusLabel": "حالة الطلب",
+    "updateStatus": "تحديث الحالة",
+    "openLink": "افتح صفحة التقديم",
+    "popupBlocked": "حظر المتصفح فتح علامة تبويب جديدة. استخدم هذا الرابط لفتح صفحة التقديم لدى الشركة:",
+    "applied": "سُجّل اهتمامك. قدّم عبر موقع الشركة، ثم عُد وأخبرنا أنك قدّمت.",
+    "detailsUnavailable": "تفاصيل الوظيفة غير متاحة مؤقتًا.",
+    "candidateUnavailable": "تفاصيل المرشح غير متاحة مؤقتًا.",
+    "jobClosed": "هذه الوظيفة لم تعد مفتوحة.",
+    "status": {
+      "Interested": "مهتم",
+      "Submitted": "تم التقديم",
+      "Interviewing": "في المقابلات",
+      "Offer": "عرض عمل",
+      "Hired": "تم التوظيف",
+      "Rejected": "مرفوض",
+      "Withdrawn": "منسحب",
+      "Declined_By_Candidate": "رُفض العرض",
+      "Stale": "خامل"
+    },
+    "report": {
+      "Submitted": "قدّمت طلبي",
+      "Interviewing": "لديّ مقابلة",
+      "Offer": "تلقيت عرض عمل",
+      "Hired": "تم توظيفي",
+      "Rejected": "تم رفضي",
+      "Withdrawn": "انسحاب",
+      "Declined_By_Candidate": "رفضتُ العرض"
+    },
+    "list": {
+      "job": "الوظيفة",
+      "company": "الشركة",
+      "status": "الحالة",
+      "lastChange": "آخر تحديث",
+      "candidate": "المرشح",
+      "actions": "إجراءات",
+      "viewJob": "عرض الوظيفة"
+    },
+    "filters": {
+      "label": "تصفية الطلبات",
+      "status": "الحالة",
+      "allStatuses": "كل الحالات",
+      "job": "معرّف الوظيفة",
+      "needsAttention": "ما يحتاج إلى متابعة فقط"
+    },
+    "admin": {
+      "title": "الطلبات",
+      "empty": "لا توجد طلبات تطابق عوامل التصفية.",
+      "activeCount": "الطلبات النشطة: {{total}}",
+      "open": "فتح",
+      "detailTitle": "طلب",
+      "candidateFile": "ملف المرشح",
+      "needsAttention": "يحتاج إلى متابعة",
+      "candidateAccount": "حساب المرشح",
+      "createdAt": "تاريخ الإنشاء",
+      "submittedAt": "أول تقديم",
+      "placement": "التوظيف",
+      "placementStatus": {
+        "Pending": "قيد الانتظار",
+        "Succeeded": "تم تعيين حالة المرشح «موظَّف»",
+        "Conflict": "تعذّر تعيين حالة المرشح «موظَّف»"
+      },
+      "back": "كل الطلبات"
+    },
+    "override": {
+      "action": "تجاوز الحالة",
+      "newStatus": "الحالة الجديدة",
+      "choose": "اختر حالة",
+      "confirmTitle": "تجاوز حالة هذا الطلب؟",
+      "confirmBody": "تغيير الحالة من {{from}} إلى {{to}}. يُسجَّل التغيير باسمك.",
+      "confirm": "تجاوز",
+      "cancel": "إلغاء"
+    },
+    "timeline": {
+      "title": "السجل الزمني",
+      "from": "من",
+      "to": "إلى",
+      "actor": "بواسطة",
+      "when": "التاريخ",
+      "created": "إنشاء",
+      "override": "تجاوز",
+      "actorKind": {
+        "Candidate": "المرشح",
+        "HL_Admin": "مشرف HL",
+        "System": "النظام"
+      }
+    },
+    "errors": {
+      "jobNotOpen": "هذه الوظيفة لم تعد مفتوحة لطلبات جديدة.",
+      "applyNotAvailable": "يصبح التقديم متاحًا بعد موافقة HasoubLabs على ملفك.",
+      "transitionNotPermitted": "لم يعد هذا التغيير في الحالة ممكنًا. تم تحديث الطلب.",
+      "notFound": "لم يُعثر على هذا الطلب.",
+      "dependencyUnavailable": "إحدى الخدمات غير متاحة مؤقتًا. حاول مجددًا بعد قليل.",
+      "invalidLink": "تعذّر فتح رابط التقديم لهذه الوظيفة.",
+      "generic": "حدث خطأ. حاول مجددًا."
+    }
   }
 }

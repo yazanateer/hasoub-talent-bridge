@@ -1,0 +1,65 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Backend Engineer",
+      "company_name": "Acme",
+      "location": "Haifa",
+      "is_remote": false,
+      "employment_type": "Full_Time",
+      "seniority": "Mid",
+      "description": "Build and run our Python services.",
+      "required_skills": [
+        "Python",
+        "PostgreSQL"
+      ],
+      "nice_to_have_skills": [
+        "Docker"
+      ],
+      "salary": null,
+      "application_link": "https://acme.example/careers/backend-engineer",
+      "source": "HL_Posted",
+      "posted_by": "6f1c2b9e-3d4a-4f5b-9c8d-1a2b3c4d5e6f",
+      "status": "Open",
+      "expiry_date": "2026-12-31",
+      "is_open": true,
+      "revision": 1,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z",
+      "closed_reason": null,
+      "closed_at": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "title": "Backend Engineer",
+      "company_name": "Acme",
+      "location": "Haifa",
+      "is_remote": false,
+      "employment_type": "Full_Time",
+      "seniority": "Mid",
+      "description": "Build and run our Python services.",
+      "required_skills": [
+        "Python",
+        "PostgreSQL"
+      ],
+      "nice_to_have_skills": [
+        "Docker"
+      ],
+      "salary": null,
+      "application_link": "https://acme.example/careers/backend-engineer",
+      "source": "HL_Posted",
+      "posted_by": "6f1c2b9e-3d4a-4f5b-9c8d-1a2b3c4d5e6f",
+      "status": "Closed",
+      "expiry_date": "2026-12-31",
+      "is_open": false,
+      "revision": 2,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-20T12:00:00Z",
+      "closed_reason": "Closed",
+      "closed_at": "2026-11-20T12:00:00Z"
+    }
+  ],
+  "not_found": [
+    "00000000-0000-4000-8000-0000000000ff"
+  ]
+}

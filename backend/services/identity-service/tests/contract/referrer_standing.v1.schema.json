@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "ApprovalState": {
+      "description": "Referrer_Profile approval state (referrers-and-jobs). Carried only here, never as a Role.",
+      "enum": [
+        "Pending_Approval",
+        "Approved",
+        "Declined"
+      ],
+      "title": "ApprovalState",
+      "type": "string"
+    },
+    "Role": {
+      "enum": [
+        "HL_Admin",
+        "Candidate",
+        "Referrer"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "account_id": {
+      "format": "uuid",
+      "title": "Account Id",
+      "type": "string"
+    },
+    "role": {
+      "$ref": "#/$defs/Role"
+    },
+    "approval_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ApprovalState"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "full_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Full Name"
+    },
+    "company_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Company Name"
+    }
+  },
+  "required": [
+    "account_id",
+    "role",
+    "approval_state",
+    "full_name",
+    "company_name"
+  ],
+  "title": "ReferrerStandingRead",
+  "type": "object"
+}

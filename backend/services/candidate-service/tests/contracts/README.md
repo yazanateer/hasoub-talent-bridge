@@ -1,0 +1,14 @@
+# Contract fixtures owned by candidate-service
+
+Golden JSON for the internal contracts this service serves to
+application-service (applications-external-flow). The provider guard tests in
+`tests/api/test_internal_applications.py` fail when the real responses differ
+from these files (a field added, removed or retyped).
+
+| File | Contract | Consumer copy |
+|------|----------|---------------|
+| `applications_lookup_v1.json` | `POST /internal/v1/applications/candidates/lookup` | `backend/services/application-service/tests/contracts/applications_lookup_v1.json` |
+| `applications_placement_v1.json` | `POST /internal/v1/applications/placements` | `backend/services/application-service/tests/contracts/applications_placement_v1.json` |
+
+Change a contract here first, then re-copy the file to the consumer. The two
+copies must stay identical.

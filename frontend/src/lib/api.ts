@@ -21,6 +21,22 @@ function isCredentialRequest(url: string | undefined): boolean {
   return CREDENTIAL_PATHS.some((path) => url?.endsWith(path));
 }
 
+// 403s the calling page explains itself (referrers-and-jobs 18.2, 18.5;
+// applications-external-flow 1.8): a Candidate not yet Approved_Active, browsing
+// or applying, or a Referrer not yet approved. Every other 403 still goes to the
+// not-authorized view.
+const PAGE_HANDLED_FORBIDDEN_CODES = new Set([
+  "browsing_not_available",
+  "referrer_not_approved",
+  "apply_not_available",
+]);
+
+function forbiddenCode(data: unknown): string | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const error = (data as { error?: { code?: unknown } }).error;
+  return typeof error?.code === "string" ? error.code : undefined;
+}
+
 export function installAuthInterceptors(instance: AxiosInstance): void {
   instance.interceptors.request.use((config) => {
     const token = getAccessToken();
@@ -33,7 +49,12 @@ export function installAuthInterceptors(instance: AxiosInstance): void {
       if (error.response?.status === 401) {
         clearSession();
         navigateTo(SIGN_IN_PATH);
-      } else if (error.response?.status === 403) {
+      } else if (
+        error.response?.status === 403 &&
+        !PAGE_HANDLED_FORBIDDEN_CODES.has(
+          forbiddenCode(error.response.data) ?? "",
+        )
+      ) {
         // Authenticated but not permitted: keep the session.
         navigateTo(NOT_AUTHORIZED_PATH);
       }

@@ -1,0 +1,221 @@
+{
+  "$defs": {
+    "EmploymentType": {
+      "enum": [
+        "Full_Time",
+        "Part_Time",
+        "Contract",
+        "Internship"
+      ],
+      "title": "EmploymentType",
+      "type": "string"
+    },
+    "JobReason": {
+      "description": "Reason code on a Job_Status_History entry.",
+      "enum": [
+        "Created",
+        "Paused",
+        "Resumed",
+        "Closed",
+        "Expired"
+      ],
+      "title": "JobReason",
+      "type": "string"
+    },
+    "JobSource": {
+      "enum": [
+        "HL_Posted",
+        "Referral"
+      ],
+      "title": "JobSource",
+      "type": "string"
+    },
+    "JobStatus": {
+      "enum": [
+        "Open",
+        "Paused",
+        "Closed"
+      ],
+      "title": "JobStatus",
+      "type": "string"
+    },
+    "SalaryRange": {
+      "additionalProperties": false,
+      "description": "Annual salary range. Bounds (non-negative, min <= max, ``^[A-Z]{3}$``) are\nchecked by ``validate_job_fields`` so every offending field is reported together.",
+      "properties": {
+        "minimum": {
+          "title": "Minimum",
+          "type": "integer"
+        },
+        "maximum": {
+          "title": "Maximum",
+          "type": "integer"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum",
+        "currency"
+      ],
+      "title": "SalaryRange",
+      "type": "object"
+    },
+    "Seniority": {
+      "enum": [
+        "Junior",
+        "Mid",
+        "Senior",
+        "Lead"
+      ],
+      "title": "Seniority",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "company_name": {
+      "title": "Company Name",
+      "type": "string"
+    },
+    "location": {
+      "title": "Location",
+      "type": "string"
+    },
+    "is_remote": {
+      "title": "Is Remote",
+      "type": "boolean"
+    },
+    "employment_type": {
+      "$ref": "#/$defs/EmploymentType"
+    },
+    "seniority": {
+      "$ref": "#/$defs/Seniority"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "required_skills": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Required Skills",
+      "type": "array"
+    },
+    "nice_to_have_skills": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Nice To Have Skills",
+      "type": "array"
+    },
+    "salary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SalaryRange"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "application_link": {
+      "title": "Application Link",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/JobSource"
+    },
+    "posted_by": {
+      "format": "uuid",
+      "title": "Posted By",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/JobStatus"
+    },
+    "expiry_date": {
+      "format": "date",
+      "title": "Expiry Date",
+      "type": "string"
+    },
+    "is_open": {
+      "title": "Is Open",
+      "type": "boolean"
+    },
+    "revision": {
+      "title": "Revision",
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "closed_reason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JobReason"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "closed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Closed At"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "company_name",
+    "location",
+    "is_remote",
+    "employment_type",
+    "seniority",
+    "description",
+    "required_skills",
+    "nice_to_have_skills",
+    "salary",
+    "application_link",
+    "source",
+    "posted_by",
+    "status",
+    "expiry_date",
+    "is_open",
+    "revision",
+    "created_at",
+    "updated_at",
+    "closed_reason",
+    "closed_at"
+  ],
+  "title": "JobContractRead",
+  "type": "object"
+}

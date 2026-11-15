@@ -1,6 +1,23 @@
 from fastapi import APIRouter
 
-from app.api import health
+from app.api import (
+    admin_applications,
+    candidate_applications,
+    health,
+    internal_referral_counts,
+)
 
 api_router = APIRouter()
 api_router.include_router(health.router, prefix="/health", tags=["health"])
+api_router.include_router(
+    candidate_applications.router,
+    prefix="/candidate/applications",
+    tags=["candidate-applications"],
+)
+api_router.include_router(
+    admin_applications.router, prefix="/admin/applications", tags=["admin-applications"]
+)
+# Referral_Count_Contract v1: service-to-service only; never routed publicly.
+api_router.include_router(
+    internal_referral_counts.router, prefix="/internal/v1/referral-counts", tags=["internal"]
+)

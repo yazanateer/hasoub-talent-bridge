@@ -1,8 +1,8 @@
 # Context root for the services built with context backend/ (identity-service,
-# candidate-service). Only shared/ and the one service being built are needed;
-# the other services build from their own directory and stay out of this context.
+# candidate-service, application-service). Only shared/ and the one service being
+# built are needed; the other services build from their own directory and stay
+# out of this context.
 services/job-service
-services/application-service
 services/ai-matching-service
 
 # Folded in from the per-service .dockerignore files.

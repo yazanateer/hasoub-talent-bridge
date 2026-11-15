@@ -24,6 +24,31 @@ describe("locale files", () => {
     expect(keys(locale as Tree).sort()).toEqual(english);
   });
 
+  it("has the referrer and jobs scopes (referrers-and-jobs)", () => {
+    for (const scope of [
+      "referrer.profile",
+      "referrer.state",
+      "referrer.queue",
+      "referrer.errors",
+      "jobs.fields",
+      "jobs.status",
+      "jobs.source",
+      "jobs.employmentType",
+      "jobs.seniority",
+      "jobs.actions",
+      "jobs.reason",
+      "jobs.referralCount",
+      "jobs.referrer",
+      "jobs.admin",
+      "jobs.candidate",
+      "jobs.errors",
+    ]) {
+      expect(english.some((key) => key.startsWith(`${scope}.`))).toBe(true);
+    }
+    expect(english).toContain("jobs.referralAvailable");
+    expect(english).toContain("jobs.system");
+  });
+
   it("has every auth string in all three languages", () => {
     for (const scope of [
       "signIn",

@@ -608,5 +608,262 @@
       "empty": "This candidate has no job scores yet.",
       "jobUnknown": "Job"
     }
+  },
+  "referrer": {
+    "profile": {
+      "title": "Your referrer profile",
+      "fullName": "Full name",
+      "companyName": "Employer",
+      "jobTitle": "Job title",
+      "profileUrl": "Professional profile URL (optional)",
+      "submit": "Submit for approval",
+      "saving": "Saving...",
+      "saved": "Your profile was saved.",
+      "pendingBody": "HasoubLabs is reviewing your profile. You can post referral jobs once it is approved.",
+      "approvedBody": "You are approved. You can post and manage referral jobs.",
+      "declinedBody": "HasoubLabs could not approve your referrer profile.",
+      "declineMessageLabel": "Message from HasoubLabs",
+      "editNote": "You can edit your profile only while it is awaiting approval."
+    },
+    "state": {
+      "Pending_Approval": "Pending approval",
+      "Approved": "Approved",
+      "Declined": "Declined"
+    },
+    "queue": {
+      "title": "Referrers awaiting approval",
+      "empty": "No referrers are waiting for approval.",
+      "approve": "Approve",
+      "decline": "Decline",
+      "declineMessage": "Message to the referrer",
+      "confirmDecline": "Send decline",
+      "contactEmail": "Contact email",
+      "submittedAt": "Submitted"
+    },
+    "errors": {
+      "validation": "Check this field.",
+      "profile_exists": "You already submitted a referrer profile.",
+      "profile_not_editable": "Your profile can no longer be edited.",
+      "approval_transition_not_permitted": "This referrer has already been decided.",
+      "dependency_unavailable": "A service is temporarily unavailable. Try again shortly.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "jobs": {
+    "fields": {
+      "title": "Job title",
+      "companyName": "Company",
+      "location": "Location",
+      "isRemote": "Remote",
+      "employmentType": "Employment type",
+      "seniority": "Seniority",
+      "description": "Description",
+      "requiredSkills": "Required skills",
+      "nice_to_have_skills": "Nice-to-have skills",
+      "salaryMin": "Minimum annual salary",
+      "salaryMax": "Maximum annual salary",
+      "salaryCurrency": "Currency (e.g. ILS)",
+      "applicationLink": "Application link",
+      "expiryDate": "Expiry date",
+      "source": "Source",
+      "status": "Status",
+      "postedBy": "Posted by",
+      "revision": "Revision",
+      "createdAt": "Created",
+      "skillsHint": "One skill per line."
+    },
+    "status": {
+      "Open": "Open",
+      "Paused": "Paused",
+      "Closed": "Closed"
+    },
+    "source": {
+      "HL_Posted": "Posted by HasoubLabs",
+      "Referral": "Referral"
+    },
+    "employmentType": {
+      "Full_Time": "Full time",
+      "Part_Time": "Part time",
+      "Contract": "Contract",
+      "Internship": "Internship"
+    },
+    "seniority": {
+      "Junior": "Junior",
+      "Mid": "Mid-level",
+      "Senior": "Senior",
+      "Lead": "Lead"
+    },
+    "actions": {
+      "create": "Post a job",
+      "save": "Save",
+      "pause": "Pause",
+      "resume": "Reopen",
+      "close": "Close",
+      "edit": "Edit",
+      "confirmClose": "Close this job? A closed job cannot be reopened.",
+      "cancel": "Cancel",
+      "loadMore": "Load more"
+    },
+    "reason": {
+      "Created": "Created",
+      "Paused": "Paused",
+      "Resumed": "Reopened",
+      "Closed": "Closed",
+      "Expired": "Expired"
+    },
+    "system": "System",
+    "history": {
+      "reason": "Change",
+      "actor": "By"
+    },
+    "filters": {
+      "any": "Any"
+    },
+    "referralAvailable": "Referral available",
+    "referralCount": {
+      "label": "Candidates referred through your link",
+      "unavailable": "Not available yet"
+    },
+    "referrer": {
+      "title": "Your referral jobs",
+      "empty": "You have not posted a job yet.",
+      "notApproved": "Posting jobs is not available yet.",
+      "pendingExplain": "Your referrer profile is awaiting approval by HasoubLabs. You can post jobs once it is approved.",
+      "declinedExplain": "Your referrer profile was declined, so you cannot post jobs."
+    },
+    "admin": {
+      "title": "Jobs",
+      "empty": "No jobs match.",
+      "filters": "Filter jobs",
+      "searchPlaceholder": "Search title or company",
+      "history": "Status history",
+      "referrerUnavailable": "Referrer name unavailable",
+      "createTitle": "Post a job",
+      "editTitle": "Edit job"
+    },
+    "candidate": {
+      "title": "Open jobs",
+      "empty": "No open jobs match your filters.",
+      "notAvailable": "Job browsing becomes available once HasoubLabs approves your profile.",
+      "filters": "Filter jobs",
+      "detailTitle": "Job details",
+      "remote": "Remote only"
+    },
+    "errors": {
+      "validation": "Check this field.",
+      "forbidden": "You are not allowed to do this.",
+      "referrer_not_approved": "Your referrer profile is not approved, so you cannot manage jobs.",
+      "browsing_not_available": "Job browsing is not available for your account yet.",
+      "job_closed": "This job is closed and cannot be edited.",
+      "transition_not_permitted": "This status change is no longer possible. The job was refreshed.",
+      "dependency_unavailable": "A service is temporarily unavailable. Try again shortly.",
+      "not_found": "This job was not found.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "applications": {
+    "title": "My applications",
+    "apply": "Apply",
+    "applying": "Applying...",
+    "iSubmitted": "I submitted my application",
+    "reactivate": "Update this application",
+    "reactivateHint": "This application went quiet. Tell us where it stands to bring it back.",
+    "empty": "You have no applications yet. Open a job and choose Apply.",
+    "browseJobs": "Browse open jobs",
+    "statusLabel": "Application status",
+    "updateStatus": "Update status",
+    "openLink": "Open the application page",
+    "popupBlocked": "Your browser blocked the new tab. Use this link to open the company's application page:",
+    "applied": "Your interest is recorded. Apply on the company's site, then come back and tell us you submitted.",
+    "detailsUnavailable": "Job details are temporarily unavailable.",
+    "candidateUnavailable": "Candidate details are temporarily unavailable.",
+    "jobClosed": "This job is no longer open.",
+    "status": {
+      "Interested": "Interested",
+      "Submitted": "Submitted",
+      "Interviewing": "Interviewing",
+      "Offer": "Offer",
+      "Hired": "Hired",
+      "Rejected": "Rejected",
+      "Withdrawn": "Withdrawn",
+      "Declined_By_Candidate": "Offer declined",
+      "Stale": "Stale"
+    },
+    "report": {
+      "Submitted": "I submitted my application",
+      "Interviewing": "I have an interview",
+      "Offer": "I received an offer",
+      "Hired": "I was hired",
+      "Rejected": "I was rejected",
+      "Withdrawn": "Withdraw",
+      "Declined_By_Candidate": "I declined the offer"
+    },
+    "list": {
+      "job": "Job",
+      "company": "Company",
+      "status": "Status",
+      "lastChange": "Last update",
+      "candidate": "Candidate",
+      "actions": "Actions",
+      "viewJob": "View job"
+    },
+    "filters": {
+      "label": "Filter applications",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "job": "Job ID",
+      "needsAttention": "Needs attention only"
+    },
+    "admin": {
+      "title": "Applications",
+      "empty": "No applications match these filters.",
+      "activeCount": "Active applications: {{total}}",
+      "open": "Open",
+      "detailTitle": "Application",
+      "candidateFile": "Candidate file",
+      "needsAttention": "Needs attention",
+      "candidateAccount": "Candidate account",
+      "createdAt": "Created",
+      "submittedAt": "First submitted",
+      "placement": "Placement",
+      "placementStatus": {
+        "Pending": "Pending",
+        "Succeeded": "Candidate marked Placed",
+        "Conflict": "Could not mark the candidate Placed"
+      },
+      "back": "All applications"
+    },
+    "override": {
+      "action": "Override status",
+      "newStatus": "New status",
+      "choose": "Choose a status",
+      "confirmTitle": "Override this application's status?",
+      "confirmBody": "Change the status from {{from}} to {{to}}. The change is recorded with your name.",
+      "confirm": "Override",
+      "cancel": "Cancel"
+    },
+    "timeline": {
+      "title": "Timeline",
+      "from": "From",
+      "to": "To",
+      "actor": "By",
+      "when": "When",
+      "created": "Created",
+      "override": "Override",
+      "actorKind": {
+        "Candidate": "Candidate",
+        "HL_Admin": "HL Admin",
+        "System": "System"
+      }
+    },
+    "errors": {
+      "jobNotOpen": "This job is no longer open for new applications.",
+      "applyNotAvailable": "Applying becomes available once HasoubLabs approves your profile.",
+      "transitionNotPermitted": "This status change is no longer possible. The application was refreshed.",
+      "notFound": "This application was not found.",
+      "dependencyUnavailable": "A service is temporarily unavailable. Try again shortly.",
+      "invalidLink": "This job's application link cannot be opened.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }
