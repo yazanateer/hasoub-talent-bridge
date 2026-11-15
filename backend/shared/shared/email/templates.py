@@ -48,6 +48,8 @@ TEMPLATE_IDS = (
     # referrers-and-jobs: the HL approval decision on a Referrer_Profile.
     "referrer_approved",
     "referrer_declined",
+    # applications-external-flow: the nudge after a quiet period in Submitted.
+    "application_nudge",
 )
 
 

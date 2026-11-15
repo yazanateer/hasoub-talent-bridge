@@ -59,7 +59,7 @@ Task completion criteria:
 
 ## Tasks
 
-- [ ] 1. application-service foundation: dependencies, settings, clock
+- [x] 1. application-service foundation: dependencies, settings, clock
   - In `pyproject.toml` add runtime `httpx>=0.28.1` (move it out of dev only) and `hasoub-shared-notifications` with `[tool.uv.sources] … = { path = "../../shared", editable = true }`; refresh `uv.lock`.
   - Rewrite `Dockerfile` on the `candidate-service` pattern (build context `backend/`, copies `shared/` and this service); adjust `backend/.dockerignore` so `services/application-service` is not excluded.
   - Add `app/core/clock.py` (`Clock`, `utcnow`).
@@ -68,18 +68,18 @@ Task completion criteria:
   - Write `tests/core/test_config.py`.
   - _Requirements: 8.12, 13.5, NFR 2.2, NFR 4.2_
 
-- [ ] 2. Status enums and transition rules (pure)
+- [x] 2. Status enums and transition rules (pure)
   - Create `app/services/transitions.py` with `ApplicationStatus`, `ActorKind`, `TERMINAL`, `ACTIVE`, `SUBMISSION_STATUSES`, `SELF_REPORT` (the 16 pairs), `SYSTEM_RULES`, `decide`, `allowed_targets`.
   - Write `tests/services/test_transitions.py`: exhaustive 9x9 matrix for Candidate, System and HL_Admin; no Candidate exit from a Terminal_Status; `Submitted -> Stale` only for System; Admin never to `Stale` or to self.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.10, 4.8, 5.1, 5.3, 5.5_
 
-- [ ] 3. Nudge threshold math (pure)
+- [x] 3. Nudge threshold math (pure)
   - Create `app/services/nudges.py` with `Thresholds`, `validate_thresholds`, `DueActions`, `due_actions`.
   - Replace the inline threshold check from task 1 with `validate_thresholds` so startup fails on invalid thresholds.
   - Write `tests/services/test_nudges.py` (6d23h, 7d, 13d, 14d, 29d, 30d, 31d; equal, descending, zero, negative values).
   - _Requirements: 8.1, 8.2, 8.12, 9.1_
 
-- [ ] 4. Data model and migration
+- [x] 4. Data model and migration
   - Create `app/models/enums.py`, `application.py`, `application_timeline.py`, `email_delivery.py` (`DeliveryRecordMixin`) and register them in `app/models/__init__.py` and Alembic `env.py`.
   - `application`: all columns, the unique constraint `uq_application_candidate_job`, the five indexes, CHECK constraints on status and placement status (`native_enum=False`), `candidate_account_id` and `job_id` marked immutable on the ORM model.
   - `application_timeline_entry`: append-only; ORM update/delete raises `TimelineEntryImmutable`.
@@ -87,93 +87,93 @@ Task completion criteria:
   - Write `tests/test_migrations.py` (upgrade, downgrade, constraint and index names) and model tests (duplicate pair rejected by the database, timeline immutability, immutable columns); `requires_db`.
   - _Requirements: 2.1, 2.3, 2.6, 3.1, 6.2, 6.7, 9.10, NFR 3.1_
 
-- [ ] 5. Errors, session, error envelope, schemas
+- [x] 5. Errors, session, error envelope, schemas
   - Create `app/services/errors.py` (`ServiceError` family: `ValidationFailed`, `AuthenticationRequired`, `Forbidden`, `ApplyNotAvailable`, `NotFound`, `JobNotOpen`, `TransitionNotPermitted(current_status)`, `DependencyUnavailable`), `app/services/session.py` (`Role`, `Session`) and `app/api/errors.py` (same envelope as `job-service`).
   - Create `app/schemas/common.py`, `candidate.py`, `admin.py`, `contract.py` exactly as in the design: `extra="forbid"` on request bodies, `Stale` rejected by the status validator, separate Candidate and Admin response schemas, no score field anywhere.
   - Write `tests/schemas/test_schemas.py`.
   - _Requirements: 4.5, 5.5, 6.5, 7.9, 7.10, 11.8, 12.8, NFR 2.4_
 
-- [ ] 6. Typed clients
-  - [ ] 6.1 Identity client
+- [x] 6. Typed clients
+  - [x] 6.1 Identity client
     - Create `app/clients/identity.py`: `resolve_session` (`/auth/me`), `get_contact` (`/internal/v1/accounts/{id}/contact`, `X-Internal-Api-Key`), `Recipient`, error types, fixed error strings, timeout from settings.
     - Write `tests/clients/test_identity_client.py` with `MockTransport` (success, 401, unrecognized role, unavailable, contact 404).
     - _Requirements: 8.9, 12.6, 13.4, 13.5, 13.8, 13.14_
-  - [ ] 6.2 Job client
+  - [x] 6.2 Job client
     - Create `app/clients/job.py`: `JobSnapshot`, `get_job` (404 returns `None`), `get_jobs` (batch of up to 100, chunked), `JobUnavailable`; parse only the needed fields with `extra="ignore"`; a peer 401 maps to unavailable and is logged as a configuration error.
     - Write `tests/clients/test_job_client.py` (success, 404, `not_found` in batch, 401, timeout, 500, malformed body, extra fields ignored, error text carries no URL).
     - Copy the golden Job_Read_Contract sample into `tests/contracts/job_read_contract_v1.json` for the mock bodies.
     - _Requirements: 1.6, 1.9, 7.3, 13.2, 13.5, 13.6, 13.14_
-  - [ ] 6.3 Candidate client
+  - [x] 6.3 Candidate client
     - Create `app/clients/candidate.py`: `get_own_lifecycle` (`LifecycleState | NoRecord | Unavailable`), `lookup_candidates`, `request_placement` (`Placed | AlreadyPlaced | Conflict | NoRecord | Unavailable`), header `X-Internal-Key`.
     - Write `tests/clients/test_candidate_client.py`; copy the golden JSON for lookup and placement into `tests/contracts/` as `applications_lookup_v1.json` and `applications_placement_v1.json`.
     - _Requirements: 1.7, 7.11, 7.12, 10.1, 10.5, 13.3, 13.5, 13.7_
 
-- [ ] 7. Authentication and authorization dependencies
+- [x] 7. Authentication and authorization dependencies
   - Create `app/api/deps.py`: `get_bearer_token`, `get_current_session` (401 / 503 / 403), `require_role`, `require_internal_api_key` (constant-time compare, 401 before any lookup), client and service factories reading `app.state`.
   - Create the router skeleton `app/api/router.py` mounting health and empty candidate, admin and internal routers.
   - Write `tests/api/test_deps.py`: no token, invalid token, Disabled, unrecognized role, wrong role, wrong key, identity down.
   - _Requirements: 12.1, 12.3, 12.4, 12.6, 12.7, 12.10, 11.7, 13.8, NFR 2.1_
 
-- [ ] 8. ApplicationService core: the locked transition and Apply
-  - [ ] 8.1 Transition function and Apply
+- [x] 8. ApplicationService core: the locked transition and Apply
+  - [x] 8.1 Transition function and Apply
     - Create `app/services/applications.py` with `_transition` (lock-held; same-status no-op; `decide`; status and `status_changed_at`; `submission_marker_at`; nudge cycle fields; `placement_status = Pending` on `Hired`; one timeline entry) and `apply` following the design's flow, including unique-violation re-select and the post-commit work-item enqueue callback.
     - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 1.9, 1.10, 2.1, 2.2, 2.4, 2.5, 3.6, 3.7, 3.8, 3.9, 13.6, 13.7_
-  - [ ] 8.2 Apply and duplicate-prevention tests
+  - [x] 8.2 Apply and duplicate-prevention tests
     - Write `tests/services/test_apply.py`, `test_duplicate_prevention.py` and `test_job_failures.py` as listed in the design (fake clients, concurrent applies, ineligible lifecycle states, job not open, 503 with no row written); `requires_db`.
     - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 1.9, 1.10, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 13.6, 13.7_
 
-- [ ] 9. Self-report and Override
-  - [ ] 9.1 Service methods
+- [x] 9. Self-report and Override
+  - [x] 9.1 Service methods
     - Add `self_report` (own-row filter, 404 for others, same-status no-op, no job lookup) and `override` (HL_Admin only; any status except `Stale` or the current one; `is_override`; no candidate-service call when leaving `Hired`) to `ApplicationService`, each re-checking the role.
     - _Requirements: 3.6, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 9.6, 9.7, 9.8, 9.9, 9.11, 12.2_
-  - [ ] 9.2 Tests
+  - [x] 9.2 Tests
     - Write `tests/services/test_self_report.py`, `test_override.py`, `test_concurrency.py`; `requires_db`.
     - _Requirements: 3.8, 4.1, 4.2, 4.3, 4.4, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 9.6, 9.8_
 
-- [ ] 10. Reads: candidate and admin views, timeline
+- [x] 10. Reads: candidate and admin views, timeline
   - Add to `ApplicationService`: `list_own`, `get_own`, `get_own_for_job`, `own_history`, `list_admin` (filters status, job, candidate, needs_attention; keyset cursor on `(status_changed_at, id)`; `active_count`), `get_admin` (with timeline). Enrich with one batched job request and one batched candidate lookup per page; degrade to `job: null` / `candidate: null` with the `*_details_available` flags when a peer fails. Compute `allowed_statuses` from `allowed_targets`.
   - Write `tests/services/test_views.py` and `tests/services/test_timeline.py`; `requires_db`.
   - _Requirements: 6.1, 6.3, 6.4, 6.5, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 9.4, 9.5, 12.5_
 
-- [ ] 11. Candidate and admin routers
+- [x] 11. Candidate and admin routers
   - Create `app/api/candidate_applications.py` and `app/api/admin_applications.py` with the routes in the design table (`by-job/{job_id}` registered before `/{id}`), router-level `require_role`, response models, error `responses`; include them in `app/api/router.py`.
   - Write `tests/api/test_candidate_applications.py`, `test_admin_applications.py` and `test_authorization.py` (route x role matrix including Referrer, unrecognized role and Disabled; body-supplied role or account id ignored; OpenAPI exposes the separate schemas).
   - _Requirements: 1.1, 1.4, 4.1, 5.7, 6.4, 6.5, 7.1, 7.5, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.9, 12.10, 13.12_
 
-- [ ] 12. Referral_Count_Contract
+- [x] 12. Referral_Count_Contract
   - Create `app/services/referral_counts.py` (one grouped query over `submission_marker_at IS NOT NULL`; every requested id present, zero filled; no outbound call) and `app/api/internal_referral_counts.py` (`POST /internal/v1/referral-counts`, key dependency, 1 to 100 ids); include in the router with prefix `/internal/v1/referral-counts`; not exposed publicly.
   - Write `tests/services/test_referral_counts.py` (marker rule, survives every later status, `Interested` excluded, admin jump counts, zero for unknown, over 100 → 422, wrong key → 401, no outbound call, a randomized transition-walk test that the count never decreases) and the provider guard test against `tests/contracts/referral_counts_v1.json` (create the golden file).
   - _Requirements: 3.9, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.10, 11.11, 13.9, 13.12, 13.13_
 
-- [ ] 13. Queue, worker plumbing and trigger
+- [x] 13. Queue, worker plumbing and trigger
   - Create `app/worker/queue.py` (`WorkKind`, `WorkItem`, `WorkQueue`, `LocalQueue` with `join`, `build_queue`) and `app/worker/trigger.py` (`SweepTrigger`, `LocalIntervalSweepTrigger`, `DisabledSweepTrigger`, `ManualSweepTrigger`, `build_sweep_trigger`), copied in shape from the `ai-matching-service` queue and `job-service` expiry trigger, not imported.
   - Write `tests/worker/test_queue.py` and trigger tests (order, one failing item does not stop the consumer, clean stop, start tick, disabled).
   - _Requirements: 8.13, 8.14, NFR 1.1, NFR 4.1, NFR 4.2_
 
-- [ ] 14. Nudge email template and notifier
+- [x] 14. Nudge email template and notifier
   - In `backend/shared/shared/email/templates/application_nudge/` add `en.txt`, `ar.txt`, `he.txt` (subject, blank line, body with `${job_title}`, `${company_name}`, `${applications_url}`; no score or internal assessment) and add `application_nudge` to `TEMPLATE_IDS`; run the shared tests.
   - Create `app/services/email_delivery.py` (`SqlDeliveryStore`) and `app/services/notifications.py` (`NudgeNotifier`, `LoggingNudgeNotifier`, `EmailNudgeNotifier`, `build_notifier`); the email notifier uses key `application-nudge:{application_id}:{cycle}`, catches `EmailCapabilityError`, never logs the address.
   - Update `backend/shared/README.md` to name `application-service` as a third consumer.
   - Write `tests/services/test_notifications.py`.
   - _Requirements: 8.8, 8.9, 8.10, NFR 2.3, NFR 4.2_
 
-- [ ] 15. Sweep service
-  - [ ] 15.1 Implementation
+- [x] 15. Sweep service
+  - [x] 15.1 Implementation
     - Create `app/services/sweep.py` with `SweepService.run_once`: (1) stale batches, (2) flag batches, (3) enqueue due nudge emails, (4) enqueue due placements; `FOR UPDATE SKIP LOCKED`, per-batch commit, row re-check under lock, per-row failure isolation, time from the injected `Clock`. Stale uses `_transition` with the System actor.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.13, 9.1, 9.2, 9.3, 9.10, NFR 1.1, NFR 1.3, NFR 3.2_
-  - [ ] 15.2 Tests
+  - [x] 15.2 Tests
     - Write `tests/services/test_sweep_nudges.py`, `test_sweep_catchup.py`, `test_stale_reactivation.py` as listed in the design (6d23h/7d/14d/29d/30d, second tick and concurrent sweeps produce one effect, 10-day catch-up, 31-day row staled with no email or flag, new cycle after reactivation to `Submitted`, none for `Interviewing`/`Offer`, `Interested`/`Interviewing`/`Offer` never nudged); `requires_db`.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.11, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.11, NFR 1.1_
 
-- [ ] 16. Worker handlers and placement
-  - [ ] 16.1 Handlers
+- [x] 16. Worker handlers and placement
+  - [x] 16.1 Handlers
     - Create `app/worker/handlers.py` (`WorkHandler.handle`) and `app/services/placement.py`. NUDGE_EMAIL: unlocked read and verify, job and contact lookups, notifier call, then lock, re-verify and set `nudge_email_sent_at` on `Accepted` or `Sent`, else increment `nudge_email_attempts`. PLACEMENT: find the latest `Hired` actor from the timeline, call `CandidateClient.request_placement` with key `placement:{application_id}`, record `Succeeded`, `Conflict` (no retry) or leave `Pending` with `placement_attempts` and `placement_last_attempt_at`. Never hold a row lock across a peer call.
     - _Requirements: 8.4, 8.8, 8.9, 8.10, 8.11, 10.1, 10.5, 10.6, 10.7, 10.8, 10.11, NFR 1.1, NFR 1.2_
-  - [ ] 16.2 Tests
+  - [x] 16.2 Tests
     - Write `tests/worker/test_handlers.py` and `tests/services/test_placement.py` (email failure and attempts cap, duplicate queue item sends one email, Hired by self and by override, `Succeeded`, `already_placed`, 409 `Conflict` not retried, outage keeps `Hired` and retries after `PLACEMENT_RETRY_SECONDS`, other applications untouched); `requires_db`.
     - _Requirements: 8.10, 8.11, 10.1, 10.5, 10.6, 10.7, 10.8, 10.11_
 
-- [ ] 17. Application wiring in `main.py`
+- [x] 17. Application wiring in `main.py`
   - In `create_app()`: call `check_settings`; build identity, job and candidate clients, the notifier, the email `DeliveryEngine` (as in `candidate-service/app/main.py`), the queue, `SweepService`, `WorkHandler` and the trigger; store them on `app.state`; lifespan starts the queue with the handler and the trigger with `run_once`, and closes clients on shutdown; register error handlers; the enqueue callback used by `ApplicationService` is the queue's `enqueue`.
   - Confirm the service starts and `/health/live`, `/health/ready` still pass with no peer running.
   - Write `tests/test_app_startup.py` (starts with fakes, unknown selectors fail, trigger and queue start and stop).
