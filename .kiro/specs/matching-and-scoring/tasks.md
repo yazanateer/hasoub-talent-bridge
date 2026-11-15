@@ -845,8 +845,8 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       declined dialog sends nothing; search results and no-match state; RTL render
     - _Requirements: 4.4, 4.6, 5.7, NFR 3_
 
-- [ ] 19. Cross-service integration and full-suite verification (no cloud)
-  - [ ] 19.1 End-to-end local flow with fixtures
+- [x] 19. Cross-service integration and full-suite verification (no cloud)
+  - [x] 19.1 End-to-end local flow with fixtures
     - Add marked `integration` tests exercising: candidate confirm in
       `candidate-service` → C3 → `MatchTask` → snapshot → results for every
       fixture job → `GET /matches/me`; admin ranking, search (filter, list, rank),
@@ -856,12 +856,46 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       whole suite runs with `JOB_SOURCE_KIND=fixture`, `NOTES_SOURCE_KIND=none`,
       `EMBEDDING_CLIENT_KIND=local`, `MODEL_CLIENT_KIND=stub` and no network to
       any external provider
+    - Done 2026-11-15. `tests/integration/cross_service.py` and
+      `test_cross_service_flow.py`: a real candidate-service and a real
+      ai-matching-service, each its own `uvicorn` process from its own virtual
+      environment on its own throwaway database, talking over HTTP; only
+      identity-service is a fake. Nothing is overridden. The local providers are
+      set as the task lists, and the databases are dropped afterwards (no rows
+      left behind, no process left running).
+      Flow, in one test: a candidate uploads a CV, ai-matching parses it,
+      candidate-service confirms it and posts C3, the worker pulls C1 and scores
+      the candidate for all 7 open fixture jobs, the Candidate reads own scores
+      (no breakdown) and guidance, the HL_Admin reads ranking, per-candidate
+      matches and filter, list and rank search; recommending below the band is 409
+      then 201, once only, one override log entry, and one
+      `match_override_recommended` on the admin timeline in candidate-service and
+      none on the Candidate's own file. Across the boundary it also checks that no
+      contact detail is in ai-matching's snapshots (NFR 1.3), that the
+      unconfirmed candidate is in no search answer (PRD A1), and that the model
+      invocation log holds ids only (8.4).
+      Second test (PRD A5): a Human_Only and an AI_Usable note are written in
+      candidate-service, the candidate is read again, and neither text is
+      searchable or in any ai-matching table (with `NOTES_SOURCE_KIND=none`).
+      **Opt-in:** it creates databases, so it runs only with
+      `CROSS_SERVICE_ADMIN_URL` set (and `uv` on the PATH); otherwise the 2
+      tests are skipped, as in CI. Run locally against the cluster of
+      `hasoub-local-postgres.sh`: 2 passed in 14 s. ai-matching-service: 563
+      passed / 166 skipped without a database, 726 passed / 3 skipped with
+      `DATABASE_URL`.
     - _Requirements: 4.5, 5.9, 6.2, 7.1, 8.2, 8.3_
-  - [ ] 19.2 Roadmap and documentation sync
+  - [x] 19.2 Roadmap and documentation sync
     - Update `docs/roadmap.md` row 10 status, document the C1–C6 contracts in
       `backend/services/ai-matching-service/README.md` and
       `backend/services/candidate-service/README.md`, and note the `fixture`/`none`
       switches that specs 6 and 7 replace
+    - Done 2026-11-15. READMEs of both services now document the routes, the
+      contracts C1 to C6 (who calls whom, which guard), the local switches and what
+      replaces each (`fixture` by job-service's C4, `none` by the notes contract that
+      spec 6 now ships, `local` and `stub` by the providers of `infra-baseline`), and
+      how to run the eval set and the cross-service test. **Deviation:** the row 10
+      status in `docs/roadmap.md` stays `in progress`; it becomes `done` with task
+      20, once the final checkpoint has run.
     - _Requirements: 8.3, 8.5_
 
 - [ ] 20. Final checkpoint: full stack green, local providers, no cloud
