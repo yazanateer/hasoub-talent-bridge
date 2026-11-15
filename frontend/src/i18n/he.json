@@ -760,5 +760,110 @@
       "not_found": "המשרה לא נמצאה.",
       "generic": "משהו השתבש. נסו שוב."
     }
+  },
+  "applications": {
+    "title": "המועמדויות שלי",
+    "apply": "הגשת מועמדות",
+    "applying": "מגיש...",
+    "iSubmitted": "הגשתי את המועמדות",
+    "reactivate": "עדכון המועמדות",
+    "reactivateHint": "לא קיבלנו עדכון על המועמדות הזו זמן רב. ספרו לנו היכן היא עומדת כדי להחזיר אותה.",
+    "empty": "עדיין אין לך מועמדויות. פתחו משרה ובחרו ב״הגשת מועמדות״.",
+    "browseJobs": "עיון במשרות פתוחות",
+    "statusLabel": "סטטוס המועמדות",
+    "updateStatus": "עדכון סטטוס",
+    "openLink": "פתיחת דף ההגשה",
+    "popupBlocked": "הדפדפן חסם את פתיחת הלשונית החדשה. השתמשו בקישור הזה כדי לפתוח את דף ההגשה של החברה:",
+    "applied": "ההתעניינות שלך נרשמה. הגישו מועמדות באתר החברה, ואז חזרו וספרו לנו שהגשתם.",
+    "detailsUnavailable": "פרטי המשרה אינם זמינים כרגע.",
+    "candidateUnavailable": "פרטי המועמד אינם זמינים כרגע.",
+    "jobClosed": "המשרה כבר אינה פתוחה.",
+    "status": {
+      "Interested": "מתעניין",
+      "Submitted": "הוגשה",
+      "Interviewing": "בראיונות",
+      "Offer": "הצעת עבודה",
+      "Hired": "התקבל לעבודה",
+      "Rejected": "נדחתה",
+      "Withdrawn": "נמשכה",
+      "Declined_By_Candidate": "ההצעה נדחתה",
+      "Stale": "לא פעילה"
+    },
+    "report": {
+      "Submitted": "הגשתי את המועמדות",
+      "Interviewing": "יש לי ראיון",
+      "Offer": "קיבלתי הצעת עבודה",
+      "Hired": "התקבלתי לעבודה",
+      "Rejected": "נדחיתי",
+      "Withdrawn": "משיכת מועמדות",
+      "Declined_By_Candidate": "דחיתי את ההצעה"
+    },
+    "list": {
+      "job": "משרה",
+      "company": "חברה",
+      "status": "סטטוס",
+      "lastChange": "עדכון אחרון",
+      "candidate": "מועמד",
+      "actions": "פעולות",
+      "viewJob": "צפייה במשרה"
+    },
+    "filters": {
+      "label": "סינון מועמדויות",
+      "status": "סטטוס",
+      "allStatuses": "כל הסטטוסים",
+      "job": "מזהה משרה",
+      "needsAttention": "רק מה שדורש טיפול"
+    },
+    "admin": {
+      "title": "מועמדויות",
+      "empty": "אין מועמדויות שמתאימות לסינון.",
+      "activeCount": "מועמדויות פעילות: {{total}}",
+      "open": "פתיחה",
+      "detailTitle": "מועמדות",
+      "candidateFile": "תיק המועמד",
+      "needsAttention": "דורש טיפול",
+      "candidateAccount": "חשבון המועמד",
+      "createdAt": "נוצרה",
+      "submittedAt": "הגשה ראשונה",
+      "placement": "השמה",
+      "placementStatus": {
+        "Pending": "בהמתנה",
+        "Succeeded": "המועמד סומן כמושם",
+        "Conflict": "לא ניתן היה לסמן את המועמד כמושם"
+      },
+      "back": "כל המועמדויות"
+    },
+    "override": {
+      "action": "שינוי סטטוס ידני",
+      "newStatus": "סטטוס חדש",
+      "choose": "בחרו סטטוס",
+      "confirmTitle": "לשנות ידנית את סטטוס המועמדות?",
+      "confirmBody": "שינוי הסטטוס מ-{{from}} ל-{{to}}. השינוי נרשם על שמך.",
+      "confirm": "שינוי",
+      "cancel": "ביטול"
+    },
+    "timeline": {
+      "title": "ציר זמן",
+      "from": "מ",
+      "to": "אל",
+      "actor": "על ידי",
+      "when": "מתי",
+      "created": "נוצרה",
+      "override": "שינוי ידני",
+      "actorKind": {
+        "Candidate": "מועמד",
+        "HL_Admin": "מנהל HL",
+        "System": "מערכת"
+      }
+    },
+    "errors": {
+      "jobNotOpen": "המשרה כבר אינה פתוחה למועמדויות חדשות.",
+      "applyNotAvailable": "הגשת מועמדות תתאפשר לאחר ש-HasoubLabs תאשר את הפרופיל שלך.",
+      "transitionNotPermitted": "שינוי הסטטוס הזה כבר אינו אפשרי. המועמדות רועננה.",
+      "notFound": "המועמדות לא נמצאה.",
+      "dependencyUnavailable": "שירות אינו זמין כרגע. נסו שוב בעוד רגע.",
+      "invalidLink": "לא ניתן לפתוח את קישור ההגשה של המשרה.",
+      "generic": "משהו השתבש. נסו שוב."
+    }
   }
 }

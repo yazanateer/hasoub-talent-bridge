@@ -760,5 +760,110 @@
       "not_found": "This job was not found.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "applications": {
+    "title": "My applications",
+    "apply": "Apply",
+    "applying": "Applying...",
+    "iSubmitted": "I submitted my application",
+    "reactivate": "Update this application",
+    "reactivateHint": "This application went quiet. Tell us where it stands to bring it back.",
+    "empty": "You have no applications yet. Open a job and choose Apply.",
+    "browseJobs": "Browse open jobs",
+    "statusLabel": "Application status",
+    "updateStatus": "Update status",
+    "openLink": "Open the application page",
+    "popupBlocked": "Your browser blocked the new tab. Use this link to open the company's application page:",
+    "applied": "Your interest is recorded. Apply on the company's site, then come back and tell us you submitted.",
+    "detailsUnavailable": "Job details are temporarily unavailable.",
+    "candidateUnavailable": "Candidate details are temporarily unavailable.",
+    "jobClosed": "This job is no longer open.",
+    "status": {
+      "Interested": "Interested",
+      "Submitted": "Submitted",
+      "Interviewing": "Interviewing",
+      "Offer": "Offer",
+      "Hired": "Hired",
+      "Rejected": "Rejected",
+      "Withdrawn": "Withdrawn",
+      "Declined_By_Candidate": "Offer declined",
+      "Stale": "Stale"
+    },
+    "report": {
+      "Submitted": "I submitted my application",
+      "Interviewing": "I have an interview",
+      "Offer": "I received an offer",
+      "Hired": "I was hired",
+      "Rejected": "I was rejected",
+      "Withdrawn": "Withdraw",
+      "Declined_By_Candidate": "I declined the offer"
+    },
+    "list": {
+      "job": "Job",
+      "company": "Company",
+      "status": "Status",
+      "lastChange": "Last update",
+      "candidate": "Candidate",
+      "actions": "Actions",
+      "viewJob": "View job"
+    },
+    "filters": {
+      "label": "Filter applications",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "job": "Job ID",
+      "needsAttention": "Needs attention only"
+    },
+    "admin": {
+      "title": "Applications",
+      "empty": "No applications match these filters.",
+      "activeCount": "Active applications: {{total}}",
+      "open": "Open",
+      "detailTitle": "Application",
+      "candidateFile": "Candidate file",
+      "needsAttention": "Needs attention",
+      "candidateAccount": "Candidate account",
+      "createdAt": "Created",
+      "submittedAt": "First submitted",
+      "placement": "Placement",
+      "placementStatus": {
+        "Pending": "Pending",
+        "Succeeded": "Candidate marked Placed",
+        "Conflict": "Could not mark the candidate Placed"
+      },
+      "back": "All applications"
+    },
+    "override": {
+      "action": "Override status",
+      "newStatus": "New status",
+      "choose": "Choose a status",
+      "confirmTitle": "Override this application's status?",
+      "confirmBody": "Change the status from {{from}} to {{to}}. The change is recorded with your name.",
+      "confirm": "Override",
+      "cancel": "Cancel"
+    },
+    "timeline": {
+      "title": "Timeline",
+      "from": "From",
+      "to": "To",
+      "actor": "By",
+      "when": "When",
+      "created": "Created",
+      "override": "Override",
+      "actorKind": {
+        "Candidate": "Candidate",
+        "HL_Admin": "HL Admin",
+        "System": "System"
+      }
+    },
+    "errors": {
+      "jobNotOpen": "This job is no longer open for new applications.",
+      "applyNotAvailable": "Applying becomes available once HasoubLabs approves your profile.",
+      "transitionNotPermitted": "This status change is no longer possible. The application was refreshed.",
+      "notFound": "This application was not found.",
+      "dependencyUnavailable": "A service is temporarily unavailable. Try again shortly.",
+      "invalidLink": "This job's application link cannot be opened.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

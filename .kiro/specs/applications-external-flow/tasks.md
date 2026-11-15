@@ -195,25 +195,25 @@ Task completion criteria:
   - Write the client tests with `MockTransport` using a copy of `referral_counts_v1.json`, the `build_referral_count_source("http")` and `check_settings` tests, and an API test that the referrer representation shows the integer, shows `unavailable` on failure without failing the request, and that Candidate and HL_Admin representations never carry the count.
   - _Requirements: 11.9, 13.5, 13.13_
 
-- [ ] 20. Frontend: data layer and i18n
-  - [ ] 20.1 API and hooks
+- [x] 20. Frontend: data layer and i18n
+  - [x] 20.1 API and hooks
     - Create `frontend/src/lib/applications/` with `paths.ts`, `schemas.ts` (Zod), `applicationsApi.ts`, `errors.ts` (`applicationErrorKey`), `useCandidateApplications.ts` (list, byJob, apply, changeStatus; invalidates on 409) and `useAdminApplications.ts` (list, detail, override).
     - Write tests next to the hooks and `errors.ts`.
     - _Requirements: 14.2, 14.8_
-  - [ ] 20.2 i18n
+  - [x] 20.2 i18n
     - Add the `applications.*` scope (nine `status.*` labels, apply, applying, iSubmitted, reactivate, empty, list and filter labels, override confirmation, timeline, detailsUnavailable, `errors.*`) to `en.json`, `ar.json` and `he.json`; write `i18n` key-parity test for the scope.
     - _Requirements: 14.9_
 
-- [ ] 21. Frontend: components
+- [x] 21. Frontend: components
   - Create `ApplicationStatusBadge` (text plus icon), `ApplyButton` (opens a blank tab synchronously, navigates after success, nulls `opener`, checks scheme, closes the tab on error, blocked-popup anchor fallback), `ApplicationStatusActions` (buttons from `allowed_statuses`, "I submitted" for `Interested`, visible reactivation group for `Stale`) and `ApplicationTimelineList` under `frontend/src/components/applications/`, with component tests including accessible names, logical CSS and `dir="ltr"` for URLs.
   - _Requirements: 1.3, 1.8, 14.1, 14.2, 14.3, 14.4, 14.5, 14.7, 14.8, 14.10, NFR 5.1, NFR 5.2_
 
-- [ ] 22. Frontend: candidate pages and job detail
+- [x] 22. Frontend: candidate pages and job detail
   - Create `CandidateApplicationsPage`; change `CandidateJobDetailPage` to fetch `byJob` and render `ApplyButton` when there is no application, or the badge and actions when there is one, and nothing when the job request fails; update the A12 doc comments; link to the applications view from the candidate job pages.
   - Write `CandidateJobDetailPage.test.tsx` and `CandidateApplicationsPage.test.tsx` (degraded `job_details_available=false`, empty state) and an RTL render test.
   - _Requirements: 7.4, 14.1, 14.2, 14.3, 14.5, 14.10, 14.12_
 
-- [ ] 23. Frontend: admin pages, routes and guards
+- [x] 23. Frontend: admin pages, routes and guards
   - Create `AdminApplicationsPage` (filters status, job, needs attention; Override with a confirmation step; candidate name and file link, degraded when unavailable) and `AdminApplicationDetailPage` (timeline with actor kind and override marker); register the three new routes in `App.tsx` under the existing `Candidate` and `HL_Admin` guards only; add a link from `AdminPage`.
   - Write page tests, an RTL test, and a route-guard test that a Referrer is redirected away from the new routes.
   - _Requirements: 7.11, 7.12, 14.6, 14.7, 14.10, 14.11_

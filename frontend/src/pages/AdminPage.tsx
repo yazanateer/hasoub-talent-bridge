@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { ADMIN_APPLICATIONS_PATH } from "@/lib/applications/paths";
 import {
   ADMIN_DELETION_REQUESTS_PATH,
   ADMIN_REVIEW_QUEUE_PATH,
@@ -45,6 +46,12 @@ export function AdminPage() {
         className="text-primary underline-offset-4 hover:underline"
       >
         {t("jobs.admin.title")}
+      </Link>
+      <Link
+        to={ADMIN_APPLICATIONS_PATH}
+        className="text-primary underline-offset-4 hover:underline"
+      >
+        {t("applications.admin.title")}
       </Link>
     </main>
   );

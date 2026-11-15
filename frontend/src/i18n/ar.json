@@ -760,5 +760,110 @@
       "not_found": "لم يتم العثور على هذه الوظيفة.",
       "generic": "حدث خطأ ما. حاول مرة أخرى."
     }
+  },
+  "applications": {
+    "title": "طلباتي",
+    "apply": "قدّم",
+    "applying": "جارٍ التقديم...",
+    "iSubmitted": "قدّمت طلبي",
+    "reactivate": "حدّث هذا الطلب",
+    "reactivateHint": "لم يصلنا تحديث عن هذا الطلب منذ فترة. أخبرنا أين وصل لإعادته.",
+    "empty": "لا توجد لديك طلبات بعد. افتح وظيفة واختر «قدّم».",
+    "browseJobs": "تصفّح الوظائف المفتوحة",
+    "statusLabel": "حالة الطلب",
+    "updateStatus": "تحديث الحالة",
+    "openLink": "افتح صفحة التقديم",
+    "popupBlocked": "حظر المتصفح فتح علامة تبويب جديدة. استخدم هذا الرابط لفتح صفحة التقديم لدى الشركة:",
+    "applied": "سُجّل اهتمامك. قدّم عبر موقع الشركة، ثم عُد وأخبرنا أنك قدّمت.",
+    "detailsUnavailable": "تفاصيل الوظيفة غير متاحة مؤقتًا.",
+    "candidateUnavailable": "تفاصيل المرشح غير متاحة مؤقتًا.",
+    "jobClosed": "هذه الوظيفة لم تعد مفتوحة.",
+    "status": {
+      "Interested": "مهتم",
+      "Submitted": "تم التقديم",
+      "Interviewing": "في المقابلات",
+      "Offer": "عرض عمل",
+      "Hired": "تم التوظيف",
+      "Rejected": "مرفوض",
+      "Withdrawn": "منسحب",
+      "Declined_By_Candidate": "رُفض العرض",
+      "Stale": "خامل"
+    },
+    "report": {
+      "Submitted": "قدّمت طلبي",
+      "Interviewing": "لديّ مقابلة",
+      "Offer": "تلقيت عرض عمل",
+      "Hired": "تم توظيفي",
+      "Rejected": "تم رفضي",
+      "Withdrawn": "انسحاب",
+      "Declined_By_Candidate": "رفضتُ العرض"
+    },
+    "list": {
+      "job": "الوظيفة",
+      "company": "الشركة",
+      "status": "الحالة",
+      "lastChange": "آخر تحديث",
+      "candidate": "المرشح",
+      "actions": "إجراءات",
+      "viewJob": "عرض الوظيفة"
+    },
+    "filters": {
+      "label": "تصفية الطلبات",
+      "status": "الحالة",
+      "allStatuses": "كل الحالات",
+      "job": "معرّف الوظيفة",
+      "needsAttention": "ما يحتاج إلى متابعة فقط"
+    },
+    "admin": {
+      "title": "الطلبات",
+      "empty": "لا توجد طلبات تطابق عوامل التصفية.",
+      "activeCount": "الطلبات النشطة: {{total}}",
+      "open": "فتح",
+      "detailTitle": "طلب",
+      "candidateFile": "ملف المرشح",
+      "needsAttention": "يحتاج إلى متابعة",
+      "candidateAccount": "حساب المرشح",
+      "createdAt": "تاريخ الإنشاء",
+      "submittedAt": "أول تقديم",
+      "placement": "التوظيف",
+      "placementStatus": {
+        "Pending": "قيد الانتظار",
+        "Succeeded": "تم تعيين حالة المرشح «موظَّف»",
+        "Conflict": "تعذّر تعيين حالة المرشح «موظَّف»"
+      },
+      "back": "كل الطلبات"
+    },
+    "override": {
+      "action": "تجاوز الحالة",
+      "newStatus": "الحالة الجديدة",
+      "choose": "اختر حالة",
+      "confirmTitle": "تجاوز حالة هذا الطلب؟",
+      "confirmBody": "تغيير الحالة من {{from}} إلى {{to}}. يُسجَّل التغيير باسمك.",
+      "confirm": "تجاوز",
+      "cancel": "إلغاء"
+    },
+    "timeline": {
+      "title": "السجل الزمني",
+      "from": "من",
+      "to": "إلى",
+      "actor": "بواسطة",
+      "when": "التاريخ",
+      "created": "إنشاء",
+      "override": "تجاوز",
+      "actorKind": {
+        "Candidate": "المرشح",
+        "HL_Admin": "مشرف HL",
+        "System": "النظام"
+      }
+    },
+    "errors": {
+      "jobNotOpen": "هذه الوظيفة لم تعد مفتوحة لطلبات جديدة.",
+      "applyNotAvailable": "يصبح التقديم متاحًا بعد موافقة HasoubLabs على ملفك.",
+      "transitionNotPermitted": "لم يعد هذا التغيير في الحالة ممكنًا. تم تحديث الطلب.",
+      "notFound": "لم يُعثر على هذا الطلب.",
+      "dependencyUnavailable": "إحدى الخدمات غير متاحة مؤقتًا. حاول مجددًا بعد قليل.",
+      "invalidLink": "تعذّر فتح رابط التقديم لهذه الوظيفة.",
+      "generic": "حدث خطأ. حاول مجددًا."
+    }
   }
 }

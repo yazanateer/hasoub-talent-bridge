@@ -21,12 +21,14 @@ function isCredentialRequest(url: string | undefined): boolean {
   return CREDENTIAL_PATHS.some((path) => url?.endsWith(path));
 }
 
-// 403s the calling page explains itself (referrers-and-jobs 18.2, 18.5): a
-// Candidate not yet Approved_Active, or a Referrer not yet approved. Every other
-// 403 still goes to the not-authorized view.
+// 403s the calling page explains itself (referrers-and-jobs 18.2, 18.5;
+// applications-external-flow 1.8): a Candidate not yet Approved_Active, browsing
+// or applying, or a Referrer not yet approved. Every other 403 still goes to the
+// not-authorized view.
 const PAGE_HANDLED_FORBIDDEN_CODES = new Set([
   "browsing_not_available",
   "referrer_not_approved",
+  "apply_not_available",
 ]);
 
 function forbiddenCode(data: unknown): string | undefined {

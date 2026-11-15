@@ -2,6 +2,11 @@ import { Route, Routes } from "react-router";
 
 import { AuthNavigationBridge } from "@/components/AuthNavigationBridge";
 import { RouteGuard } from "@/components/RouteGuard";
+import {
+  ADMIN_APPLICATION_ROUTE,
+  ADMIN_APPLICATIONS_PATH,
+  CANDIDATE_APPLICATIONS_PATH,
+} from "@/lib/applications/paths";
 import { NOT_AUTHORIZED_PATH, SIGN_IN_PATH } from "@/lib/auth/navigation";
 import {
   ADMIN_DELETION_REQUESTS_PATH,
@@ -33,6 +38,8 @@ import {
 } from "@/lib/referrers/paths";
 import { CANDIDATE_SCHEDULING_PATH } from "@/lib/scheduling/paths";
 import AccountPage from "@/pages/AccountPage";
+import AdminApplicationDetailPage from "@/pages/AdminApplicationDetailPage";
+import AdminApplicationsPage from "@/pages/AdminApplicationsPage";
 import AdminCandidateFilePage from "@/pages/AdminCandidateFilePage";
 import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
 import AdminDeletionRequestsPage from "@/pages/AdminDeletionRequestsPage";
@@ -44,6 +51,7 @@ import AdminPage from "@/pages/AdminPage";
 import AdminReferrerQueuePage from "@/pages/AdminReferrerQueuePage";
 import AdminReviewQueuePage from "@/pages/AdminReviewQueuePage";
 import AdminSearchPage from "@/pages/AdminSearchPage";
+import CandidateApplicationsPage from "@/pages/CandidateApplicationsPage";
 import CandidateCvPage from "@/pages/CandidateCvPage";
 import CandidateFilePage from "@/pages/CandidateFilePage";
 import CandidateJobDetailPage from "@/pages/CandidateJobDetailPage";
@@ -94,6 +102,10 @@ export default function App() {
             path={CANDIDATE_JOB_ROUTE}
             element={<CandidateJobDetailPage />}
           />
+          <Route
+            path={CANDIDATE_APPLICATIONS_PATH}
+            element={<CandidateApplicationsPage />}
+          />
         </Route>
         <Route element={<RouteGuard roles={["Referrer"]} />}>
           <Route
@@ -141,6 +153,14 @@ export default function App() {
           <Route path={ADMIN_JOB_NEW_PATH} element={<AdminJobFormPage />} />
           <Route path={ADMIN_JOB_ROUTE} element={<AdminJobDetailPage />} />
           <Route path={ADMIN_JOB_EDIT_ROUTE} element={<AdminJobFormPage />} />
+          <Route
+            path={ADMIN_APPLICATIONS_PATH}
+            element={<AdminApplicationsPage />}
+          />
+          <Route
+            path={ADMIN_APPLICATION_ROUTE}
+            element={<AdminApplicationDetailPage />}
+          />
         </Route>
       </Routes>
     </>
