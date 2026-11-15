@@ -898,13 +898,29 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
       20, once the final checkpoint has run.
     - _Requirements: 8.3, 8.5_
 
-- [ ] 20. Final checkpoint: full stack green, local providers, no cloud
+- [x] 20. Final checkpoint: full stack green, local providers, no cloud
   - Ensure the backend suites for `ai-matching-service` and `candidate-service`
     (`uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .`,
     `uv run pytest`) and the frontend suite (`npm run lint && npm run
     format:check && npm run typecheck && npm run test && npm run build`) pass
     with no cloud environment, that the eval set passes, and that the contract
     and integration tests pass. Ask the user if questions arise.
+  - Done 2026-11-15, on the branch `feat/matching-and-scoring-evals` after merging
+    `origin/main` (up to date). No cloud environment, local providers only.
+    | | without a database (what CI runs) | with a local database |
+    |---|---|---|
+    | ai-matching-service | 563 passed, 166 skipped | 728 passed, 1 skipped |
+    | candidate-service | 208 passed, 129 skipped | 337 passed |
+    ruff, ruff format, mypy: clean in both. `alembic check`: no difference between
+    models and the live schema in either. The one skipped test needs `tesseract`.
+    The database run includes the eval set (19 tests), the contract tests of the
+    typed clients and the cross-service flow (`CROSS_SERVICE_ADMIN_URL` set; 2
+    tests). Frontend: `npm run lint` (0 errors, 1 warning in `NoteForm.tsx`, which this
+    spec does not own: `react-hooks/incompatible-library`), `format:check`, `typecheck`, `test`
+    (31 files, 200 tests) and `build` pass. The roadmap row 10 is now `done`.
+    Not covered by CI: every `integration` test and the cross-service flow need a
+    database; adding a `pgvector/pgvector:pg17` service to the backend job would
+    change that (a workflow change outside this spec).
   - _Requirements: 8.2, 8.7_
 
 ## Notes
