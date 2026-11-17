@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import {
   type Band,
@@ -16,10 +17,10 @@ import {
 
 export const OWN_MATCHES_QUERY_KEY = ["matching", "me", "matches"] as const;
 
-const ownMatchKey = (jobId: string) =>
-  ["matching", "me", "matches", jobId] as const;
-const ownGuidanceKey = (jobId: string | null) =>
-  ["matching", "me", "guidance", jobId ?? "general"] as const;
+const ownMatchKey = (jobId: string, lang: string) =>
+  ["matching", "me", "matches", jobId, lang] as const;
+const ownGuidanceKey = (jobId: string | null, lang: string) =>
+  ["matching", "me", "guidance", jobId ?? "general", lang] as const;
 const rankingKey = (jobId: string, band: Band | null) =>
   ["matching", "admin", "ranking", jobId, band ?? "all"] as const;
 const rankingPrefix = (jobId: string) =>
@@ -29,20 +30,25 @@ const shortlistKey = (jobId: string) =>
 const candidateMatchesKey = (recordId: string) =>
   ["matching", "admin", "candidate", recordId] as const;
 
-// Candidate.
+// Candidate. Each request carries the interface language, so the explanations
+// and tips come back in it; switching language fetches them again.
 
 export function useOwnMatches() {
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
   return useQuery({
-    queryKey: OWN_MATCHES_QUERY_KEY,
-    queryFn: fetchOwnMatches,
+    queryKey: [...OWN_MATCHES_QUERY_KEY, lang],
+    queryFn: () => fetchOwnMatches(lang),
     retry: false,
   });
 }
 
 export function useOwnMatch(jobId: string) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
   return useQuery({
-    queryKey: ownMatchKey(jobId),
-    queryFn: () => fetchOwnMatch(jobId),
+    queryKey: ownMatchKey(jobId, lang),
+    queryFn: () => fetchOwnMatch(jobId, lang),
     enabled: Boolean(jobId),
     retry: false,
   });
@@ -50,9 +56,11 @@ export function useOwnMatch(jobId: string) {
 
 /** General guidance (jobId null) or guidance for one job, fetched on demand. */
 export function useOwnGuidance(jobId: string | null, enabled = true) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
   return useQuery({
-    queryKey: ownGuidanceKey(jobId),
-    queryFn: () => fetchOwnGuidance(jobId),
+    queryKey: ownGuidanceKey(jobId, lang),
+    queryFn: () => fetchOwnGuidance(jobId, lang),
     enabled,
     retry: false,
   });

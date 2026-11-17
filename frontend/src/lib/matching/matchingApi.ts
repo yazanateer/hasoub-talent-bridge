@@ -158,28 +158,39 @@ export function isNotConfirmed(value: unknown): value is NotConfirmed {
 
 // Candidate (own record only).
 
-export async function fetchOwnMatches(): Promise<MatchSelf[] | NotConfirmed> {
+export async function fetchOwnMatches(
+  lang: string,
+): Promise<MatchSelf[] | NotConfirmed> {
   const { data } = await api.get<MatchSelf[] | NotConfirmed>(
     `${AI}/matches/me`,
+    { params: { lang } },
   );
   return data;
 }
 
 export async function fetchOwnMatch(
   jobId: string,
+  lang: string,
 ): Promise<MatchSelf | NotConfirmed> {
   const { data } = await api.get<MatchSelf | NotConfirmed>(
     `${AI}/matches/me/jobs/${jobId}`,
+    { params: { lang } },
   );
   return data;
 }
 
-/** General guidance, or guidance tailored to one job. */
+/**
+ * General guidance, or guidance tailored to one job. `lang` asks for the
+ * explanations and tips in the interface language.
+ */
 export async function fetchOwnGuidance(
   jobId: string | null,
+  lang: string,
 ): Promise<CvGuidance | NotConfirmed> {
   const path = jobId ? `${AI}/guidance/me/jobs/${jobId}` : `${AI}/guidance/me`;
-  const { data } = await api.get<CvGuidance | NotConfirmed>(path);
+  const { data } = await api.get<CvGuidance | NotConfirmed>(path, {
+    params: { lang },
+  });
   return data;
 }
 
