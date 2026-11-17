@@ -113,7 +113,7 @@ describe("CandidateMatchesPage", () => {
     expect(panel).toHaveTextContent(
       "Why it matters: Most open jobs ask for Python with context.",
     );
-    expect(api.fetchOwnGuidance).toHaveBeenCalledWith(null);
+    expect(api.fetchOwnGuidance).toHaveBeenCalledWith(null, "en");
   });
 
   it("loads guidance for one job on request", async () => {
@@ -129,7 +129,7 @@ describe("CandidateMatchesPage", () => {
         name: "Tips for Backend Developer",
       }),
     ).toBeInTheDocument();
-    expect(api.fetchOwnGuidance).toHaveBeenCalledWith("job-1");
+    expect(api.fetchOwnGuidance).toHaveBeenCalledWith("job-1", "en");
   });
 
   it("directs the candidate to confirm the CV first", async () => {
@@ -169,5 +169,6 @@ describe("CandidateMatchesPage", () => {
       "מומלץ/ת",
     );
     expect(document.documentElement.dir).toBe("rtl");
+    expect(api.fetchOwnMatches).toHaveBeenCalledWith("he");
   });
 });
