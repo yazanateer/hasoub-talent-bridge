@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.models.enums import LifecycleState, ParseStatus, TimelineEventType
 
@@ -19,12 +19,37 @@ class _TimelineEntryBase(BaseModel):
     created_at: datetime
 
 
+THREAD_EVENT_TYPES = frozenset(
+    {TimelineEventType.THREAD_STARTED, TimelineEventType.THREAD_MESSAGE_POSTED}
+)
+
+
 class TimelineEntrySelf(_TimelineEntryBase):
     """The candidate's view of a timeline entry; carries no internal rationale (8.6).
 
     Only allow-listed event types are ever rendered in this shape
-    (app/services/timeline_visibility.py), and it has no ``detail``.
+    (app/services/timeline_visibility.py), and it has no ``detail`` or actor. A
+    thread entry adds only its Thread id and Author_Label (threads 12.5).
     """
+
+    thread_id: uuid.UUID | None = None
+    author_label: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _thread_fields(cls, data: Any) -> Any:
+        event_type = getattr(data, "event_type", None)
+        if event_type not in THREAD_EVENT_TYPES:
+            return data
+        detail = getattr(data, "detail", None) or {}
+        return {
+            "event_type": event_type,
+            "from_state": None,
+            "to_state": None,
+            "created_at": data.created_at,
+            "thread_id": detail.get("thread_id"),
+            "author_label": detail.get("author_label"),
+        }
 
 
 class TimelineEntryAdmin(_TimelineEntryBase):

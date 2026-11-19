@@ -14,6 +14,7 @@ from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.candidate_record import CandidateRecord
+from app.models.candidate_thread import CandidateThread
 from app.models.deletion_request import DeletionRequest
 from app.models.enums import ViewType
 from app.schemas.admin_note import AdminNoteOut
@@ -23,6 +24,8 @@ from app.schemas.candidate_file import (
     CandidateFileCvAdmin,
     CandidateFileCvVersionAdmin,
     CandidateFileSelf,
+    FileThreadSummaryAdmin,
+    FileThreadSummarySelf,
 )
 from app.schemas.cv import document_admin, document_self
 from app.schemas.deletion import DeletionRequestAdmin, DeletionRequestSelf
@@ -110,6 +113,15 @@ class CandidateFileService:
             .limit(1)
         )
 
+    async def _threads(self, record: CandidateRecord) -> list[CandidateThread]:
+        """The record's Candidate_Threads, ordered as threads Requirement 3.1 defines."""
+        rows = await self._db.scalars(
+            select(CandidateThread)
+            .where(CandidateThread.candidate_record_id == record.id)
+            .order_by(CandidateThread.last_message_at.desc(), CandidateThread.id)
+        )
+        return list(rows.all())
+
     async def get_admin_file(self, *, session: Session, record_id: uuid.UUID) -> CandidateFileAdmin:
         if not session.is_admin:
             raise Forbidden()
@@ -123,6 +135,7 @@ class CandidateFileService:
         cv = await self._cv_admin(await self._cv.view_for_record(record))
         notes = await self._notes.list_unaudited(record_id=record.id)
         deletion = await self._latest_deletion(record)
+        threads = await self._threads(record)
         result = CandidateFileAdmin(
             record=CandidateRecordAdmin.model_validate(record),
             cv=cv,
@@ -131,6 +144,7 @@ class CandidateFileService:
             deletion_request=(
                 DeletionRequestAdmin.model_validate(deletion) if deletion is not None else None
             ),
+            threads=[FileThreadSummaryAdmin.model_validate(t) for t in threads],
         )
         await self._audit.record(
             admin_id=session.account_identifier, record_id=record.id, view_type=ViewType.FILE
@@ -164,4 +178,5 @@ class CandidateFileService:
             deletion_request=(
                 DeletionRequestSelf.model_validate(open_deletion) if open_deletion else None
             ),
+            threads=[FileThreadSummarySelf.model_validate(t) for t in await self._threads(record)],
         )

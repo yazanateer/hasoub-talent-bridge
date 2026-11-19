@@ -18,7 +18,11 @@ Service-to-service, with the shared ``X-Internal-Api-Key`` instead of a user tok
 - ``GET /internal/accounts/{account_id}/contact`` returns ``{email,
   preferred_locale}`` of an Active account; 401 for a missing or wrong key, 404
   for an unknown or non-Active account. Used where no caller token exists (the
-  Reminder) and for every scheduling notification.
+  Reminder) and for every scheduling notification, and to address a Candidate's
+  thread notification (threads 14.7).
+- ``GET /internal/v1/hl-recipients`` returns ``{recipients: [{account_id, email,
+  locale}]}``, every Active HL_Admin (threads 14.11); 401 for a missing or wrong
+  key. Used to notify HL about a Candidate's thread message.
 """
 
 import logging
@@ -58,6 +62,25 @@ class ResolvedRecipient:
     locale: str  # one of en/ar/he; "en" when identity omits it or sends another value
 
 
+@dataclass(frozen=True)
+class HlRecipient:
+    """One Active HL_Admin: exactly the three fields of the HL recipients contract."""
+
+    account_id: str
+    email: str
+    locale: str  # one of en/ar/he
+
+
+class _HlRecipientRead(BaseModel):
+    account_id: str
+    email: str
+    locale: str | None = None
+
+
+class _HlRecipientsRead(BaseModel):
+    recipients: list[_HlRecipientRead]
+
+
 class _AccountRead(BaseModel):
     """The subset of identity-service's ``AccountRead`` this service consumes."""
 
@@ -81,6 +104,12 @@ class IdentityClient(Protocol):
 class IdentityContactClient(Protocol):
     async def get_contact(self, account_id: str) -> ResolvedRecipient:
         """Raises AccountNotFoundError (404) or IdentityUnavailableError (anything else)."""
+        ...
+
+
+class IdentityHlRecipientsClient(Protocol):
+    async def list_hl_recipients(self) -> list[HlRecipient]:
+        """Every Active HL_Admin; raises IdentityUnavailableError on any failure."""
         ...
 
 
@@ -177,6 +206,33 @@ class HttpIdentityClient:
             email=account.email,
             locale=locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE,
         )
+
+    async def list_hl_recipients(self) -> list[HlRecipient]:
+        """The HL_Notification_Recipients, through the internal contract (threads 14.11)."""
+        try:
+            response = await self._http.get(
+                "/internal/v1/hl-recipients",
+                headers={"X-Internal-Api-Key": self._internal_api_key},
+            )
+        except httpx.HTTPError as exc:
+            raise IdentityUnavailableError("identity-service request failed") from exc
+        if response.status_code == httpx.codes.UNAUTHORIZED:
+            logger.error("identity-service rejected the internal API key; check configuration")
+            raise IdentityUnavailableError("identity-service rejected the internal API key")
+        if response.status_code != httpx.codes.OK:
+            raise IdentityUnavailableError("identity-service returned an unexpected status")
+        try:
+            body = _HlRecipientsRead.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise IdentityUnavailableError("identity-service returned an invalid body") from exc
+        return [
+            HlRecipient(
+                account_id=item.account_id,
+                email=item.email,
+                locale=item.locale if item.locale in SUPPORTED_LOCALES else DEFAULT_LOCALE,
+            )
+            for item in body.recipients
+        ]
 
 
 class RecipientResolver(Protocol):

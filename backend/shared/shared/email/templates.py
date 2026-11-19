@@ -50,6 +50,13 @@ TEMPLATE_IDS = (
     "referrer_declined",
     # applications-external-flow: the nudge after a quiet period in Submitted.
     "application_nudge",
+    # threads: one Immediate template per Author_Label, so the label is localized
+    # by the Template, and the Digest. No Message body; the Thread_Subject appears
+    # in the body only, never in the subject line.
+    "thread_message_from_hl",
+    "thread_message_from_candidate",
+    "thread_message_from_referrer",
+    "thread_digest",
 )
 
 

@@ -12,3 +12,12 @@ from these files (a field added, removed or retyped).
 
 Change a contract here first, then re-copy the file to the consumer. The two
 copies must stay identical.
+
+## Vendored from identity-service (consumer copies)
+
+| File | Contract | Provider original |
+|------|----------|-------------------|
+| `hl_recipients.v1.example.json` | `GET /internal/v1/hl-recipients` (threads) | `backend/services/identity-service/tests/contract/hl_recipients.v1.example.json` |
+| `hl_recipients.v1.unauthorized.json` | the same, without a valid key | `backend/services/identity-service/tests/contract/hl_recipients.v1.unauthorized.json` |
+
+Re-copy these when identity-service changes the contract.

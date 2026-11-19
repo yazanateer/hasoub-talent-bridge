@@ -18,8 +18,10 @@ from app.services.errors import (
     DependencyUnavailable,
     Forbidden,
     NotFound,
+    OperationNotSupported,
     ServiceError,
     StatusConflict,
+    ThreadWriteFailed,
     ValidationFailed,
 )
 
@@ -32,6 +34,8 @@ _STATUS: list[tuple[type[ServiceError], int]] = [
     (NotFound, status.HTTP_404_NOT_FOUND),
     (StatusConflict, status.HTTP_409_CONFLICT),
     (DependencyUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
+    (ThreadWriteFailed, status.HTTP_503_SERVICE_UNAVAILABLE),
+    (OperationNotSupported, status.HTTP_405_METHOD_NOT_ALLOWED),
 ]
 
 

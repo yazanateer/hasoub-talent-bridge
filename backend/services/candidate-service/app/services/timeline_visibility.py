@@ -42,6 +42,9 @@ CANDIDATE_VISIBLE_EVENT_TYPES: frozenset[TimelineEventType] = frozenset(
         _E.MEETING_OUTCOME_RECORDED,
         _E.DELETION_REQUESTED,
         _E.DELETION_CANCELLED,
+        # threads 12.5: returned with only type, Thread id, Author_Label and time.
+        _E.THREAD_STARTED,
+        _E.THREAD_MESSAGE_POSTED,
     }
 )
 

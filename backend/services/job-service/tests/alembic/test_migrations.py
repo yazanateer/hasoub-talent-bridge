@@ -33,4 +33,4 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0002_job_tables"
+    assert version == "0005_email_delivery"

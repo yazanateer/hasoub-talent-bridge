@@ -2,6 +2,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from shared.email.engine import DeliveryEngine
+from shared.email.observability import LoggingDeliveryLogSink
+from shared.email.senders import build_email_sender
+from shared.email.templates import TemplateRenderer
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
@@ -11,8 +15,16 @@ from app.clients.referral_counts import HttpReferralCountSource, build_referral_
 from app.core.clock import utcnow
 from app.core.config import check_settings, get_settings
 from app.db.session import get_sessionmaker
+from app.services.email_delivery import SqlDeliveryStore
 from app.services.expiry import ExpiryService
 from app.services.expiry_trigger import build_expiry_trigger
+from app.services.thread_email import EmailThreadNotifier
+from app.services.thread_notifications import (
+    LoggingThreadNotifier,
+    ThreadNotificationPolicy,
+    ThreadNotifier,
+)
+from app.worker.digest_dispatcher import DigestDispatcher
 
 
 def create_app() -> FastAPI:
@@ -39,11 +51,36 @@ def create_app() -> FastAPI:
         get_sessionmaker(), utcnow, batch_size=settings.expiry_sweep_batch_size
     )
     expiry_trigger = build_expiry_trigger(settings)
+    # threads: notification policy and batching, called after each Message commits.
+    # THREAD_NOTIFIER=email sends through the shared Email_Capability (16.1).
+    thread_notifier: ThreadNotifier = LoggingThreadNotifier()
+    if settings.thread_notifier.strip().lower() == "email":
+        thread_notifier = EmailThreadNotifier(
+            engine=DeliveryEngine(
+                sender=build_email_sender(settings),
+                renderer=TemplateRenderer(),
+                store=SqlDeliveryStore(get_sessionmaker()),
+                log_sink=LoggingDeliveryLogSink(),
+                max_attempts=settings.email_max_attempts,
+                dedup_window_seconds=settings.email_dedup_window_seconds,
+            ),
+            identity=identity_client,
+        )
+    thread_notifications = ThreadNotificationPolicy(
+        sessionmaker=get_sessionmaker(),
+        identity=identity_client,
+        notifier=thread_notifier,
+        window=settings.thread_window,
+        link_base_url=settings.thread_link_base_url,
+    )
+    digest_dispatcher = DigestDispatcher(thread_notifications.dispatch_due)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await expiry_trigger.start(expiry_service.run_once)
+        await digest_dispatcher.start()
         yield
+        await digest_dispatcher.stop()
         await expiry_trigger.stop()
         await identity_client.aclose()
         await candidate_client.aclose()
@@ -61,6 +98,9 @@ def create_app() -> FastAPI:
     application.state.referral_count_source = referral_count_source
     application.state.expiry_service = expiry_service
     application.state.expiry_trigger = expiry_trigger
+    application.state.thread_notifications = thread_notifications
+    application.state.thread_after_commit = thread_notifications.on_message
+    application.state.digest_dispatcher = digest_dispatcher
     register_error_handlers(application)
     application.include_router(api_router)
     return application

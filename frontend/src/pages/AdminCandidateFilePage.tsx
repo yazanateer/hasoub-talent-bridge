@@ -7,6 +7,7 @@ import { FileCvSection } from "@/components/candidateFile/FileCvSection";
 import { FileSections } from "@/components/candidateFile/FileSections";
 import { FileTimeline } from "@/components/candidateFile/FileTimeline";
 import { NotesPanel } from "@/components/candidateFile/NotesPanel";
+import { AdminCandidateThreadsPanel } from "@/components/threads/AdminCandidateThreadsPanel";
 import { useSession } from "@/lib/auth/useSession";
 import {
   errorMessage,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/candidateFile/useCandidateFile";
 import { adminCandidatePath } from "@/lib/candidates/paths";
 
-const TABS = ["file", "notes", "audit"] as const;
+const TABS = ["file", "notes", "threads", "audit"] as const;
 type Tab = (typeof TABS)[number];
 
 /** The complete candidate file for HL_Admins (Requirement 16). */
@@ -112,6 +113,11 @@ export function AdminCandidateFilePage() {
             notes={notes}
             currentAccountId={session?.id}
           />
+        </div>
+      )}
+      {tab === "threads" && (
+        <div role="tabpanel">
+          <AdminCandidateThreadsPanel recordId={recordId} />
         </div>
       )}
       <div role="tabpanel" hidden={tab !== "audit"}>

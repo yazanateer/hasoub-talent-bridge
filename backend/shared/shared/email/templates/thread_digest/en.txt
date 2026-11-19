@@ -1,0 +1,15 @@
+New messages in a conversation
+
+Hello,
+
+There are new messages in the conversation:
+
+${thread_subject}
+
+New messages: ${message_count}
+
+Read them and reply here:
+
+${thread_link}
+
+— HasoubLabs

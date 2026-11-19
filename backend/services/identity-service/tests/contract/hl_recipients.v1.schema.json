@@ -1,0 +1,49 @@
+{
+  "$defs": {
+    "HlRecipientRead": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "title": "Account Id",
+          "type": "string"
+        },
+        "email": {
+          "title": "Email",
+          "type": "string"
+        },
+        "locale": {
+          "enum": [
+            "en",
+            "ar",
+            "he"
+          ],
+          "title": "Locale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "email",
+        "locale"
+      ],
+      "title": "HlRecipientRead",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "recipients": {
+      "items": {
+        "$ref": "#/$defs/HlRecipientRead"
+      },
+      "title": "Recipients",
+      "type": "array"
+    }
+  },
+  "required": [
+    "recipients"
+  ],
+  "title": "HlRecipientsRead",
+  "type": "object"
+}

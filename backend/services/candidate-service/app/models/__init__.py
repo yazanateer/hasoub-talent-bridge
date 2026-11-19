@@ -10,6 +10,7 @@ explicitly.
 
 from app.models.ai_usable_note import AiUsableNote
 from app.models.candidate_record import CandidateRecord
+from app.models.candidate_thread import CandidateThread, CandidateThreadMessage
 from app.models.candidate_timeline import CandidateTimelineEntry
 from app.models.confirmed_cv_facts import ConfirmedCvFacts
 from app.models.cv_document import CvDocument
@@ -22,10 +23,16 @@ from app.models.file_view_audit import FileViewAuditEntry
 from app.models.meeting import Meeting, MeetingOutcome, MeetingRescheduleRequest
 from app.models.meeting_reminder import MeetingReminder
 from app.models.scheduling_request import SchedulingRequest, SchedulingSlot
+from app.models.thread_notification import (
+    ThreadNotificationPendingMessage,
+    ThreadNotificationState,
+)
 
 __all__ = [
     "AiUsableNote",
     "CandidateRecord",
+    "CandidateThread",
+    "CandidateThreadMessage",
     "CandidateTimelineEntry",
     "ConfirmedCvFacts",
     "CvDocument",
@@ -41,4 +48,6 @@ __all__ = [
     "MeetingRescheduleRequest",
     "SchedulingRequest",
     "SchedulingSlot",
+    "ThreadNotificationPendingMessage",
+    "ThreadNotificationState",
 ]

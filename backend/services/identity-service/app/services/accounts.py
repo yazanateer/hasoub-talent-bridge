@@ -84,6 +84,21 @@ class AccountService:
             raise NotFound()
         return AccountContact(email=account.email, preferred_locale=account.preferred_locale)
 
+    async def active_admin_contacts(self) -> Sequence[tuple[uuid.UUID, AccountContact]]:
+        """Id, email and locale of every Active HL_Admin, ordered by id (threads 14.11).
+
+        For a trusted service caller (internal API key); no actor, no row-level rule.
+        """
+        rows = await self._db.scalars(
+            select(Account)
+            .where(Account.role == Role.HL_ADMIN, Account.account_state == AccountState.ACTIVE)
+            .order_by(Account.id)
+        )
+        return [
+            (a.id, AccountContact(email=a.email, preferred_locale=a.preferred_locale))
+            for a in rows.all()
+        ]
+
     async def admin_create_account(
         self, *, actor: Session, email: str, password: str, role: Role
     ) -> Account:

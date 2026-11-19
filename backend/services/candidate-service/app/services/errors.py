@@ -215,6 +215,20 @@ class DependencyUnavailable(ServiceError):
     message = "A required service is unavailable. Try again shortly."
 
 
+class ThreadWriteFailed(ServiceError):
+    """503: a thread or Message could not be persisted; nothing was changed (threads 1.10, 2.13)."""
+
+    code = "temporary_failure"
+    message = "The message could not be saved. Try again shortly."
+
+
+class OperationNotSupported(ServiceError):
+    """405: Messages, Thread anchors and subjects cannot be changed or removed (threads 11.6)."""
+
+    code = "operation_not_supported"
+    message = "This operation is not supported."
+
+
 class AuditUnavailable(ServiceError):
     """503: the File_View_Audit_Log entry could not be written, so no data is returned (9.7)."""
 

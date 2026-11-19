@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { BidiText } from "@/components/BidiText";
 import { formatDateTime } from "@/components/jobs/format";
@@ -12,6 +13,7 @@ import {
   useApproveReferrer,
   useDeclineReferrer,
 } from "@/lib/referrers/useApprovalQueue";
+import { adminReferrerAccountPath } from "@/lib/threads/paths";
 
 function QueueItem({ referrer }: { referrer: ReferrerProfileAdmin }) {
   const { t, i18n } = useTranslation();
@@ -28,6 +30,12 @@ function QueueItem({ referrer }: { referrer: ReferrerProfileAdmin }) {
       <h2 className="font-semibold">
         <BidiText>{referrer.full_name}</BidiText>
       </h2>
+      <Link
+        to={adminReferrerAccountPath(referrer.account_id)}
+        className="text-primary text-sm underline-offset-4 hover:underline"
+      >
+        {t("threads.admin.accountTitle")}
+      </Link>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="font-medium">{t("referrer.profile.companyName")}</dt>
         <dd>

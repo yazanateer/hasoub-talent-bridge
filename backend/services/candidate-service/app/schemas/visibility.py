@@ -26,6 +26,9 @@ ADMIN_INTERNAL_FIELD_NAMES: frozenset[str] = frozenset(
         "recorded_by_account_id",
         "review_rationale",
         "account_identifier",
+        # threads: an author's Account_Identifier is HL-only (4.8).
+        "author_account_id",
+        "created_by_account_id",
         "actor_id",
         "detail",
         "storage_ref",

@@ -1,444 +1,386 @@
-# Implementation Plan
+# Implementation Plan: Threads
 
 **Status:** approved (2026-11-19)
 
----
-
-## 1. Identity Service contracts
-
-- [ ] 1.1 Review the existing Identity Service internal-client/authentication conventions.
-- [ ] 1.2 Add the internal contract for resolving Active `HL_Admin` notification recipients.
-- [ ] 1.3 Return only:
-  - Account_Identifier
-  - email
-  - Recipient_Locale
-- [ ] 1.4 Reuse existing Candidate/Referrer contact contracts where possible.
-- [ ] 1.5 Protect all internal endpoints with the existing internal-caller authentication mechanism.
-- [ ] 1.6 Add/update typed clients in `candidate-service` and `job-service`.
-- [ ] 1.7 Add contract/API tests for success, unauthorized access, unavailable Identity Service, and empty HL recipient lists.
-
----
-
-## 2. Candidate Thread database models
-
-- [ ] 2.1 Add `CandidateThread`.
-- [ ] 2.2 Add `CandidateThreadMessage`.
-- [ ] 2.3 Add Candidate Thread notification-state persistence.
-- [ ] 2.4 Add any normalized pending-notification-message table required by the design.
-- [ ] 2.5 Add constraints/indexes for:
-  - Candidate Record lookup
-  - last-message ordering
-  - `(thread_id, position)`
-  - `(thread_id, author_account_id, post_key)` idempotency
-  - due notification windows
-- [ ] 2.6 Add the Candidate Service Alembic migration.
-- [ ] 2.7 Ensure the Candidate Service migration succeeds independently.
-
----
-
-## 3. Candidate Thread schemas and errors
-
-- [ ] 3.1 Add create-thread request schemas.
-- [ ] 3.2 Add create-message request schemas with `Post_Key`.
-- [ ] 3.3 Add Thread summary schemas.
-- [ ] 3.4 Add paginated/cursor-based Message response schemas.
-- [ ] 3.5 Add separate:
-  - `ThreadAdminView`
-  - `ThreadCandidateView`
-- [ ] 3.6 Add validation for Thread Subject, Message body, Post_Key and page size.
-- [ ] 3.7 Reuse the existing API error-envelope conventions.
-
----
-
-## 4. Candidate Thread service logic
-
-- [ ] 4.1 Implement Candidate Thread creation.
-- [ ] 4.2 Derive Candidate Record from the Candidate Session.
-- [ ] 4.3 Implement HL Admin creation by Candidate Record identifier.
-- [ ] 4.4 Create Thread + first Message atomically.
-- [ ] 4.5 Implement Message posting.
-- [ ] 4.6 Implement server-derived:
-  - author Account_Identifier
-  - Author_Label
-  - timestamp
-  - position
-- [ ] 4.7 Implement `Post_Key` idempotency.
-- [ ] 4.8 Implement concurrent-safe Message ordering using transaction/row locking.
-- [ ] 4.9 Implement Thread listing ordered by latest Message.
-- [ ] 4.10 Implement Message pagination/cursor retrieval.
-- [ ] 4.11 Implement Candidate ownership checks.
-- [ ] 4.12 Ensure cross-candidate access returns the same not-found response as a missing Thread.
-
----
-
-## 5. Candidate Thread API
-
-- [ ] 5.1 Add Candidate self-service Thread routes.
-- [ ] 5.2 Add HL Admin Candidate Thread routes.
-- [ ] 5.3 Register the routes with the Candidate Service router.
-- [ ] 5.4 Add router-level RBAC.
-- [ ] 5.5 Keep service-level ownership checks in the service layer.
-- [ ] 5.6 Publish all endpoints and schemas in OpenAPI.
-- [ ] 5.7 Ensure a `Referrer` cannot access Candidate Thread endpoints.
-
----
-
-## 6. Candidate Timeline integration
-
-- [ ] 6.1 Add `Thread_Started` timeline event support.
-- [ ] 6.2 Add `Thread_Message_Posted` timeline event support.
-- [ ] 6.3 Create the first Timeline event atomically with Thread creation.
-- [ ] 6.4 Create later Timeline events atomically with Message posting.
-- [ ] 6.5 Add Thread events to the Candidate-visible allow-list.
-- [ ] 6.6 Hide actor Account_Identifier from Candidate-facing Timeline responses.
-- [ ] 6.7 Ensure Timeline entries never contain Message body or Thread Subject.
-
----
-
-## 7. Candidate File and audit integration
-
-- [ ] 7.1 Add Candidate Thread summaries to `Candidate_File_Admin`.
-- [ ] 7.2 Add permitted Candidate Thread summaries to `Candidate_File_Self`.
-- [ ] 7.3 Add `threads` to the existing file-view audit type.
-- [ ] 7.4 Record exactly one audit entry when an HL Admin successfully reads one or more Candidate Thread Messages.
-- [ ] 7.5 Do not audit:
-  - Candidate self-reads
-  - Thread summary reads
-  - empty Message responses
-  - rejected requests
-  - Message creation
-- [ ] 7.6 Ensure audit entries contain no Thread Subject, Message body, or Thread identifier.
-
----
-
-## 8. Job Service Referrer Thread models
-
-- [ ] 8.1 Add `ReferrerThread`.
-- [ ] 8.2 Add `ReferrerThreadMessage`.
-- [ ] 8.3 Add `ReferrerThreadEvent`.
-- [ ] 8.4 Add Referrer Thread notification-state persistence.
-- [ ] 8.5 Add any normalized pending-notification-message table required.
-- [ ] 8.6 Support anchors:
-  - Referral Job
-  - Referrer Account
-- [ ] 8.7 Add indexes/constraints equivalent to Candidate Threads.
-- [ ] 8.8 Add the Job Service Alembic migration.
-- [ ] 8.9 Ensure Job Service migrations run independently.
-
----
-
-## 9. Referrer Thread schemas and service logic
-
-- [ ] 9.1 Add Referrer Thread request/response schemas.
-- [ ] 9.2 Add separate:
-  - `ThreadAdminView`
-  - `ThreadReferrerView`
-- [ ] 9.3 Implement Referral Job-attached Thread creation.
-- [ ] 9.4 Implement Referrer Account-attached Thread creation.
-- [ ] 9.5 Reject HL-posted Jobs as Referrer Thread anchors.
-- [ ] 9.6 Enforce Referrer ownership using `posted_by`.
-- [ ] 9.7 Enforce Referrer approval rules:
-  - Approved may start/post
-  - non-approved may only read existing permitted Threads
-- [ ] 9.8 Implement Message posting, ordering, pagination, and `Post_Key` idempotency.
-- [ ] 9.9 Prevent cross-referrer Thread access.
-- [ ] 9.10 Ensure Candidate Sessions cannot access Referrer Threads.
-
----
-
-## 10. Referrer Thread API and events
-
-- [ ] 10.1 Add Referrer self-service Thread routes.
-- [ ] 10.2 Add HL Admin Referrer Account Thread routes.
-- [ ] 10.3 Add HL Admin Referral Job Thread routes.
-- [ ] 10.4 Add HL Admin Thread Event route.
-- [ ] 10.5 Register Job Service routes.
-- [ ] 10.6 Add router-level RBAC.
-- [ ] 10.7 Create `Thread_Started` event atomically with Thread creation.
-- [ ] 10.8 Create `Thread_Message_Posted` event atomically with Message posting.
-- [ ] 10.9 Keep Thread Events append-only and HL-only.
-- [ ] 10.10 Ensure Thread Events contain no Message body or Thread Subject.
-
----
-
-## 11. Notification batching infrastructure
-
-Implement independently in Candidate Service and Job Service while reusing shared technical helpers only where appropriate.
-
-- [ ] 11.1 Add configuration for notification-window length with default `30` minutes.
-- [ ] 11.2 Add an injectable clock for batching logic.
-- [ ] 11.3 Implement per-Thread/per-recipient Notification State.
-- [ ] 11.4 First Message after a quiet period sends an Immediate Notification.
-- [ ] 11.5 Additional Messages during an open window are collected.
-- [ ] 11.6 At window expiry, send exactly one Digest Notification when pending Messages exist.
-- [ ] 11.7 Close an empty expired window without sending email.
-- [ ] 11.8 Persist window state across service restarts.
-- [ ] 11.9 Process overdue windows after service startup.
-- [ ] 11.10 Add background due-window dispatch.
-- [ ] 11.11 Prevent duplicate Digest dispatch across concurrent service instances.
-- [ ] 11.12 Ensure simultaneous first Messages produce only one Immediate Notification.
-- [ ] 11.13 Keep Candidate Service and Job Service notification state independent.
-
----
-
-## 12. Thread notification recipients
-
-- [ ] 12.1 Candidate Thread written by HL → notify Candidate.
-- [ ] 12.2 Candidate Thread written by Candidate → notify Active HL Admins.
-- [ ] 12.3 Referrer Thread written by HL → notify owning Referrer.
-- [ ] 12.4 Referrer Thread written by Referrer → notify Active HL Admins.
-- [ ] 12.5 Never notify the Message author.
-- [ ] 12.6 Do not notify other HL Admins about an HL-authored Message.
-- [ ] 12.7 Handle missing/unavailable recipient contact data without rolling back the committed Message.
-- [ ] 12.8 Record delivery failures through the existing transactional-email delivery-state mechanism.
-
----
-
-## 13. Email templates and links
-
-- [ ] 13.1 Add Immediate Thread notification templates in EN/AR/HE.
-- [ ] 13.2 Add Digest Thread notification templates in EN/AR/HE.
-- [ ] 13.3 Immediate email contains:
-  - Author_Label
-  - Thread_Subject
-  - Thread_Link
-- [ ] 13.4 Digest email contains:
-  - collected Message count
-  - Thread_Subject
-  - Thread_Link
-- [ ] 13.5 Never include Message bodies in thread emails.
-- [ ] 13.6 Never expose an individual HL Admin identity to Candidate/Referrer recipients.
-- [ ] 13.7 Build Thread links using configured `FRONTEND_BASE_URL`.
-- [ ] 13.8 Add/update `.env.example` configuration.
-
----
-
-## 14. Candidate erasure integration
-
-- [ ] 14.1 Add Candidate Thread deletion to the existing local Candidate erasure transaction.
-- [ ] 14.2 Remove Candidate Threads.
-- [ ] 14.3 Remove Candidate Thread Messages.
-- [ ] 14.4 Remove Candidate Thread Notification State.
-- [ ] 14.5 Remove pending Digest state.
-- [ ] 14.6 Ensure no notification is sent after Candidate erasure completes.
-- [ ] 14.7 Keep erasure idempotent.
-- [ ] 14.8 Ensure the Erasure Tombstone contains no Thread Subject, Message body, or author personal information.
-- [ ] 14.9 Do not call Job Service during Candidate erasure.
-
----
-
-## 15. Privacy and AI-path protection
-
-- [ ] 15.1 Review all Candidate Service outbound clients.
-- [ ] 15.2 Review all Job Service outbound clients.
-- [ ] 15.3 Ensure Thread Subject and Message body are never sent to:
-  - `ai-matching-service`
-  - model clients
-  - embeddings
-  - retrieval/vector/search indexes
-  - application-service internal contracts
-- [ ] 15.4 Ensure Thread content is not written to logs, metrics, audit records, Timeline free text, Thread Events, or Delivery Records.
-- [ ] 15.5 Add marker-based tests proving Thread content does not enter AI/internal paths.
-- [ ] 15.6 Ensure Candidate responses never expose Admin Notes or internal Candidate content.
-- [ ] 15.7 Ensure Referrer responses contain no Candidate data.
-
----
-
-## 16. Shared frontend Thread components
-
-- [ ] 16.1 Add reusable Thread list component.
-- [ ] 16.2 Add Thread view component.
-- [ ] 16.3 Add Message list/item components.
-- [ ] 16.4 Add new-Thread form.
-- [ ] 16.5 Add reply form.
-- [ ] 16.6 Add loading, empty, error, forbidden, and not-found states.
-- [ ] 16.7 Render Message bodies as plain text.
-- [ ] 16.8 Preserve line breaks.
-- [ ] 16.9 Support mixed-direction Message content.
-- [ ] 16.10 Do not use `dangerouslySetInnerHTML`.
-
----
-
-## 17. Frontend API clients and polling
-
-- [ ] 17.1 Add Candidate Thread API client/hooks.
-- [ ] 17.2 Add Referrer Thread API client/hooks.
-- [ ] 17.3 Add cursor-based Message polling.
-- [ ] 17.4 Read poll interval from `VITE_THREAD_POLL_INTERVAL_SECONDS`.
-- [ ] 17.5 Default invalid/missing value to 15 seconds.
-- [ ] 17.6 Stop/cancel polling on navigation, unmount, or invalid Session.
-- [ ] 17.7 Reuse `Post_Key` after a failed resend of unchanged Message text.
-- [ ] 17.8 Prevent duplicate sends while a request is in flight.
-
----
-
-## 18. Candidate frontend
-
-- [ ] 18.1 Add Threads section to Candidate File.
-- [ ] 18.2 Show Thread list summaries.
-- [ ] 18.3 Add Candidate new-Thread flow.
-- [ ] 18.4 Add Candidate Thread detail/message view.
-- [ ] 18.5 Add Candidate reply flow.
-- [ ] 18.6 Add unresolved scheduling prompt that opens the new-Thread form.
-- [ ] 18.7 Never expose individual HL identity or admin-only controls.
-- [ ] 18.8 Handle Candidate with no Candidate Record.
-
----
-
-## 19. HL Admin frontend
-
-- [ ] 19.1 Add Candidate Thread panel to Admin Candidate File.
-- [ ] 19.2 Add Admin new-Candidate-Thread flow.
-- [ ] 19.3 Add Candidate Thread read/reply view.
-- [ ] 19.4 Display Candidate-visible warning beside Candidate Thread forms.
-- [ ] 19.5 Add Referrer Thread panel to admin Referral Job view.
-- [ ] 19.6 Add Referrer Thread panel to admin Referrer Account view.
-- [ ] 19.7 Add admin Referrer Thread read/reply flow.
-- [ ] 19.8 Do not offer Referrer Thread creation for HL-posted Jobs.
-- [ ] 19.9 Display author Account_Identifier only in Admin views.
-
----
-
-## 20. Referrer frontend
-
-- [ ] 20.1 Add Thread section to Referrer's Referral Job page.
-- [ ] 20.2 Add Referrer account-level Threads page.
-- [ ] 20.3 Add new Referrer Thread flow.
-- [ ] 20.4 Add Referrer Thread read/reply flow.
-- [ ] 20.5 For non-approved Referrers:
-  - allow permitted reads
-  - hide start/reply actions
-  - show localized approval message
-- [ ] 20.6 Ensure no Candidate data or Candidate navigation is exposed.
-
----
-
-## 21. Localization and RTL
-
-- [ ] 21.1 Add all Threads strings to `en.json`.
-- [ ] 21.2 Add equivalent Arabic strings to `ar.json`.
-- [ ] 21.3 Add equivalent Hebrew strings to `he.json`.
-- [ ] 21.4 Ensure Author Labels are localized.
-- [ ] 21.5 Ensure error/validation/loading/empty states are localized.
-- [ ] 21.6 Verify RTL for Arabic and Hebrew.
-- [ ] 21.7 Verify LTR for English.
-- [ ] 21.8 Verify mixed Arabic/Hebrew/English Message rendering.
-- [ ] 21.9 Verify layout at 320px viewport width.
-
----
-
-## 22. Candidate Service automated tests
-
-- [ ] 22.1 Test Thread creation by Candidate and HL Admin.
-- [ ] 22.2 Test invalid subject/body/Post_Key.
-- [ ] 22.3 Test message ordering.
-- [ ] 22.4 Test concurrent posting.
-- [ ] 22.5 Test Post_Key idempotency.
-- [ ] 22.6 Test pagination/cursors.
-- [ ] 22.7 Test complete authorization matrix.
-- [ ] 22.8 Test cross-candidate isolation.
-- [ ] 22.9 Test Candidate File summaries.
-- [ ] 22.10 Test file-view audit behavior.
-- [ ] 22.11 Test Timeline integration.
-- [ ] 22.12 Test Candidate erasure.
-- [ ] 22.13 Test privacy/AI exclusion.
-- [ ] 22.14 Test Immediate/Digest batching using the injectable clock.
-- [ ] 22.15 Test restart recovery and duplicate-dispatch prevention.
-
----
-
-## 23. Job Service automated tests
-
-- [ ] 23.1 Test Referral Job-attached Thread creation.
-- [ ] 23.2 Test Referrer Account-attached Thread creation.
-- [ ] 23.3 Test HL-posted Job rejection.
-- [ ] 23.4 Test Approved vs non-approved Referrer behavior.
-- [ ] 23.5 Test cross-referrer isolation.
-- [ ] 23.6 Test Candidate rejection.
-- [ ] 23.7 Test Message ordering/concurrency.
-- [ ] 23.8 Test Post_Key idempotency.
-- [ ] 23.9 Test pagination/cursors.
-- [ ] 23.10 Test Thread Events.
-- [ ] 23.11 Test Identity Service failure behavior.
-- [ ] 23.12 Test privacy/AI exclusion.
-- [ ] 23.13 Test Immediate/Digest batching.
-- [ ] 23.14 Test restart recovery and duplicate-dispatch prevention.
-
----
-
-## 24. Frontend tests
-
-- [ ] 24.1 Test empty and populated Thread lists.
-- [ ] 24.2 Test Thread ordering.
-- [ ] 24.3 Test Message ordering.
-- [ ] 24.4 Test start/reply validation.
-- [ ] 24.5 Test in-flight send protection.
-- [ ] 24.6 Test Post_Key retry behavior.
-- [ ] 24.7 Test polling with fake timers.
-- [ ] 24.8 Test polling cancellation.
-- [ ] 24.9 Test loading/error/forbidden/not-found states.
-- [ ] 24.10 Test non-approved Referrer read-only state.
-- [ ] 24.11 Test EN/AR/HE strings.
-- [ ] 24.12 Test RTL/LTR behavior.
-- [ ] 24.13 Test mixed-direction Message text.
-- [ ] 24.14 Test markup is rendered literally and not executed.
-
----
-
-## 25. Local integration and E2E tests
-
-- [ ] 25.1 Start the required local Docker Compose services.
-- [ ] 25.2 Apply Identity, Candidate, and Job Service migrations.
-- [ ] 25.3 Verify the local email sink.
-
-### Candidate flow
-
-- [ ] 25.4 HL Admin starts a Candidate Thread.
-- [ ] 25.5 Candidate receives one Immediate Notification.
-- [ ] 25.6 Verify email locale, Thread Link, and absence of Message body.
-- [ ] 25.7 Candidate replies.
-- [ ] 25.8 Verify `Thread_Message_Posted` appears in Candidate Timeline.
-- [ ] 25.9 Verify HL sees the reply labelled `Candidate`.
-
-### Referrer flow
-
-- [ ] 25.10 Approved Referrer starts a Thread on their Referral Job.
-- [ ] 25.11 Verify Active HL Admins receive notification.
-- [ ] 25.12 HL Admin replies.
-- [ ] 25.13 Verify Referrer receives notification.
-- [ ] 25.14 Verify Candidate Session is forbidden from all Referrer Thread operations.
-
----
-
-## 26. Final validation
-
-- [ ] 26.1 Run Candidate Service migrations from an empty database.
-- [ ] 26.2 Run Job Service migrations from an empty database.
-- [ ] 26.3 Run Identity Service tests.
-- [ ] 26.4 Run Candidate Service tests.
-- [ ] 26.5 Run Job Service tests.
-- [ ] 26.6 Run frontend tests.
-- [ ] 26.7 Run backend lint/format/type checks.
-- [ ] 26.8 Run frontend lint/type checks.
-- [ ] 26.9 Run frontend production build.
-- [ ] 26.10 Run pre-commit checks.
-- [ ] 26.11 Search the final diff for:
-  - unresolved TODOs
-  - conflict markers
-  - accidental debug logging
-  - Thread content in logs
-  - missing translations
-  - unrelated changes
-- [ ] 26.12 Verify no AWS resources or AWS-only dependencies were introduced.
-- [ ] 26.13 Verify no sixth microservice was introduced.
-- [ ] 26.14 Verify Candidate Service and Job Service remain independently buildable/migratable/testable.
-- [ ] 26.15 Verify all approved requirements are covered by implementation or automated tests.
-
----
-
-## 27. Complete the spec
-
-- [ ] 27.1 Mark all completed tasks in this file.
-- [ ] 27.2 Update roadmap/spec status according to the existing project workflow.
-- [ ] 27.3 Review `requirements.md`, `design.md`, and implementation for consistency.
-- [ ] 27.4 Commit the complete Threads implementation with a clear commit message.
+## Overview
+
+Threads are implemented inside the two services that already own their anchors.
+`candidate-service` owns Candidate_Threads. `job-service` owns Referrer_Threads.
+`identity-service` gets one additive contract. No new service, no AWS resource,
+no SQS. Languages are fixed by the design: Python 3.12 (FastAPI, SQLAlchemy 2
+async, Alembic, pytest) for the backend and TypeScript (React 19, TanStack
+Query, RHF + Zod, react-i18next, Vitest) for the frontend.
+
+Order follows design section 36: identity contract, candidate-service,
+job-service, durable notification batching, email templates, erasure,
+privacy/AI-path tests, frontend, i18n/RTL/polling, end-to-end tests, final
+validation.
+
+Conventions for every task:
+
+- Backend paths are relative to `backend/services/<service>/` and follow
+  `structure.md`: routers in `app/api/`, logic in `app/services/`, outbound
+  calls only in `app/clients/`, models in `app/models/`, schemas in
+  `app/schemas/`, workers in `app/worker/`.
+- A task that changes a service's schema adds exactly one Alembic revision in
+  that service's `alembic/`, generated with autogenerate and reviewed by hand.
+  Apply it to an empty database to prove it runs alone.
+- Never import across services and never place thread entities in
+  `backend/shared/`.
+- Every new setting goes into the owning service's `.env.example`.
+- Every user-facing frontend string uses `t('threads.*')` keys with EN, AR and
+  HE entries.
+- A backend task is done when `uv run ruff check .`, `uv run ruff format
+  --check .`, `uv run mypy .` and `uv run pytest` pass in each affected
+  service. A frontend task is done when `npm run lint && npm run format:check
+  && npm run typecheck && npm run test && npm run build` pass in `frontend/`.
+- The design has no Correctness Properties section, so there are no
+  property-test tasks. The invariants that the requirements call "properties"
+  (round trip, ordering, count, conservation) are covered by example-based
+  and parametrised tests.
+
+## Tasks
+
+- [x] 1. Identity-service: HL notification recipients contract
+  - [x] 1.1 Add the additive HL_Notification_Recipients internal contract
+    - In `identity-service`, add a service-layer query for Active HL_Admin Accounts and a schema returning only `account_id`, `email`, `locale` per recipient
+    - Add the internal-caller-only endpoint in `app/api/`, protected by the existing internal-credential dependency; reject Session callers of any Role and missing or invalid credentials with unauthenticated or forbidden and no data
+    - Return an empty list when there is no Active HL_Admin
+    - Leave every existing contract's request and response behavior unchanged
+    - Publish the endpoint in the OpenAPI contract
+    - _Requirements: 14.11, 19.6, 19.13, 19.14_
+
+  - [ ]* 1.2 Write tests for the HL recipients contract
+    - Active-only filtering, exact three-field response, empty list case
+    - Rejection for no credential, wrong credential and any Session Role
+    - Regression test that pre-existing contact and standing contracts are unchanged
+    - _Requirements: 14.11, 19.6, 19.13, 19.14_
+
+- [x] 2. Candidate-service: persistence, settings and Identity client
+  - [x] 2.1 Add thread and message models and the first Alembic revision
+    - Add `app/models/candidate_thread.py` with `CandidateThread` (id, candidate_record_id, subject, created_by_account_id, created_by_label, created_at, last_message_at, message_count) and `CandidateThreadMessage` (id, thread_id, position, author_account_id, author_label, body, post_key, created_at)
+    - Add `UNIQUE(thread_id, position)` and `UNIQUE(thread_id, author_account_id, post_key)`, an index on candidate_record_id plus last_message_at, and a check limiting labels to `HL` and `Candidate`
+    - No update or delete paths are modelled; the thread anchor and subject are never updated
+    - Register the models in `app/db/` and generate one revision for these two tables
+    - _Requirements: 1.5, 2.3, 2.8, 2.10, 10.1, 10.7, 11.5, 11.7, 11.8, 19.1, 19.8_
+
+  - [x] 2.2 Add notification state models and the second Alembic revision
+    - Add `ThreadNotificationState` keyed by `(thread_id, recipient_account_id)` with window_started_at, window_ends_at, collected_count, updated_at, plus `ThreadNotificationPendingMessage` (state key, message_id, reported flag)
+    - Add an index on `window_ends_at` for the dispatcher claim query and a cascade from thread deletion for erasure
+    - Generate one separate revision for these tables
+    - _Requirements: 15.5, 15.9, 15.16, 19.1, 19.8_
+
+  - [x] 2.3 Add settings and extend the typed Identity client
+    - In `app/core/config.py` add `IDENTITY_SERVICE_URL`, `IDENTITY_INTERNAL_CREDENTIAL`, `IDENTITY_REQUEST_TIMEOUT_SECONDS` (default 5), `THREAD_NOTIFICATION_WINDOW_MINUTES` (default 30, whole number 1 to 1440) and `FRONTEND_BASE_URL` (absolute URL)
+    - Fail startup with an error that names the setting and never prints its value when a setting is missing, empty or invalid
+    - Add typed methods to `app/clients/identity.py` for HL notification recipients and for a recipient's email and locale, using the configured timeout and mapping errors and timeouts to a dependency-unavailable error
+    - Document all keys in `.env.example` with placeholders
+    - _Requirements: 4.11, 14.7, 14.9, 15.7, 16.7, 16.11, 19.5, 19.9, 19.10, 19.11_
+
+- [x] 3. Candidate-service: thread logic and APIs
+  - [x] 3.1 Add Pydantic schemas and the Message_Cursor codec
+    - In `app/schemas/`, add separate `ThreadAdminView` and `ThreadCandidateView` response schemas (the Candidate shape has no author account id and no HL identity), thread summary schemas, start and post request schemas (subject 1 to 200, body 1 to 5000 after trimming, Post_Key 1 to 64 after trimming, NUL rejected, no author, role, label, timestamp, position, or Candidate_Record id field accepted from a Candidate), and paged list envelopes (page size 1 to 100, default 50)
+    - Add an opaque cursor encoder and decoder bound to the thread id and last position that rejects malformed or foreign cursors
+    - Trim only Unicode White_Space at the ends and leave all other characters unchanged
+    - _Requirements: 1.3, 1.6, 1.7, 1.11, 2.11, 2.12, 3.3, 3.4, 3.6, 4.6, 4.7, 4.8, 10.2, 10.3, 11.1, 11.3, 11.10, 20.1, 20.3, 20.7, 20.11, 20.13_
+
+  - [x] 3.2 Implement the thread service logic
+    - In `app/services/threads.py` (no FastAPI imports), implement start, post, list threads and read messages for HL_Admin and for the owning Candidate
+    - Derive the anchor, author, Author_Label, timestamp and position on the server; lock the thread row to assign `message_count + 1`; create thread and first message atomically
+    - Resolve a repeated Post_Key to the original Message with no new row
+    - Apply the row-level rule (Candidate only reaches Threads of the Candidate_Record linked to the Session) and return one not-found shape for missing and foreign objects; evaluate the object lookup before body validation
+    - Return not-found for erased records, ordering by last-Message timestamp descending with id tie-break, cursor paging with exactly-once delivery, and an empty list with the cursor unchanged when nothing is newer
+    - Perform no writes on reads other than what task 4.3 adds
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.8, 1.9, 1.10, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 3.1, 3.2, 3.3, 3.4, 3.5, 3.7, 3.8, 3.9, 3.10, 3.11, 4.1, 4.9, 4.10, 10.1, 10.6, 11.4, 11.7, 11.8, 11.9, 18.10, 20.8, 20.12, 20.14_
+
+  - [x] 3.3 Add the Candidate_Thread routers
+    - Add `app/api/candidate_threads.py` (HL_Admin routes addressed by Candidate_Record id) and `app/api/my_threads.py` (Candidate routes with no record id), and include both in `app/api/router.py`
+    - Apply the router-level Role check as a dependency plus the service-layer rule on every route; return unauthenticated before forbidden before not-found before validation
+    - Reject a Candidate calling a record-addressed route with forbidden, reject Referrer and unknown Roles with forbidden, and map Identity failures to the dependency-unavailable result in the existing error envelope
+    - Reject any attempt to edit or delete a Message or change an anchor with an unsupported-operation error
+    - Keep Message bodies and subjects out of error bodies, headers and logs
+    - _Requirements: 1.3, 4.1, 4.2, 4.3, 4.4, 4.5, 4.11, 4.12, 4.13, 11.4, 11.6, 17.5, 20.1, 20.2, 20.4, 20.5, 20.6, 20.9, 20.10_
+
+  - [ ]* 3.4 Write unit tests for the thread service logic
+    - Start and post happy paths, validation limits and NUL rejection, Post_Key resolution, concurrent posts get distinct positions, atomic first message, ordering and paging with cursor, malformed and foreign cursors, round-trip of Arabic, Hebrew, mixed-direction and markup bodies, label immutability
+    - Use a fake Identity client; no database needed for the pure parts, and mark database-backed tests to skip when `DATABASE_URL` is unset
+    - _Requirements: 1.6, 1.7, 1.10, 2.3, 2.4, 2.8, 2.10, 2.11, 3.3, 3.4, 3.6, 3.11, 10.7, 11.1, 11.2, 11.3, 11.7, 11.9, 25.10_
+
+  - [ ]* 3.5 Write the Candidate_Thread authorization matrix tests
+    - One case per operation (start, post, list, read) and acting identity (HL_Admin, owning Candidate, other Candidate, Referrer, unknown Role, no Session), asserting the result category and that no Thread data is returned on rejection
+    - Cases where only the router check or only the service rule passes, and identical not-found bodies for missing and foreign threads
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.13, 20.4, 20.5, 20.6, 20.14, 25.3_
+
+- [x] 4. Candidate-service: timeline, candidate file and read audit
+  - [x] 4.1 Add Candidate_Timeline entries for thread activity
+    - Add event types `Thread_Started` and `Thread_Message_Posted` to the timeline model and add a migration revision only if the existing column is constrained
+    - Write exactly one entry in the same transaction as the thread start (no `Thread_Message_Posted` for the first message) or the post, with thread id, Author_Label, actor id and the Message creation timestamp, and no body or subject
+    - Roll back the whole action when the entry cannot be written; write nothing for reads, rejected requests or Post_Key resubmissions
+    - Add both types to the Candidate-visible allow-list and return them to a Candidate with only type, thread id, label and timestamp, scoped to the Candidate's own record
+    - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 19.8_
+
+  - [x] 4.2 Add Thread summaries to the candidate file responses
+    - Extend `Candidate_File_Admin` and `Candidate_File_Self` with a threads section of exactly id, subject, last-Message timestamp and message count, in the ordering of requirement 3.1, empty list when none, and no author id, body or HL identity in the Self shape
+    - Return no summaries for an erased record
+    - _Requirements: 5.1, 5.2, 5.9, 4.8, 17.7_
+
+  - [x] 4.3 Audit HL reads of thread messages
+    - Add `threads` to the View_Type values (add a migration revision only if the value set is constrained in the database) without changing existing values or entries
+    - Append exactly one File_View_Audit_Log entry (actor id, Candidate_Record id, timestamp, nothing else) per HL_Admin response that returns one or more Messages; none for empty pages, rejected requests, posts, summaries or Candidate self-reads
+    - If the entry cannot be written, return a temporary failure with no Message and no state change
+    - _Requirements: 5.3, 5.4, 5.5, 5.6, 5.8, 5.9, 3.8_
+
+  - [ ]* 4.4 Write tests for timeline, file integration and audit
+    - Timeline count equals message count including after concurrent posts, no body or subject in entries, Candidate view of entries has no actor id, rollback when timeline or audit write fails, summary shapes for both file views, audit entry content and absence cases, existing View_Type values unchanged
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.8, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.10, 12.11_
+
+- [x] 5. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 6. Job-service: persistence, settings and Identity client
+  - [x] 6.1 Add referrer thread, message and event models with the first Alembic revision
+    - Add `ReferrerThread` (anchor_type `referral_job` or `referrer_account`, nullable referral_job_id, referrer_account_id, subject, created_by_account_id, created_by_label, created_at, last_message_at, message_count), `ReferrerThreadMessage` (same constraints as the candidate side, labels `HL` and `Referrer`) and append-only `ReferrerThreadEvent` (thread_id, event_type, actor_account_id, author_label, created_at)
+    - Add a check that ties `referral_job_id` to the anchor type, indexes on referrer_account_id and referral_job_id, and one revision for all three tables
+    - _Requirements: 6.1, 6.3, 6.11, 6.12, 7.3, 7.7, 7.9, 10.7, 11.5, 13.1, 13.2, 19.1, 19.8_
+
+  - [x] 6.2 Add notification state models and the second Alembic revision
+    - Same shape as task 2.2 for job-service: state keyed by `(thread_id, recipient_account_id)` and a pending-message table, in a separate revision
+    - _Requirements: 15.5, 15.9, 19.1, 19.8_
+
+  - [x] 6.3 Add settings and extend the typed Identity client
+    - Add the same five settings as task 2.3 with the same validation and `.env.example` entries
+    - Extend `app/clients/identity.py` with HL notification recipients and the Referrer contact (email and locale only, never stored), and reuse the existing Referrer standing check
+    - Map timeouts and errors to the dependency-unavailable error
+    - _Requirements: 7.11, 9.11, 14.7, 14.9, 15.7, 16.7, 16.11, 19.5, 19.7, 19.9, 19.10, 19.11_
+
+- [x] 7. Job-service: thread logic and APIs
+  - [x] 7.1 Add Pydantic schemas
+    - Add separate `ThreadAdminView` and `ThreadReferrerView` schemas, summaries, start and post requests with the same limits as task 3.1, an event response schema, and the shared cursor codec pattern implemented locally (no shared domain code)
+    - Reject participant, recipient, visibility, author, role and label fields in request bodies with a validation error naming the field
+    - The Referrer view contains no HL_Admin identity and no Candidate data
+    - _Requirements: 6.10, 9.5, 9.6, 9.7, 9.9, 9.12, 10.2, 10.3, 10.4, 11.1, 11.3, 11.10, 13.3, 20.1, 20.3, 20.7, 20.11, 20.13_
+
+  - [x] 7.2 Implement the referrer thread service logic
+    - In `app/services/referrer_threads.py`, implement start (job-attached and account-attached), post, list and read for HL_Admin and for the owning Referrer
+    - Check Approval_State before the job lookup for Referrer start and post, allow reads for non-Approved Referrers, reject HL_Posted_Jobs with a validation error, return one not-found shape for missing, foreign and HL-posted jobs, and accept every Job_Status
+    - Reuse the locking, position, Post_Key and cursor approach of the candidate side; write `Thread_Started` or `Thread_Message_Posted` events in the same transaction and roll back on failure; write no event for reads or resubmissions
+    - Never write to the Job_Status_History and never call candidate-service
+    - Add an HL_Admin-only events listing, ordered by timestamp then append order and paged
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.11, 6.12, 6.13, 7.1, 7.2, 7.3, 7.5, 7.6, 7.7, 7.9, 7.10, 7.11, 8.1, 8.2, 8.3, 8.4, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 9.1, 9.8, 13.1, 13.2, 13.4, 13.5, 13.7, 13.9, 13.10, 19.4_
+
+  - [x] 7.3 Add the Referrer_Thread routers
+    - Add routers for the Referrer routes (own job threads, own account threads, thread read and post) and the HL_Admin routes (referrer and job addressed, thread read and post, events), and include them in `app/api/router.py`
+    - Apply the router-level Role check plus the service-layer rule; reject Candidate and unknown Roles with forbidden, Referrers addressing Candidate, Candidate_Thread or Referrer account ids with forbidden, and events requests from non-HL Roles with forbidden
+    - Keep thread data out of candidate job browsing responses; return unsupported-operation for edit or delete attempts
+    - _Requirements: 7.8, 7.12, 8.5, 9.1, 9.2, 9.3, 9.4, 9.8, 9.12, 9.13, 9.14, 9.15, 11.4, 11.6, 13.6, 13.8, 17.6, 20.1, 20.2, 20.4, 20.5, 20.6, 20.9, 20.10, 20.14_
+
+  - [ ]* 7.4 Write unit tests for the referrer thread logic
+    - Start and post happy paths for both anchors, Approval_State gating with read still allowed, HL_Posted_Job rejection, Post_Key resolution, concurrent ordering, event creation and rollback, events not written for reads, cursor behavior, round trip of RTL and markup text
+    - _Requirements: 6.1, 6.3, 6.5, 6.9, 7.4, 7.6, 7.7, 7.9, 8.3, 8.8, 11.2, 13.1, 13.2, 13.4, 13.10, 25.10_
+
+  - [ ]* 7.5 Write the Referrer_Thread authorization matrix tests
+    - One case per operation (start, post, list, read, read events) and acting identity (HL_Admin, owning Approved Referrer, other Referrer, Candidate, unknown Role, no Session), asserting the result category, no data on rejection, no notification on rejection, and the router-only and service-only partial cases
+    - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.8, 9.13, 9.15, 13.6, 25.3_
+
+- [x] 8. Durable notification batching
+  - [x] 8.1 Implement candidate-service notification policy and batching
+    - In `app/services/thread_notifications.py`, resolve recipients per requirement (HL author notifies the Candidate only; Candidate author notifies each Active HL_Admin; never the author; never other HL_Admins), skip erased records and inactive recipients, and finish with success for the author whatever the email outcome
+    - Implement window logic on `ThreadNotificationState` with an injectable clock: Immediate_Notification and a new window when none is open, collect without email while open, Digest_Notification at window end with count and a new window, silent close when empty, concurrency-safe opening so two simultaneous messages send exactly one immediate
+    - Define a `ThreadNotifier` port (Immediate, Digest) used by this logic; failed or unresolvable recipients record a terminal `Failed` state, are not retried beyond the Email_Capability bounds and are not re-reported
+    - Build Idempotency_Keys from thread id, recipient id and reported message ids
+    - Trigger dispatch only after the Message transaction commits, by calling this logic from the thread service post-commit
+    - _Requirements: 14.1, 14.2, 14.5, 14.6, 14.8, 14.9, 14.10, 14.12, 14.13, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.8, 15.13, 15.15, 15.17, 16.6, 16.8_
+
+  - [x] 8.2 Add the candidate-service digest dispatcher
+    - Add `app/worker/digest_dispatcher.py`, an in-process background loop started from the application lifespan in `app/main.py` and stopped on shutdown
+    - Claim due windows with `SELECT ... FOR UPDATE SKIP LOCKED` (or an equivalent atomic claim) so only one instance sends each digest; process overdue windows within 60 seconds of becoming ready and each due window within 60 seconds of its end
+    - Mark pending messages reported whatever the Delivery_State and open the next window
+    - _Requirements: 15.3, 15.9, 15.10, 15.11, 15.12, 15.14, 15.17, 25.1_
+
+  - [x] 8.3 Implement job-service notification policy and batching
+    - Implement the same policy and window logic in `app/services/thread_notifications.py` of job-service (duplicated deliberately; no shared domain code), with recipients per requirement 14.3 and 14.4 and the Referrer contact fetched through the typed client and not stored
+    - Define its own `ThreadNotifier` port and call it post-commit from the referrer thread service
+    - _Requirements: 14.3, 14.4, 14.5, 14.6, 14.8, 14.9, 14.10, 14.12, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.8, 15.13, 15.14, 15.15, 15.17, 16.6, 16.8, 19.7_
+
+  - [x] 8.4 Add the job-service digest dispatcher
+    - Add `app/worker/digest_dispatcher.py` with the same claim, startup-recovery and 60-second behavior as task 8.2, wired into the job-service lifespan in `app/main.py`
+    - _Requirements: 15.3, 15.9, 15.10, 15.11, 15.12, 15.14, 15.17, 25.1_
+
+  - [ ]* 8.5 Write candidate-service batching tests
+    - Using a fake clock and a fake notifier: first message sends one immediate; inside-window messages collected; one digest with the right count; empty window closes silently; restart with an overdue window dispatches; repeated dispatch and two dispatcher instances send one digest; separate state per thread and recipient; invalid Window_Length (0, negative, non-integer, 1441) refuses startup naming the setting; conservation of reported plus collected equals addressed over generated message sequences
+    - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.7, 15.8, 15.10, 15.12, 15.13, 15.15, 25.4_
+
+  - [ ]* 8.6 Write job-service batching tests
+    - Same cases as task 8.5 for job-service, plus HL-recipient fan-out, zero Active HL_Admins sending nothing without failing the post, and no notification for rejected requests
+    - _Requirements: 14.4, 14.12, 15.1, 15.2, 15.3, 15.4, 15.5, 15.7, 15.10, 15.12, 15.13, 15.15, 25.4_
+
+- [x] 9. Thread email templates and senders
+  - [x] 9.1 Add Immediate and Digest Templates in EN, AR and HE
+    - Register the thread Templates in the location the `transactional-email` capability defines for Templates, in `en`, `ar` and `he`, with right-to-left direction for `ar` and `he` and fallback to `en` for an absent or unsupported locale
+    - Immediate content: Author_Label, Thread_Subject, Thread_Link, no body. Digest content: collected count of 1 or more, Thread_Subject, Thread_Link, no body and no Author_Label
+    - Render the subject as literal plain text with markup and control characters neutralised
+    - _Requirements: 16.2, 16.3, 16.4, 16.5, 16.10_
+
+  - [x] 9.2 Implement the candidate-service email notifier
+    - Add a `ThreadNotifier` implementation that sends through the Email_Sender_Interface only, builds the Thread_Link from `FRONTEND_BASE_URL` with the role-appropriate route, shows `HL` and never an individual admin to Candidates, and persists no subject or rendered body in the Delivery_Record
+    - Wire it into the application dependencies so the local email sink receives each notification with recipient, Template, language and Delivery_State inspectable
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.12, 19.9, 25.1_
+
+  - [x] 9.3 Implement the job-service email notifier
+    - Same as task 9.2 for job-service, with Referrer and HL recipients and Referrer-appropriate Thread_Links
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.12, 19.9, 25.1_
+
+  - [ ]* 9.4 Write template and notifier tests
+    - Per-locale rendering with direction, locale fallback, no body in either email, digest count, subject with markup and control characters rendered literally, Thread_Link built from the configured base address, no internal address and no HL identity, Delivery_Record holds no subject or body, local sink inspection, invalid `FRONTEND_BASE_URL` refusing startup
+    - _Requirements: 16.2, 16.3, 16.4, 16.5, 16.7, 16.9, 16.10, 16.11, 16.12_
+
+- [x] 10. Candidate-service: erasure of thread data
+  - [x] 10.1 Extend local Erasure with thread data
+    - In the existing Erasure service, delete Candidate_Threads, subjects, Messages, Notification_State and pending messages for the record inside the same local transaction; retain no thread content in the Erasure_Tombstone; strip free text and Candidate account ids from the retained timeline entries
+    - Make it idempotent for records with no threads and for repeated fulfil or retry; roll back everything and return a temporary failure if the thread part fails
+    - Close open windows, discard collected messages and make the dispatcher skip them so nothing is sent after commit; make posts racing with Erasure either complete before it or return not-found
+    - Do not call job-service
+    - _Requirements: 15.16, 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10_
+
+  - [ ]* 10.2 Write Erasure tests for thread data
+    - Subjects, bodies and notification state removed; open windows cancelled with no email afterwards (including an overdue unsent digest); no thread content in the tombstone; repeated fulfil gives the same final state; not-found from every thread and file endpoint afterwards; job-service data untouched; rollback on injected failure
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.6, 18.8, 18.9, 25.5_
+
+- [x] 11. Privacy and AI-path isolation tests
+  - [x] 11.1 Add candidate-service privacy, AI-path and boundary tests
+    - Enumerate every outbound client and every internal-service endpoint and channel; fail when a new one is not covered; assert a unique marker in a Message body and in a Thread_Subject never appears in any `ai-matching-service` payload, model request, internal response, log record, timeline entry, audit entry, Delivery_Record, error body or tombstone
+    - Assert no Admin_Note body appears in any response to a Candidate across Thread, file and timeline endpoints, and no Candidate_Thread data reaches a Referrer
+    - Add the boundary test that fails on a cross-service import, another service's database reference, or an Identity call outside `app/clients/`, and a contract test of the typed Identity client against the published contracts
+    - _Requirements: 4.10, 5.5, 5.7, 17.1, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8, 17.9, 17.10, 17.11, 19.2, 19.3, 19.4, 19.5, 19.12, 19.15, 25.5, 25.9_
+
+  - [x] 11.2 Add job-service privacy, AI-path and boundary tests
+    - Same enumeration and marker tests as task 11.1 for job-service, plus assertions that no Candidate data or Candidate_Record id appears in any Referrer_Thread response, that candidate job browsing carries no thread data, and that Thread_Events and error bodies carry no content
+    - Add the boundary test and the Identity contract test for HL recipients and Referrer contact
+    - _Requirements: 9.7, 9.14, 13.3, 17.2, 17.3, 17.4, 17.5, 17.6, 17.8, 17.9, 17.11, 19.2, 19.3, 19.4, 19.5, 19.7, 19.12, 19.15, 25.9_
+
+- [x] 12. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 13. Frontend: shared thread foundation
+  - [x] 13.1 Add configuration, types and the full thread i18n namespace
+    - Add `VITE_THREAD_POLL_INTERVAL_SECONDS` to the frontend `.env.example` and a helper that returns whole seconds from 5 to 300, else 15
+    - Add typed thread models (summary, message, cursor page, role views) under `frontend/src/lib/threads/`
+    - Add the whole `threads.*` key set (Author_Labels, titles, empty, loading and error states, validation, forbidden, not-found, not-approved, scheduling prompt, admin notice, polling notice) to `en.json`, `ar.json` and `he.json` in one change, so later tasks only reference keys; any key a later task still needs is added to all three files in that task
+    - _Requirements: 24.1, 24.7, 21.3, 21.7, 21.8, 21.10, 22.5, 22.8, 22.9, 23.5_
+
+  - [x] 13.2 Build MessageItem and MessageList
+    - Add `components/threads/MessageItem.tsx` and `MessageList.tsx`: localized Author_Label and timestamp in the active language direction, body and subject with `dir="auto"` so mixed scripts align by their own content, plain-text rendering with preserved line breaks and no `dangerouslySetInnerHTML`, locale-aware timestamps in the browser time zone, and optional author id shown only when the Admin view supplies it
+    - Layout holds at 320 px width in RTL with no clipping
+    - _Requirements: 21.2, 22.4, 23.3, 24.2, 24.3, 24.4, 24.9_
+
+  - [x] 13.3 Build ThreadList, ThreadEmptyState, ThreadStartForm and ThreadReplyForm
+    - List shows subject, last-Message time and count in the server order, with loading, empty and error-with-retry states
+    - RHF + Zod forms validate trimmed subject (1 to 200) and body (1 to 5000) before any request, show localized field errors, disable send while in flight, keep the text on failure, reuse the Post_Key for an unchanged retry, and clear on success
+    - An optional prop renders the Candidate-visibility notice used by HL Candidate forms
+    - _Requirements: 21.1, 21.3, 21.4, 21.7, 21.11, 22.2, 22.5, 22.8, 24.1_
+
+  - [x] 13.4 Add `useThreadPolling` and error mapping
+    - Poll for messages after the last cursor one Poll_Interval after the previous request completes, append only new messages, cancel in-flight requests and stop on unmount, close, navigation or Session invalidation, keep displayed data and show the localized notice on poll failure, and retry at the next interval
+    - Map 401 to sign-in redirect with Session cleared and polling stopped, 403 to the not-authorized view with the Session kept (except the not-approved Referrer case), 404 to the not-found view, and temporary and dependency failures to the retry message
+    - No WebSocket or SSE
+    - _Requirements: 21.5, 21.6, 21.10, 22.6, 22.9, 23.4, 23.8, 24.5, 24.6, 24.8_
+
+  - [ ]* 13.5 Write component tests for the shared components
+    - Thread list (empty, populated, order), message list with Arabic, Hebrew, English and mixed bodies and a body containing markup displayed as written, reply-form validation (empty, whitespace-only, over 5000) with no request sent, polling with fake timers including stop on close, and `dir` rtl for `ar` and `he` and ltr for `en`
+    - _Requirements: 21.3, 21.5, 21.6, 24.2, 24.3, 24.9, 25.8_
+
+- [x] 14. Frontend: Candidate threads
+  - [x] 14.1 Add the candidate-service thread API client and hooks
+    - Add `candidateThreadsApi.ts` (Candidate self endpoints and HL_Admin record-addressed endpoints on the single public API origin) and TanStack Query hooks in `useCandidateThreads.ts` for list, open, start, post and cursor poll, with server state only in Query
+    - _Requirements: 21.1, 21.2, 21.4, 21.5, 22.1, 22.2, 22.4, 22.6_
+
+  - [x] 14.2 Add the Candidate threads section, thread page and routes
+    - Add the Threads section to the Candidate's own file page, the thread page and start form, the `threads not available yet` state when there is no record (no start form), and the scheduling prompt shown while a Scheduling_Request is `Unresolved` that only opens an empty start form
+    - Add stable Candidate thread routes in `App.tsx`; show no admin control, HL identity, admin note or Referrer thread
+    - _Requirements: 21.1, 21.2, 21.3, 21.8, 21.9, 21.11, 21.12, 24.10_
+
+  - [ ]* 14.3 Write Candidate thread component tests
+    - Populated and empty section, load all message pages, start and reply flows, scheduling prompt creates nothing until submit, no-record state, rejection keeps text, no HL identity displayed
+    - _Requirements: 21.1, 21.2, 21.8, 21.9, 21.11, 21.12_
+
+- [x] 15. Frontend: HL Admin Candidate threads
+  - [x] 15.1 Add the Threads panel to the HL_Admin candidate file page
+    - List the record's Threads, open one, show the author account id of `HL` messages from the Admin view, paged loading, start and reply with the Candidate-visibility notice, behaviors of 21.4 to 21.7, not-found handling that disables send and keeps text, and the retry message when the audited read fails
+    - Render only when the Session Role is `HL_Admin`
+    - _Requirements: 22.1, 22.2, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9_
+
+  - [ ]* 15.2 Write HL Candidate panel component tests
+    - Visibility notice present, panel absent for other Roles, author id displayed, audit-failure and erased-record states, empty state with start action
+    - _Requirements: 22.1, 22.2, 22.4, 22.5, 22.7, 22.8, 22.9_
+
+- [x] 16. Frontend: Referrer threads
+  - [x] 16.1 Add the job-service thread API client and hooks
+    - Add `referrerThreadsApi.ts` (Referrer endpoints and HL_Admin job and account endpoints) and `useReferrerThreads.ts` with list, open, start, post, poll and events
+    - _Requirements: 22.3, 23.1, 23.2, 23.3, 23.4_
+
+  - [x] 16.2 Add Referrer thread sections, page and navigation
+    - Add the Threads section to the Referrer's own referral job page, a Referrer threads page in the Referrer navigation for account threads, and the thread view with `HL` and `Referrer` labels and no HL identity
+    - When Approval_State is not `Approved`, show existing threads and the localized notice, render no start action, reply form or send action, and keep the notice (not the not-authorized view) when the server answers forbidden; show start in the empty state only for Approved Referrers
+    - Show no Candidate data or Candidate addressing control; add the routes in `App.tsx`
+    - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 24.10_
+
+  - [ ]* 16.3 Write Referrer thread component tests
+    - Approved and non-approved states, forbidden-not-approved keeps text, empty state action gating, no Candidate data, validation and polling behavior shared with the Candidate views
+    - _Requirements: 23.3, 23.4, 23.5, 23.6, 23.7, 23.8_
+
+- [x] 17. Frontend: HL Admin Referrer threads
+  - [x] 17.1 Add Threads panels to the HL_Admin referral job and Referrer account views
+    - List Referrer_Threads with the same fields and order, open, read with the Admin view, reply, start, and show the HL_Admin-only event listing; hide the start action on an HL_Posted_Job; do not show the Candidate-visibility notice on Referrer forms
+    - _Requirements: 22.3, 22.4, 22.6, 22.7, 22.8, 22.9, 13.5_
+
+  - [ ]* 17.2 Write HL Referrer panel component tests
+    - Panel on referral job and Referrer account views, no start action on HL-posted jobs, no Candidate notice on Referrer forms, role gating
+    - _Requirements: 22.3, 22.5, 22.7_
+
+- [x] 18. Frontend: routing, localization and RTL
+  - [x] 18.1 Add thread route guards and deep-link handling
+    - Stable routes per role for every thread screen in `App.tsx`; a user with no Session opening a Thread_Link is sent to sign-in and returned to the addressed Thread afterwards; a signed-in Role that is not a Participant sees the not-authorized view; a missing Thread shows a not-found view that does not reveal existence
+    - _Requirements: 24.5, 24.6, 24.10, 24.11, 24.12_
+
+  - [x] 18.2 Verify i18n completeness and RTL layout
+    - Add a test that every `threads.*` key exists in `en.json`, `ar.json` and `he.json`, fix any gaps in all three files, confirm English fallback instead of raw keys, and confirm `dir` and mirrored layout on every thread screen including 320 px width
+    - _Requirements: 24.1, 24.2, 24.3, 24.4, 25.8, 25.11_
+
+- [x] 19. Cross-service and end-to-end tests
+  - [x] 19.1 Add the Candidate and HL end-to-end test
+    - Under `backend/tests/e2e/threads/`, marked as e2e and skipped when `DATABASE_URL` or the local services are unavailable: HL_Admin starts a Thread; the local email sink holds one Immediate_Notification to the Candidate in their locale with the Thread_Link and no body; the Candidate replies; the reply appears as `Thread_Message_Posted` on the Candidate's own timeline with no actor id; the HL Admin view shows it labelled `Candidate`
+    - _Requirements: 25.1, 25.6, 12.7, 16.3, 16.9_
+
+  - [x] 19.2 Add the Referrer and HL end-to-end test
+    - In the same location: an Approved Referrer starts a Thread on their own Referral_Job; the sink holds one notification per Active HL_Admin; an HL_Admin replies; the sink holds one notification to that Referrer; every Referrer_Thread operation through a Candidate Session is forbidden and returns no data
+    - _Requirements: 25.1, 25.7, 9.2, 14.3, 14.4_
+
+- [x] 20. Final checkpoint - Ensure all tests pass
+  - Run lint, format check, type check and tests for identity-service, candidate-service, job-service and the frontend, apply every migration alone to an empty database in each service, and ask the user if questions arise.
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for a faster MVP. The privacy, AI-path and service-boundary tests (11.1, 11.2) are not optional because requirement 17.9 and 19.15 mandate them and they guard the PRD invariants.
+- Each task cites granular requirement clauses for traceability.
+- Schema changes: candidate-service revisions come from tasks 2.1, 2.2 and, only if constrained, 4.1 and 4.3. Job-service revisions come from tasks 6.1 and 6.2.
+- Batching policy is implemented separately in each service on purpose (assumption A1); nothing thread-related goes to `backend/shared/`.
+- Open questions in `requirements.md` do not block these tasks; the assumptions A1 to A12 apply.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1", "2.1", "6.1", "13.1"] },
+    { "id": 1, "tasks": ["1.2", "2.2", "2.3", "3.1", "6.2", "6.3", "7.1", "9.1", "13.2", "13.3", "13.4"] },
+    { "id": 2, "tasks": ["3.2", "4.2", "7.2", "13.5", "14.1", "16.1"] },
+    { "id": 3, "tasks": ["3.3", "4.1", "7.3", "8.3", "14.2"] },
+    { "id": 4, "tasks": ["4.3", "8.4", "14.3", "15.1"] },
+    { "id": 5, "tasks": ["8.1", "9.3", "15.2", "16.2"] },
+    { "id": 6, "tasks": ["3.4", "3.5", "4.4", "7.4", "7.5", "8.2", "8.6", "10.1", "11.2", "16.3", "17.1"] },
+    { "id": 7, "tasks": ["8.5", "9.2", "10.2", "17.2", "18.1"] },
+    { "id": 8, "tasks": ["9.4", "11.1", "18.2"] },
+    { "id": 9, "tasks": ["19.1", "19.2"] }
+  ]
+}
+```

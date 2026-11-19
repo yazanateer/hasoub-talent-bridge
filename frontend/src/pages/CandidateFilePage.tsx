@@ -4,6 +4,7 @@ import { DeletionRequestCard } from "@/components/candidateFile/DeletionRequestC
 import { FileCvSection } from "@/components/candidateFile/FileCvSection";
 import { FileSections } from "@/components/candidateFile/FileSections";
 import { FileTimeline } from "@/components/candidateFile/FileTimeline";
+import { CandidateThreadsSection } from "@/components/threads/CandidateThreadsSection";
 import {
   errorMessage,
   FILE_ERRORS,
@@ -46,6 +47,7 @@ export function CandidateFilePage() {
         versions={cv?.versions ?? []}
         currentFacts={cv?.current_facts ?? null}
       />
+      <CandidateThreadsSection />
       <FileTimeline entries={timeline} />
       <DeletionRequestCard request={deletion_request} />
     </main>

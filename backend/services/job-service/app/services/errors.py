@@ -47,6 +47,12 @@ class ReferrerNotApproved(Forbidden):
     message = "Your referrer profile is not approved, so you cannot manage referral jobs."
 
 
+class ThreadReferrerNotApproved(ReferrerNotApproved):
+    """403 with the same code: a non-approved Referrer cannot start or post (threads 6.9, 7.6)."""
+
+    message = "Your referrer profile is not approved, so you cannot send messages yet."
+
+
 class BrowsingNotAvailable(Forbidden):
     code = "browsing_not_available"
     message = "Job browsing is not available for your account yet."
@@ -75,6 +81,20 @@ class TransitionNotPermitted(StatusConflict):
 class JobClosed(StatusConflict):
     code = "job_closed"
     message = "A closed job cannot be edited."
+
+
+class ThreadWriteFailed(ServiceError):
+    """503: a thread, Message or Thread_Event could not be persisted; nothing changed (13.4)."""
+
+    code = "temporary_failure"
+    message = "The message could not be saved. Try again shortly."
+
+
+class OperationNotSupported(ServiceError):
+    """405: Messages, Thread_Events and Thread anchors cannot be changed (threads 11.6)."""
+
+    code = "operation_not_supported"
+    message = "This operation is not supported."
 
 
 class DependencyUnavailable(ServiceError):

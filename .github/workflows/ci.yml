@@ -68,9 +68,9 @@ jobs:
           if jq -e 'index("all-services")' <<<"$CHANGED" >/dev/null; then
             services="$all"
           else
-            # backend/shared is a path dependency of these three services only.
+            # backend/shared is a path dependency of these four services only.
             if jq -e 'index("shared")' <<<"$CHANGED" >/dev/null; then
-              CHANGED=$(jq -c '. + ["identity-service","candidate-service","application-service"] | unique' <<<"$CHANGED")
+              CHANGED=$(jq -c '. + ["identity-service","candidate-service","job-service","application-service"] | unique' <<<"$CHANGED")
             fi
             services=$(jq -c --argjson all "$all" '[.[] | select(. as $s | $all | index($s))]' <<<"$CHANGED")
           fi

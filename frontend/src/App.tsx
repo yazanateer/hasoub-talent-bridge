@@ -37,18 +37,29 @@ import {
   REFERRER_PROFILE_PATH,
 } from "@/lib/referrers/paths";
 import { CANDIDATE_SCHEDULING_PATH } from "@/lib/scheduling/paths";
+import {
+  ADMIN_CANDIDATE_THREAD_ROUTE,
+  ADMIN_REFERRER_ACCOUNT_ROUTE,
+  ADMIN_REFERRER_THREAD_ROUTE,
+  CANDIDATE_THREAD_ROUTE,
+  REFERRER_THREAD_ROUTE,
+  REFERRER_THREADS_PATH,
+} from "@/lib/threads/paths";
 import AccountPage from "@/pages/AccountPage";
 import AdminApplicationDetailPage from "@/pages/AdminApplicationDetailPage";
 import AdminApplicationsPage from "@/pages/AdminApplicationsPage";
 import AdminCandidateFilePage from "@/pages/AdminCandidateFilePage";
 import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
+import AdminCandidateThreadPage from "@/pages/AdminCandidateThreadPage";
 import AdminDeletionRequestsPage from "@/pages/AdminDeletionRequestsPage";
 import AdminJobDetailPage from "@/pages/AdminJobDetailPage";
 import AdminJobFormPage from "@/pages/AdminJobFormPage";
 import AdminJobRankingPage from "@/pages/AdminJobRankingPage";
 import AdminJobsPage from "@/pages/AdminJobsPage";
 import AdminPage from "@/pages/AdminPage";
+import AdminReferrerAccountPage from "@/pages/AdminReferrerAccountPage";
 import AdminReferrerQueuePage from "@/pages/AdminReferrerQueuePage";
+import AdminReferrerThreadPage from "@/pages/AdminReferrerThreadPage";
 import AdminReviewQueuePage from "@/pages/AdminReviewQueuePage";
 import AdminSearchPage from "@/pages/AdminSearchPage";
 import CandidateApplicationsPage from "@/pages/CandidateApplicationsPage";
@@ -60,11 +71,14 @@ import CandidateMatchesPage from "@/pages/CandidateMatchesPage";
 import CandidateProfilePage from "@/pages/CandidateProfilePage";
 import CandidateRegistrationPage from "@/pages/CandidateRegistrationPage";
 import CandidateSchedulingPage from "@/pages/CandidateSchedulingPage";
+import CandidateThreadPage from "@/pages/CandidateThreadPage";
 import HomePage from "@/pages/HomePage";
 import NotAuthorizedPage from "@/pages/NotAuthorizedPage";
 import ReferrerJobFormPage from "@/pages/ReferrerJobFormPage";
 import ReferrerJobsPage from "@/pages/ReferrerJobsPage";
 import ReferrerProfilePage from "@/pages/ReferrerProfilePage";
+import ReferrerThreadPage from "@/pages/ReferrerThreadPage";
+import ReferrerThreadsPage from "@/pages/ReferrerThreadsPage";
 import SignInPage from "@/pages/SignInPage";
 
 export default function App() {
@@ -94,6 +108,10 @@ export default function App() {
           />
           <Route path={CANDIDATE_FILE_PATH} element={<CandidateFilePage />} />
           <Route
+            path={CANDIDATE_THREAD_ROUTE}
+            element={<CandidateThreadPage />}
+          />
+          <Route
             path={CANDIDATE_MATCHES_PATH}
             element={<CandidateMatchesPage />}
           />
@@ -121,6 +139,14 @@ export default function App() {
             path={REFERRER_JOB_EDIT_ROUTE}
             element={<ReferrerJobFormPage />}
           />
+          <Route
+            path={REFERRER_THREADS_PATH}
+            element={<ReferrerThreadsPage />}
+          />
+          <Route
+            path={REFERRER_THREAD_ROUTE}
+            element={<ReferrerThreadPage />}
+          />
         </Route>
         <Route element={<RouteGuard roles={["HL_Admin"]} />}>
           <Route path="/admin" element={<AdminPage />} />
@@ -135,6 +161,18 @@ export default function App() {
           <Route
             path="/admin/candidates/:recordId/file"
             element={<AdminCandidateFilePage />}
+          />
+          <Route
+            path={ADMIN_CANDIDATE_THREAD_ROUTE}
+            element={<AdminCandidateThreadPage />}
+          />
+          <Route
+            path={ADMIN_REFERRER_ACCOUNT_ROUTE}
+            element={<AdminReferrerAccountPage />}
+          />
+          <Route
+            path={ADMIN_REFERRER_THREAD_ROUTE}
+            element={<AdminReferrerThreadPage />}
           />
           <Route
             path={ADMIN_DELETION_REQUESTS_PATH}

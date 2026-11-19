@@ -2,6 +2,7 @@ import math
 import re
 from datetime import timedelta
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +29,50 @@ DEV_INTERNAL_API_KEY = "local-dev-identity-internal-key"
 KNOWN_REMINDER_TRIGGERS = ("local", "disabled")
 # Syntactic email check (local@domain.tld, no whitespace).
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+# Notification_Window length bounds in minutes (threads Requirement 15.7).
+DEFAULT_THREAD_WINDOW_MINUTES = 30
+MIN_THREAD_WINDOW_MINUTES = 1
+MAX_THREAD_WINDOW_MINUTES = 1440
+
+
+class ThreadSettingsError(RuntimeError):
+    """A thread setting is missing or invalid; the service must not start (threads 19.11).
+
+    The message names the setting and never contains its value.
+    """
+
+
+def is_absolute_url(value: str | None) -> bool:
+    """An http(s) URL with a host, e.g. ``http://localhost:5173``."""
+    if not value or value != value.strip():
+        return False
+    parts = urlsplit(value)
+    return parts.scheme in ("http", "https") and bool(parts.netloc)
+
+
+def resolve_thread_window_minutes(raw: str | None) -> int:
+    """THREAD_NOTIFICATION_WINDOW_MINUTES: absent means 30; otherwise a whole number 1..1440."""
+    if raw is None:
+        return DEFAULT_THREAD_WINDOW_MINUTES
+    text = raw.strip()
+    if text.isdigit() and text.isascii():
+        minutes = int(text)
+        if MIN_THREAD_WINDOW_MINUTES <= minutes <= MAX_THREAD_WINDOW_MINUTES:
+            return minutes
+    raise ThreadSettingsError(
+        "THREAD_NOTIFICATION_WINDOW_MINUTES must be a whole number of minutes from "
+        f"{MIN_THREAD_WINDOW_MINUTES} to {MAX_THREAD_WINDOW_MINUTES}"
+    )
+
+
+def resolve_frontend_base_url(raw: str | None) -> str:
+    """FRONTEND_BASE_URL: required, an absolute http(s) URL; returned without a trailing /."""
+    if not is_absolute_url(raw):
+        raise ThreadSettingsError("FRONTEND_BASE_URL must be set to an absolute http(s) URL")
+    assert raw is not None
+    return raw.rstrip("/")
 
 
 class InternalApiKeyConfigError(RuntimeError):
@@ -135,8 +180,15 @@ class Settings(BaseSettings, EmailSettings):
     reminder_batch_size: int = Field(default=50, ge=1, le=500)
     # ORGANIZER of every Calendar_Invitation.
     scheduling_organizer_email: str = "no-reply@hasoub.local"
-    # Presented as X-Internal-Api-Key on identity-service's contact lookup.
+    # Presented as X-Internal-Api-Key on identity-service's contact lookup and its
+    # HL recipients contract (threads).
     identity_internal_api_key: str = DEV_INTERNAL_API_KEY
+
+    # threads. Raw text, validated by ``check_thread_settings`` at startup so an
+    # invalid value fails naming the setting and never echoing the value (19.11).
+    thread_notification_window_minutes: str | None = None
+    # Frontend origin the Thread_Link in notification emails is built from (16.7).
+    frontend_base_url: str | None = None
 
     @field_validator("reminder_trigger")
     @classmethod
@@ -166,6 +218,16 @@ class Settings(BaseSettings, EmailSettings):
     def audit_page_size(self, requested_limit: int | None = None) -> int:
         return resolve_audit_page_size(self.audit_log_page_size, requested_limit)
 
+    @property
+    def thread_window(self) -> timedelta:
+        return timedelta(
+            minutes=resolve_thread_window_minutes(self.thread_notification_window_minutes)
+        )
+
+    @property
+    def thread_link_base_url(self) -> str:
+        return resolve_frontend_base_url(self.frontend_base_url)
+
 
 def check_internal_api_key(settings: Settings) -> None:
     """Refuse the local placeholder key outside dev (one-on-one-scheduling 15.8)."""
@@ -173,6 +235,14 @@ def check_internal_api_key(settings: Settings) -> None:
         raise InternalApiKeyConfigError(
             "IDENTITY_INTERNAL_API_KEY must be set to a non-default value when APP_ENV is not 'dev'"
         )
+
+
+def check_thread_settings(settings: Settings) -> None:
+    """Refuse to start on a missing or invalid thread setting (threads 15.7, 16.11, 19.11)."""
+    if not is_absolute_url(settings.identity_service_base_url):
+        raise ThreadSettingsError("IDENTITY_SERVICE_BASE_URL must be an absolute http(s) URL")
+    resolve_thread_window_minutes(settings.thread_notification_window_minutes)
+    resolve_frontend_base_url(settings.frontend_base_url)
 
 
 @lru_cache

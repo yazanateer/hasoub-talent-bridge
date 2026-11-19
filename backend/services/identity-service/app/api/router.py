@@ -6,6 +6,7 @@ from app.api import (
     auth,
     health,
     internal_accounts,
+    internal_hl_recipients,
     internal_referrers,
     referrers,
 )
@@ -24,3 +25,5 @@ api_router.include_router(
 api_router.include_router(
     internal_referrers.router, prefix="/internal/v1/referrers", tags=["internal"]
 )
+# HL_Notification_Recipients contract (threads); never routed publicly.
+api_router.include_router(internal_hl_recipients.router, prefix="/internal/v1", tags=["internal"])

@@ -8,6 +8,11 @@ identity-service's database, and nothing fetched here is cached across requests
   ``role``; 401 for a missing, invalid or expired token or a non-Active account.
 - ``GET /internal/v1/referrers/{id}/standing`` with ``X-Internal-Api-Key``.
 - ``POST /internal/v1/referrers/standings`` with ``X-Internal-Api-Key``.
+- ``GET /internal/v1/hl-recipients`` with ``X-Internal-Api-Key``: every Active
+  HL_Admin's ``account_id``, ``email`` and ``locale`` (threads 14.11).
+- ``GET /internal/accounts/{id}/contact`` with ``X-Internal-Api-Key``: a Referrer's
+  ``email`` and ``preferred_locale``, used for one notification and never stored
+  (threads 19.7); 404 for an unknown or non-Active account.
 
 Every error message is a fixed string: httpx errors embed the request URL, an
 internal address that must never reach a response (6.7).
@@ -16,6 +21,7 @@ internal address that must never reach a response (6.7).
 import logging
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
@@ -42,6 +48,54 @@ class UnrecognizedRoleError(Exception):
 
 class ReferrerNotFoundError(Exception):
     """identity-service has no Referrer account with that id."""
+
+
+SUPPORTED_LOCALES = ("en", "ar", "he")
+DEFAULT_LOCALE = "en"
+
+
+class AccountNotFoundError(Exception):
+    """identity-service has no Active account with that id."""
+
+
+@dataclass(frozen=True)
+class Contact:
+    """A recipient's address and Recipient_Locale; held only for one notification."""
+
+    email: str
+    locale: str  # one of en/ar/he
+
+
+@dataclass(frozen=True)
+class HlRecipient:
+    account_id: uuid.UUID
+    email: str
+    locale: str
+
+
+def _locale(value: str | None) -> str:
+    return value if value in SUPPORTED_LOCALES else DEFAULT_LOCALE
+
+
+class _ContactRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    email: str
+    preferred_locale: str | None = None
+
+
+class _HlRecipientRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    account_id: uuid.UUID
+    email: str
+    locale: str | None = None
+
+
+class _HlRecipientsRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    recipients: list[_HlRecipientRead]
 
 
 class _MeRead(BaseModel):
@@ -96,6 +150,18 @@ class IdentityClient(Protocol):
     async def get_standings(
         self, account_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, ReferrerStanding]: ...
+
+
+class IdentityContactClient(Protocol):
+    """The recipient lookups thread notifications need (threads 14.7)."""
+
+    async def list_hl_recipients(self) -> list[HlRecipient]:
+        """Every Active HL_Admin; raises IdentityUnavailableError on any failure."""
+        ...
+
+    async def get_contact(self, account_id: uuid.UUID) -> Contact:
+        """Raises AccountNotFoundError (404) or IdentityUnavailableError (anything else)."""
+        ...
 
 
 class HttpIdentityClient:
@@ -170,6 +236,39 @@ class HttpIdentityClient:
         except ValidationError as exc:
             raise IdentityUnavailableError("identity-service returned an invalid body") from exc
         return {item.account_id: item.to_standing() for item in batch.items}
+
+    async def list_hl_recipients(self) -> list[HlRecipient]:
+        try:
+            response = await self._http.get(
+                "/internal/v1/hl-recipients", headers=self._internal_headers()
+            )
+        except httpx.HTTPError as exc:
+            raise IdentityUnavailableError("identity-service request failed") from exc
+        self._check_internal_status(response)
+        try:
+            body = _HlRecipientsRead.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise IdentityUnavailableError("identity-service returned an invalid body") from exc
+        return [
+            HlRecipient(account_id=r.account_id, email=r.email, locale=_locale(r.locale))
+            for r in body.recipients
+        ]
+
+    async def get_contact(self, account_id: uuid.UUID) -> Contact:
+        try:
+            response = await self._http.get(
+                f"/internal/accounts/{account_id}/contact", headers=self._internal_headers()
+            )
+        except httpx.HTTPError as exc:
+            raise IdentityUnavailableError("identity-service request failed") from exc
+        if response.status_code == httpx.codes.NOT_FOUND:
+            raise AccountNotFoundError("identity-service has no such active account")
+        self._check_internal_status(response)
+        try:
+            contact = _ContactRead.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise IdentityUnavailableError("identity-service returned an invalid body") from exc
+        return Contact(email=contact.email, locale=_locale(contact.preferred_locale))
 
     def _internal_headers(self) -> dict[str, str]:
         return {INTERNAL_KEY_HEADER: self._internal_api_key}

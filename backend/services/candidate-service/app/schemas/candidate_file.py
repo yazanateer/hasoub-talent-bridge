@@ -9,8 +9,9 @@ internal service address (2.8).
 """
 
 import uuid
+from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.schemas.admin_note import AdminNoteOut
 from app.schemas.candidate import CandidateRecordAdmin, CandidateRecordSelf
@@ -35,6 +36,29 @@ class CandidateFileCvAdmin(BaseModel):
     versions: list[CandidateFileCvVersionAdmin]
 
 
+class _FileThreadSummary(BaseModel):
+    """Exactly the four summary fields of a Candidate_Thread (threads 5.1, 5.2).
+
+    No author id, Message body or HL identity: bodies are read through the thread
+    endpoints.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    subject: str
+    last_message_at: datetime
+    message_count: int
+
+
+class FileThreadSummaryAdmin(_FileThreadSummary):
+    pass
+
+
+class FileThreadSummarySelf(_FileThreadSummary):
+    pass
+
+
 class CandidateFileAdmin(BaseModel):
     record: CandidateRecordAdmin
     cv: CandidateFileCvAdmin
@@ -43,6 +67,8 @@ class CandidateFileAdmin(BaseModel):
     timeline: list[TimelineEntryAdmin]
     # The open request, else the latest one; null when none was ever made.
     deletion_request: DeletionRequestAdmin | None
+    # Last-Message time newest first, id ascending; empty when there are none (threads 5.1).
+    threads: list[FileThreadSummaryAdmin]
 
 
 class CandidateFileSelf(BaseModel):
@@ -53,3 +79,5 @@ class CandidateFileSelf(BaseModel):
     timeline: list[TimelineEntrySelf]
     # Present only while a request is Requested, Erasing or Completed_Pending_Downstream (3.8).
     deletion_request: DeletionRequestSelf | None
+    # Candidate-visible section: the Candidate's own Threads only (threads 5.2).
+    threads: list[FileThreadSummarySelf]

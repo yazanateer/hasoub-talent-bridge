@@ -22,6 +22,8 @@ export const VIEW_TYPES = [
   "notes",
   "cv",
   "cv_original_file",
+  // threads: an HL read of Candidate_Thread Messages (threads 5.3).
+  "threads",
 ] as const;
 export type ViewType = (typeof VIEW_TYPES)[number];
 

@@ -20,6 +20,7 @@ import {
   useSelectSlot,
   useSubmitCounter,
 } from "@/lib/scheduling/useScheduling";
+import { SchedulingThreadPrompt } from "@/components/threads/SchedulingThreadPrompt";
 
 function MeetingCard({ meeting }: { meeting: MeetingSelf }) {
   const { t } = useTranslation();
@@ -122,6 +123,7 @@ export function CandidateSchedulingPage() {
       {request && STATUS_MESSAGE[request.status] && (
         <p role="status">{t(STATUS_MESSAGE[request.status] ?? "")}</p>
       )}
+      {request?.status === "Unresolved" && <SchedulingThreadPrompt />}
       {request?.status === "Confirmed" && meeting && (
         <p role="status">{t("scheduling.candidate.confirmed")}</p>
       )}

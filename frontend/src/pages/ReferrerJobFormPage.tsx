@@ -10,6 +10,8 @@ import {
   useReferrerJob,
   useUpdateReferrerJob,
 } from "@/lib/jobs/useReferrerJobs";
+import { ReferrerThreadsSection } from "@/components/threads/ReferrerThreadsSection";
+import { referrerThreadPath } from "@/lib/threads/paths";
 
 function CreateReferrerJob() {
   const { t } = useTranslation();
@@ -60,6 +62,12 @@ function EditReferrerJob({ jobId }: { jobId: string }) {
           await update.mutateAsync(body);
           void navigate(REFERRER_JOBS_PATH);
         }}
+      />
+      <ReferrerThreadsSection
+        title={t("threads.referrer.jobSectionTitle")}
+        anchor={{ kind: "ownJob", jobId }}
+        threadPath={referrerThreadPath}
+        canStart
       />
     </main>
   );

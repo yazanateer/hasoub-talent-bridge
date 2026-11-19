@@ -11,7 +11,7 @@ from app.api.errors import register_error_handlers
 from app.api.router import api_router
 from app.clients.ai_matching import HttpAiMatchingClient
 from app.clients.identity import HttpIdentityClient, ServiceRecipientResolver
-from app.core.config import check_internal_api_key, get_settings
+from app.core.config import check_internal_api_key, check_thread_settings, get_settings
 from app.db.session import get_sessionmaker
 from app.services.email_delivery import SqlDeliveryStore
 from app.services.notifications import build_notifier
@@ -19,12 +19,22 @@ from app.services.object_storage import build_object_store
 from app.services.reminder_trigger import build_reminder_trigger
 from app.services.reminders import ReminderDispatcher, SqlReminderStore
 from app.services.scheduling_notifications import build_scheduling_notifier
+from app.services.thread_email import EmailThreadNotifier
+from app.services.thread_hooks import CandidateThreadHooks
+from app.services.thread_notifications import (
+    LoggingThreadNotifier,
+    ThreadNotificationPolicy,
+    ThreadNotifier,
+)
+from app.worker.digest_dispatcher import DigestDispatcher
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     # The placeholder internal API key is refused outside dev.
     check_internal_api_key(settings)
+    # Thread settings: a missing or invalid value fails startup naming the setting.
+    check_thread_settings(settings)
     identity_client = HttpIdentityClient(
         base_url=settings.identity_service_base_url,
         timeout_seconds=settings.identity_client_timeout_seconds,
@@ -58,11 +68,29 @@ def create_app() -> FastAPI:
     )
     # Selected by REMINDER_TRIGGER; an unknown value fails startup.
     reminder_trigger = build_reminder_trigger(settings)
+    # threads: notification policy and batching, called after each Message commits.
+    # The same NOTIFIER selector as the other notifiers: `email` sends through the
+    # shared Email_Capability, `logging` logs ids only (16.1).
+    thread_notifier: ThreadNotifier = (
+        EmailThreadNotifier(engine=email_engine, identity=identity_client)
+        if settings.notifier == "email"
+        else LoggingThreadNotifier()
+    )
+    thread_notifications = ThreadNotificationPolicy(
+        sessionmaker=get_sessionmaker(),
+        identity=identity_client,
+        notifier=thread_notifier,
+        window=settings.thread_window,
+        link_base_url=settings.thread_link_base_url,
+    )
+    digest_dispatcher = DigestDispatcher(thread_notifications.dispatch_due)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await reminder_trigger.start(reminder_dispatcher.dispatch_due)
+        await digest_dispatcher.start()
         yield
+        await digest_dispatcher.stop()
         await reminder_trigger.stop()
         await identity_client.aclose()
         await ai_matching_client.aclose()
@@ -80,6 +108,11 @@ def create_app() -> FastAPI:
     application.state.reminder_dispatcher = reminder_dispatcher
     application.state.reminder_trigger = reminder_trigger
     application.state.notifier_factory = build_notifier(settings, email_engine=email_engine)
+    # threads: timeline entries inside each write's transaction; audited HL reads.
+    application.state.thread_hooks = CandidateThreadHooks(settings)
+    application.state.thread_notifications = thread_notifications
+    application.state.thread_after_commit = thread_notifications.on_message
+    application.state.digest_dispatcher = digest_dispatcher
     # Object_Storage_Interface, selected by OBJECT_STORE_KIND; unknown kinds fail startup.
     application.state.object_store = build_object_store(settings)
     register_error_handlers(application)

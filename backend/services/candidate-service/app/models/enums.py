@@ -57,6 +57,10 @@ class TimelineEventType(enum.StrEnum):
     # the internal matching contract when an HL_Admin recommends a candidate whose
     # band for a job is below Recommended (PRD A7).
     MATCH_OVERRIDE_RECOMMENDED = "match_override_recommended"
+    # Candidate_Thread activity (threads Requirement 12). ``detail`` carries only the
+    # Thread id and the Author_Label, never a body or subject.
+    THREAD_STARTED = "Thread_Started"
+    THREAD_MESSAGE_POSTED = "Thread_Message_Posted"
 
 
 class ParseStatus(enum.StrEnum):
@@ -133,6 +137,8 @@ class ViewType(enum.StrEnum):
     NOTES = "notes"
     CV = "cv"
     CV_ORIGINAL_FILE = "cv_original_file"
+    # threads: an HL_Admin read of one or more Candidate_Thread Messages (5.3).
+    THREADS = "threads"
 
 
 class DeletionStatus(enum.StrEnum):

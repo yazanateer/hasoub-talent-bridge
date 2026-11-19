@@ -332,6 +332,7 @@
     "tabs": {
       "file": "File",
       "notes": "Notes",
+      "threads": "Threads",
       "audit": "Access log"
     },
     "sections": {
@@ -376,6 +377,8 @@
         "deletion_erasing": "Data erasure started",
         "deletion_completed": "Data erasure completed",
         "deletion_completed_pending_downstream": "Data erased; AI data erasure pending",
+        "Thread_Started": "Conversation started",
+        "Thread_Message_Posted": "New message in a conversation",
         "other": "Other event"
       }
     },
@@ -435,7 +438,8 @@
       "timeline": "Timeline",
       "notes": "Notes",
       "cv": "CV",
-      "cv_original_file": "Original CV file"
+      "cv_original_file": "Original CV file",
+      "threads": "Thread messages"
     },
     "loadMore": "Load more",
     "loading": "Loading...",
@@ -864,6 +868,90 @@
       "dependencyUnavailable": "A service is temporarily unavailable. Try again shortly.",
       "invalidLink": "This job's application link cannot be opened.",
       "generic": "Something went wrong. Try again."
+    }
+  },
+  "threads": {
+    "title": "Threads",
+    "labels": {
+      "HL": "HL",
+      "Candidate": "Candidate",
+      "Referrer": "Referrer"
+    },
+    "list": {
+      "loading": "Loading threads…",
+      "empty": "No conversations yet.",
+      "error": "Threads could not be loaded.",
+      "retry": "Try again",
+      "start": "Start a thread",
+      "open": "Open",
+      "messageCount": "Messages: {{count}}",
+      "lastMessage": "Last message {{time}}",
+      "loadMore": "Show more threads"
+    },
+    "view": {
+      "loading": "Loading messages…",
+      "back": "Back to threads",
+      "loadMore": "Load earlier pages",
+      "loadingMore": "Loading more messages…",
+      "author": "Account {{id}}",
+      "pollFailed": "Updates could not be loaded. We will try again shortly.",
+      "loadFailed": "This thread could not be loaded.",
+      "retry": "Try again",
+      "noMessages": "No messages yet."
+    },
+    "form": {
+      "startTitle": "New thread",
+      "replyTitle": "Reply",
+      "subject": "Subject",
+      "body": "Message",
+      "send": "Send",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "subjectRequired": "Enter a subject.",
+      "subjectTooLong": "The subject can be at most {{max}} characters.",
+      "bodyRequired": "Enter a message.",
+      "bodyTooLong": "The message can be at most {{max}} characters."
+    },
+    "errors": {
+      "validation": "Check the highlighted fields and try again.",
+      "forbidden": "You are not allowed to do this.",
+      "notFound": "This thread could not be found.",
+      "temporary": "Something went wrong on our side. Your text is kept; try again.",
+      "gone": "This thread is no longer available.",
+      "generic": "The request failed. Your text is kept; try again."
+    },
+    "notice": {
+      "candidateVisible": "The candidate can read every message in this thread. Admin notes are not part of the thread."
+    },
+    "candidate": {
+      "sectionTitle": "Conversations with HL",
+      "notAvailable": "Threads are not available yet. They open once your registration is recorded.",
+      "schedulingPrompt": "We could not agree a meeting time. Write to HL to find one together.",
+      "schedulingAction": "Write to HL"
+    },
+    "referrer": {
+      "pageTitle": "Conversations with HL",
+      "jobSectionTitle": "Conversations about this job",
+      "notApproved": "You can send new messages once your account is approved.",
+      "nav": "Threads",
+      "accountSectionTitle": "Conversations about your account",
+      "jobThreadsTitle": "Conversations about your jobs"
+    },
+    "admin": {
+      "panelTitle": "Threads",
+      "referrerPanelTitle": "Referrer threads",
+      "accountTitle": "Referrer account",
+      "events": {
+        "title": "Activity",
+        "empty": "No activity yet.",
+        "Thread_Started": "Thread started",
+        "Thread_Message_Posted": "Message posted",
+        "by": "by {{label}} ({{id}})"
+      }
+    },
+    "notFound": {
+      "title": "Thread not found",
+      "body": "This thread does not exist or you cannot open it."
     }
   }
 }

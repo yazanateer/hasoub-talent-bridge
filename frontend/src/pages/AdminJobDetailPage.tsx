@@ -8,9 +8,14 @@ import { JobSourceBadge } from "@/components/jobs/JobSourceBadge";
 import { JobStatusBadge } from "@/components/jobs/JobStatusBadge";
 import { JobStatusControls } from "@/components/jobs/JobStatusControls";
 import { StatusHistoryTable } from "@/components/jobs/StatusHistoryTable";
+import { ReferrerThreadsSection } from "@/components/threads/ReferrerThreadsSection";
 import { jobErrorKey } from "@/lib/jobs/errors";
 import { adminJobEditPath } from "@/lib/jobs/paths";
 import { useAdminJob, useChangeAdminJobStatus } from "@/lib/jobs/useAdminJobs";
+import {
+  adminReferrerAccountPath,
+  adminReferrerThreadPath,
+} from "@/lib/threads/paths";
 
 /** One job: all fields, status controls and the status history (14.5, 18.4). */
 export function AdminJobDetailPage() {
@@ -122,7 +127,16 @@ export function AdminJobDetailPage() {
         <dd>{formatDate(current.expiry_date, i18n.language)}</dd>
         <dt className="font-medium">{t("jobs.fields.postedBy")}</dt>
         <dd dir="ltr" className="text-start font-mono text-xs">
-          {current.posted_by}
+          {current.source === "Referral" ? (
+            <Link
+              to={adminReferrerAccountPath(current.posted_by)}
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              {current.posted_by}
+            </Link>
+          ) : (
+            current.posted_by
+          )}
         </dd>
         <dt className="font-medium">{t("jobs.fields.revision")}</dt>
         <dd>{current.revision}</dd>
@@ -136,6 +150,15 @@ export function AdminJobDetailPage() {
         </BidiText>
       </section>
       <StatusHistoryTable entries={current.history} />
+      {current.source === "Referral" && (
+        // HL-posted jobs have no Referrer, so no Referrer_Thread panel (22.3).
+        <ReferrerThreadsSection
+          title={t("threads.admin.referrerPanelTitle")}
+          anchor={{ kind: "adminJob", jobId: current.id }}
+          threadPath={adminReferrerThreadPath}
+          canStart
+        />
+      )}
     </main>
   );
 }

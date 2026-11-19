@@ -99,8 +99,9 @@ class LocalEmailSink:
         mime["From"] = LOCAL_FROM_ADDRESS
         mime["To"] = message.recipient_email
         mime["Subject"] = message.subject
-        mime["Content-Language"] = message.locale
         mime.set_content(message.body)
+        # After set_content, which clears every Content-* header it finds.
+        mime["Content-Language"] = message.locale
         for attachment in message.attachments:
             maintype, _, subtype = attachment.media_type.partition("/")
             mime.add_attachment(

@@ -7,6 +7,7 @@ import { useSession } from "@/lib/auth/useSession";
 import { CANDIDATE_PROFILE_PATH } from "@/lib/candidates/paths";
 import { CANDIDATE_JOBS_PATH, REFERRER_JOBS_PATH } from "@/lib/jobs/paths";
 import { REFERRER_PROFILE_PATH } from "@/lib/referrers/paths";
+import { REFERRER_THREADS_PATH } from "@/lib/threads/paths";
 
 export function AccountPage() {
   const { t } = useTranslation();
@@ -60,6 +61,12 @@ export function AccountPage() {
             className="text-primary underline-offset-4 hover:underline"
           >
             {t("jobs.referrer.title")}
+          </Link>
+          <Link
+            to={REFERRER_THREADS_PATH}
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            {t("threads.referrer.nav")}
           </Link>
         </>
       )}

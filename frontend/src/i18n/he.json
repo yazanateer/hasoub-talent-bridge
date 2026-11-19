@@ -332,6 +332,7 @@
     "tabs": {
       "file": "תיק",
       "notes": "הערות",
+      "threads": "שיחות",
       "audit": "יומן גישה"
     },
     "sections": {
@@ -376,6 +377,8 @@
         "deletion_erasing": "מחיקת הנתונים התחילה",
         "deletion_completed": "מחיקת הנתונים הושלמה",
         "deletion_completed_pending_downstream": "הנתונים נמחקו; מחיקת נתוני ה-AI ממתינה",
+        "Thread_Started": "נפתחה שיחה",
+        "Thread_Message_Posted": "הודעה חדשה בשיחה",
         "other": "אירוע אחר"
       }
     },
@@ -435,7 +438,8 @@
       "timeline": "ציר הזמן",
       "notes": "הערות",
       "cv": "קורות חיים",
-      "cv_original_file": "קובץ קורות החיים המקורי"
+      "cv_original_file": "קובץ קורות החיים המקורי",
+      "threads": "הודעות בשיחות"
     },
     "loadMore": "טעינת עוד",
     "loading": "טוען...",
@@ -864,6 +868,90 @@
       "dependencyUnavailable": "שירות אינו זמין כרגע. נסו שוב בעוד רגע.",
       "invalidLink": "לא ניתן לפתוח את קישור ההגשה של המשרה.",
       "generic": "משהו השתבש. נסו שוב."
+    }
+  },
+  "threads": {
+    "title": "שיחות",
+    "labels": {
+      "HL": "HL",
+      "Candidate": "מועמד/ת",
+      "Referrer": "ממליץ/ה"
+    },
+    "list": {
+      "loading": "טוען שיחות…",
+      "empty": "אין עדיין שיחות.",
+      "error": "לא ניתן היה לטעון את השיחות.",
+      "retry": "נסו שוב",
+      "start": "פתיחת שיחה",
+      "open": "פתיחה",
+      "messageCount": "הודעות: {{count}}",
+      "lastMessage": "הודעה אחרונה {{time}}",
+      "loadMore": "הצגת שיחות נוספות"
+    },
+    "view": {
+      "loading": "טוען הודעות…",
+      "back": "חזרה לשיחות",
+      "loadMore": "טעינת עמודים קודמים",
+      "loadingMore": "טוען הודעות נוספות…",
+      "author": "חשבון {{id}}",
+      "pollFailed": "לא ניתן היה לטעון עדכונים. ננסה שוב בקרוב.",
+      "loadFailed": "לא ניתן היה לטעון את השיחה.",
+      "retry": "נסו שוב",
+      "noMessages": "אין עדיין הודעות."
+    },
+    "form": {
+      "startTitle": "שיחה חדשה",
+      "replyTitle": "תגובה",
+      "subject": "נושא",
+      "body": "הודעה",
+      "send": "שליחה",
+      "sending": "שולח…",
+      "cancel": "ביטול",
+      "subjectRequired": "יש להזין נושא.",
+      "subjectTooLong": "הנושא יכול להכיל עד {{max}} תווים.",
+      "bodyRequired": "יש להזין הודעה.",
+      "bodyTooLong": "ההודעה יכולה להכיל עד {{max}} תווים."
+    },
+    "errors": {
+      "validation": "בדקו את השדות המסומנים ונסו שוב.",
+      "forbidden": "אין לך הרשאה לבצע פעולה זו.",
+      "notFound": "לא ניתן היה למצוא את השיחה.",
+      "temporary": "משהו השתבש אצלנו. הטקסט שלך נשמר; נסו שוב.",
+      "gone": "השיחה הזו כבר אינה זמינה.",
+      "generic": "הבקשה נכשלה. הטקסט שלך נשמר; נסו שוב."
+    },
+    "notice": {
+      "candidateVisible": "המועמד/ת יכול/ה לקרוא כל הודעה בשיחה זו. הערות המנהלים אינן חלק מהשיחה."
+    },
+    "candidate": {
+      "sectionTitle": "שיחות עם HL",
+      "notAvailable": "השיחות עדיין אינן זמינות. הן ייפתחו לאחר רישומך.",
+      "schedulingPrompt": "לא הצלחנו לקבוע מועד לפגישה. כתבו ל-HL כדי למצוא מועד יחד.",
+      "schedulingAction": "כתיבה ל-HL"
+    },
+    "referrer": {
+      "pageTitle": "שיחות עם HL",
+      "jobSectionTitle": "שיחות על משרה זו",
+      "notApproved": "תוכלו לשלוח הודעות חדשות לאחר אישור החשבון שלכם.",
+      "nav": "שיחות",
+      "accountSectionTitle": "שיחות על החשבון שלך",
+      "jobThreadsTitle": "שיחות על המשרות שלך"
+    },
+    "admin": {
+      "panelTitle": "שיחות",
+      "referrerPanelTitle": "שיחות ממליץ/ה",
+      "accountTitle": "חשבון ממליץ/ה",
+      "events": {
+        "title": "פעילות",
+        "empty": "אין עדיין פעילות.",
+        "Thread_Started": "השיחה נפתחה",
+        "Thread_Message_Posted": "נשלחה הודעה",
+        "by": "על ידי {{label}} ({{id}})"
+      }
+    },
+    "notFound": {
+      "title": "השיחה לא נמצאה",
+      "body": "השיחה הזו אינה קיימת או שאין לך גישה אליה."
     }
   }
 }

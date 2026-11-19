@@ -14,6 +14,10 @@ _original_database_url = os.environ.get("DATABASE_URL")
 if _original_database_url is None:
     os.environ["DATABASE_URL"] = "postgresql+asyncpg://dummy:dummy@localhost:5432/dummy"
 
+# FRONTEND_BASE_URL is required at startup (threads 16.11); tests that need
+# another value set it explicitly.
+os.environ.setdefault("FRONTEND_BASE_URL", "http://frontend.test")
+
 from app.main import create_app  # noqa: E402
 
 if _original_database_url is None:

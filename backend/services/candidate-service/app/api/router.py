@@ -6,6 +6,7 @@ from app.api import (
     admin_scheduling,
     candidate_file,
     candidate_scheduling,
+    candidate_threads,
     candidates,
     cv,
     cv_files,
@@ -16,6 +17,7 @@ from app.api import (
     internal_matching,
     internal_parse,
     meetings,
+    my_threads,
 )
 
 api_router = APIRouter()
@@ -36,3 +38,10 @@ api_router.include_router(cv_files.router, prefix="/cv-files", tags=["cv-files"]
 api_router.include_router(admin_scheduling.router, prefix="/admin", tags=["admin-scheduling"])
 api_router.include_router(candidate_scheduling.router, prefix="/candidates/me", tags=["scheduling"])
 api_router.include_router(meetings.router, prefix="/meetings", tags=["scheduling"])
+# threads: a Candidate's own Candidate_Threads and HL_Admin's by record.
+api_router.include_router(my_threads.router, prefix="/candidates/me/threads", tags=["threads"])
+api_router.include_router(
+    candidate_threads.router,
+    prefix="/admin/candidates/{record_id}/threads",
+    tags=["admin-threads"],
+)

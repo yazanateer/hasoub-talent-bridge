@@ -1,0 +1,13 @@
+New message from HL
+
+Hello,
+
+HL wrote a new message in the conversation:
+
+${thread_subject}
+
+Read it and reply here:
+
+${thread_link}
+
+— HasoubLabs

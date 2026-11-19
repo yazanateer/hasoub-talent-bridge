@@ -29,6 +29,7 @@ from app.core.clock import Clock, utcnow
 from app.core.config import Settings
 from app.models.ai_usable_note import AiUsableNote
 from app.models.candidate_record import CandidateRecord
+from app.models.candidate_thread import CandidateThread, CandidateThreadMessage
 from app.models.confirmed_cv_facts import ConfirmedCvFacts
 from app.models.cv_document import CvDocument
 from app.models.cv_version import CvVersion
@@ -40,6 +41,10 @@ from app.models.human_only_note import HumanOnlyNote
 from app.models.meeting import Meeting, MeetingOutcome, MeetingRescheduleRequest
 from app.models.meeting_reminder import MeetingReminder
 from app.models.scheduling_request import SchedulingRequest, SchedulingSlot
+from app.models.thread_notification import (
+    ThreadNotificationPendingMessage,
+    ThreadNotificationState,
+)
 from app.services.deletion import append_status_entry, apply_transition
 from app.services.errors import (
     DeletionNotFulfillable,
@@ -114,6 +119,37 @@ async def erase_scheduling(db: AsyncSession, record_id: uuid.UUID) -> None:
     await db.execute(delete(Meeting).where(Meeting.record_id == record_id))
     await db.execute(delete(SchedulingSlot).where(SchedulingSlot.request_id.in_(requests)))
     await db.execute(delete(SchedulingRequest).where(SchedulingRequest.record_id == record_id))
+
+
+async def erase_threads(db: AsyncSession, record_id: uuid.UUID) -> None:
+    """Remove the record's Candidate_Threads (threads Requirement 18).
+
+    Every Thread and subject, every Message (body, author id and label) and every
+    Notification_State with its collected Messages, for the Candidate and for each
+    HL recipient (18.1). Deleting the open windows means no Immediate or Digest
+    notification is sent for the record afterwards, even one already due (15.16,
+    18.3). Core deletes, inside the caller's erasure transaction (18.5); the ORM
+    append-only guard on Messages stays in force everywhere else. job-service is
+    never called: no Candidate data lives in Referrer_Threads (18.8).
+    """
+    threads = select(CandidateThread.id).where(CandidateThread.candidate_record_id == record_id)
+    states = select(ThreadNotificationState.id).where(
+        ThreadNotificationState.thread_id.in_(threads)
+    )
+    await db.execute(
+        delete(ThreadNotificationPendingMessage).where(
+            ThreadNotificationPendingMessage.state_id.in_(states)
+        )
+    )
+    await db.execute(
+        delete(ThreadNotificationState).where(ThreadNotificationState.thread_id.in_(threads))
+    )
+    await db.execute(
+        delete(CandidateThreadMessage).where(CandidateThreadMessage.thread_id.in_(threads))
+    )
+    await db.execute(
+        delete(CandidateThread).where(CandidateThread.candidate_record_id == record_id)
+    )
 
 
 class ErasureService:
@@ -309,6 +345,7 @@ class ErasureService:
                 delete(HumanOnlyNote).where(HumanOnlyNote.record_id == record_id)
             )
             await erase_scheduling(self._db, record_id)
+            await erase_threads(self._db, record_id)
             await self._timeline.scrub_for_erasure(
                 record_id=record_id, candidate_actor_id=record.account_identifier
             )

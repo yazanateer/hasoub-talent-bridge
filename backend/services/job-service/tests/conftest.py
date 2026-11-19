@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 # app.main executes ``app = create_app()`` at import time, which requires a valid
 # DATABASE_URL. Importing app.main happens during pytest collection, before any
@@ -12,6 +13,10 @@ from httpx import ASGITransport, AsyncClient
 _original_database_url = os.environ.get("DATABASE_URL")
 if _original_database_url is None:
     os.environ["DATABASE_URL"] = "postgresql+asyncpg://dummy:dummy@localhost:5432/dummy"
+
+# FRONTEND_BASE_URL is required at startup (threads 16.11); tests that need
+# another value set it explicitly.
+os.environ.setdefault("FRONTEND_BASE_URL", "http://frontend.test")
 
 from app.main import create_app  # noqa: E402
 
@@ -34,3 +39,24 @@ async def client() -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
+
+
+@pytest.fixture
+async def db_session() -> AsyncIterator[AsyncSession]:
+    """A session inside an outer transaction that is rolled back after the test.
+
+    Service commits and rollbacks act on savepoints, so tests leave no rows behind.
+    Use only from tests marked ``requires_db``.
+    """
+    engine = create_async_engine(os.environ["DATABASE_URL"])
+    async with engine.connect() as connection:
+        outer = await connection.begin()
+        session = AsyncSession(
+            bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+        )
+        try:
+            yield session
+        finally:
+            await session.close()
+            await outer.rollback()
+    await engine.dispose()

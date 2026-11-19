@@ -20,9 +20,11 @@ from app.services.errors import (
     ErasureStorageFailed,
     Forbidden,
     NotFound,
+    OperationNotSupported,
     ParseTransitionNotPermitted,
     SchedulingConflict,
     ServiceError,
+    ThreadWriteFailed,
     TransitionNotPermitted,
     ValidationFailed,
 )
@@ -35,6 +37,8 @@ _STATUS: list[tuple[type[ServiceError], int]] = [
     (Conflict, status.HTTP_409_CONFLICT),
     (DependencyUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
     (AuditUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
+    (ThreadWriteFailed, status.HTTP_503_SERVICE_UNAVAILABLE),
+    (OperationNotSupported, status.HTTP_405_METHOD_NOT_ALLOWED),
     (ErasureStorageFailed, status.HTTP_502_BAD_GATEWAY),
 ]
 

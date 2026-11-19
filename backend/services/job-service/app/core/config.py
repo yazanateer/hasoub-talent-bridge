@@ -1,7 +1,10 @@
+from datetime import timedelta
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.email.settings import EmailSettings
 
 # Upper bound on every peer request timeout (referrers-and-jobs 6.3, 15.4).
 MAX_PEER_TIMEOUT_SECONDS = 10.0
@@ -15,13 +18,56 @@ KNOWN_EXPIRY_SWEEP_TRIGGERS = ("local", "disabled")
 # REFERRAL_COUNT_SOURCE_KIND values; `http` is application-service's
 # Referral_Count_Contract (applications-external-flow, spec 8).
 KNOWN_REFERRAL_COUNT_SOURCE_KINDS = ("unavailable", "http")
+# THREAD_NOTIFIER values: `logging` logs ids only; `email` sends through the
+# shared Email_Capability (threads 16.1).
+KNOWN_THREAD_NOTIFIERS = ("logging", "email")
+
+
+# Notification_Window length bounds in minutes (threads Requirement 15.7).
+DEFAULT_THREAD_WINDOW_MINUTES = 30
+MIN_THREAD_WINDOW_MINUTES = 1
+MAX_THREAD_WINDOW_MINUTES = 1440
 
 
 class JobServiceConfigError(RuntimeError):
     """A job-service setting is unusable; the service must not start."""
 
 
-class Settings(BaseSettings):
+def is_absolute_url(value: str | None) -> bool:
+    """An http(s) URL with a host, e.g. ``http://localhost:5173``."""
+    if not value or value != value.strip():
+        return False
+    parts = urlsplit(value)
+    return parts.scheme in ("http", "https") and bool(parts.netloc)
+
+
+def resolve_thread_window_minutes(raw: str | None) -> int:
+    """THREAD_NOTIFICATION_WINDOW_MINUTES: absent means 30; otherwise a whole number 1..1440.
+
+    The error names the setting and never echoes its value (threads 19.11).
+    """
+    if raw is None:
+        return DEFAULT_THREAD_WINDOW_MINUTES
+    text = raw.strip()
+    if text.isdigit() and text.isascii():
+        minutes = int(text)
+        if MIN_THREAD_WINDOW_MINUTES <= minutes <= MAX_THREAD_WINDOW_MINUTES:
+            return minutes
+    raise JobServiceConfigError(
+        "THREAD_NOTIFICATION_WINDOW_MINUTES must be a whole number of minutes from "
+        f"{MIN_THREAD_WINDOW_MINUTES} to {MAX_THREAD_WINDOW_MINUTES}"
+    )
+
+
+def resolve_frontend_base_url(raw: str | None) -> str:
+    """FRONTEND_BASE_URL: required, an absolute http(s) URL; returned without a trailing /."""
+    if raw is None or not is_absolute_url(raw):
+        raise JobServiceConfigError("FRONTEND_BASE_URL must be set to an absolute http(s) URL")
+    return raw.rstrip("/")
+
+
+class Settings(BaseSettings, EmailSettings):
+    # EMAIL_* keys (transactional-email) are inherited from EmailSettings.
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str
@@ -29,7 +75,8 @@ class Settings(BaseSettings):
     service_name: str = "job-service"
 
     # identity-service contracts consumed by app/clients/identity.py: GET /auth/me
-    # with the caller's bearer token, and /internal/v1/referrers/* with the key.
+    # with the caller's bearer token, and with the key /internal/v1/referrers/*,
+    # /internal/v1/hl-recipients and /internal/accounts/{id}/contact (threads).
     identity_service_base_url: str = "http://localhost:8001"
     identity_client_timeout_seconds: float = Field(default=5.0, gt=0, le=MAX_PEER_TIMEOUT_SECONDS)
     identity_internal_api_key: str = DEV_IDENTITY_INTERNAL_API_KEY
@@ -54,6 +101,23 @@ class Settings(BaseSettings):
     expiry_max_delay_minutes: int = Field(default=15, gt=0)
     expiry_sweep_batch_size: int = Field(default=100, gt=0)
 
+    # threads. Raw text, validated by ``check_settings`` so an invalid value fails
+    # startup naming the setting without echoing it (15.7, 16.11, 19.11).
+    thread_notification_window_minutes: str | None = None
+    # Frontend origin the Thread_Link in notification emails is built from (16.7).
+    frontend_base_url: str | None = None
+    # How thread notifications are delivered: `logging` or `email`.
+    thread_notifier: str = "logging"
+
+    @property
+    def thread_window(self) -> timedelta:
+        minutes = resolve_thread_window_minutes(self.thread_notification_window_minutes)
+        return timedelta(minutes=minutes)
+
+    @property
+    def thread_link_base_url(self) -> str:
+        return resolve_frontend_base_url(self.frontend_base_url)
+
 
 def check_settings(settings: Settings) -> None:
     """Startup refusals: unknown selectors, an interval that would miss the maximum
@@ -73,6 +137,14 @@ def check_settings(settings: Settings) -> None:
     if settings.expiry_sweep_interval_seconds > settings.expiry_max_delay_minutes * 60:
         raise JobServiceConfigError(
             "EXPIRY_SWEEP_INTERVAL_SECONDS must not exceed EXPIRY_MAX_DELAY_MINUTES * 60"
+        )
+    if not is_absolute_url(settings.identity_service_base_url):
+        raise JobServiceConfigError("IDENTITY_SERVICE_BASE_URL must be an absolute http(s) URL")
+    resolve_thread_window_minutes(settings.thread_notification_window_minutes)
+    resolve_frontend_base_url(settings.frontend_base_url)
+    if settings.thread_notifier.strip().lower() not in KNOWN_THREAD_NOTIFIERS:
+        raise JobServiceConfigError(
+            f"THREAD_NOTIFIER is not known; expected one of: {', '.join(KNOWN_THREAD_NOTIFIERS)}"
         )
     if settings.app_env != "dev":
         if settings.identity_internal_api_key == DEV_IDENTITY_INTERNAL_API_KEY:
