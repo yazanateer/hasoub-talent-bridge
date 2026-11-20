@@ -98,6 +98,16 @@
 > FastAPI's default body. `app/wiring.py` builds the services for a session from
 > `MatchingPeers`, for the routers and the worker alike; the match worker has its
 > own queue. Candidate payloads pass `self_checked` before they leave.
+>
+> **Revision 2026-11-20 (C4 as job-service publishes it; found by the cross-service
+> check after specs 7 to 9 landed).** Contract C4 was drafted before job-service
+> existed and does not match the Job_Read_Contract v1 it published
+> (`GET /internal/v1/jobs`, header `X-Internal-Api-Key`, fields `id`, `is_remote`,
+> `revision`, `is_open`, no `updated_since`). The contract is job-service's, so
+> `HttpJobClient` adapts (mapping table under C4), with one new setting
+> `JOB_SERVICE_INTERNAL_API_KEY`. The reconciler no longer passes `since` to the job
+> list: it compares every open job on every pass. Requirements and the rest of the
+> design are unchanged; C5 stays optional (job-service does not send it yet).
 
 ## Overview
 
@@ -326,21 +336,45 @@ Candidate (the reconcile heals it).
 // 202 { "accepted": true }
 ```
 
-**C4. Jobs (`ai-matching-service` → `job-service`, sync; implemented by spec 7).**
+**C4. Jobs (`ai-matching-service` → `job-service`, sync).** Consumes the
+Job_Read_Contract v1 that `referrers-and-jobs` (spec 7) published, as it is.
+(Revision 2026-11-20: the first draft of this section invented a different shape
+before spec 7 existed; job-service owns the contract and promises not to change
+it within `/internal/v1`, so ai-matching adapts.)
 
 ```jsonc
-// GET {job_base}/jobs?status=Open&updated_since=...&cursor=...
-// 200 { "items": [ { "job_id": "uuid", "version": 3, "title": "Backend Engineer",
-//       "company_name": "Acme", "location": "Haifa", "remote": "hybrid",
-//       "employment_type": "full_time", "seniority": "junior",
-//       "description": "...", "required_skills": ["python","docker"],
-//       "nice_to_have_skills": ["kafka"], "status": "Open", "updated_at": "..." } ],
+// GET {job_base}/internal/v1/jobs?status=Open&is_open=true&limit=100&cursor=...
+//   header X-Internal-Api-Key: JOB_SERVICE_INTERNAL_API_KEY (= job-service's JOB_INTERNAL_API_KEY)
+// 200 { "items": [ { "id": "uuid", "title": "Backend Engineer", "company_name": "Acme",
+//       "location": "Haifa", "is_remote": false, "employment_type": "Full_Time",
+//       "seniority": "Junior", "description": "...", "required_skills": ["python"],
+//       "nice_to_have_skills": ["kafka"], "status": "Open", "is_open": true,
+//       "revision": 3, "updated_at": "...", ...other fields this service ignores } ],
 //       "next_cursor": null }
-// GET {job_base}/jobs/{job_id} -> one item
+// GET {job_base}/internal/v1/jobs/{id} -> one item; 404 unknown; 401 wrong key
 ```
-`version` increments on every edit of requirements or description; it is the
-Job input identifier stored on each Match_Result (7.4). Until spec 7,
-`JOB_SOURCE_KIND=fixture` serves `app/fixtures/jobs.json` (invented jobs, 8.8).
+
+There is no `updated_since` filter and the list is newest first. `revision` changes
+whenever any field other than `updated_at` changes, so it is the Job input
+identifier stored on each Match_Result (7.4). `HttpJobClient` maps the contract's
+`JobContractRead` to the service's own `JobRead`:
+
+| `JobRead` | from the contract |
+|---|---|
+| `job_id` | `id` |
+| `version` | `revision` |
+| `remote` | `"remote"` if `is_remote`, else `"onsite"` (the contract has no hybrid) |
+| `employment_type`, `seniority`, `location`, texts and skills | as given |
+| `status` | `"Open"` only when `status = Open` **and** `is_open`; an `Open` job past its expiry date is `"Closed"` (it accepts no activity and awaits the sweep); `Paused` and `Closed` as given |
+| `updated_at` | `updated_at` |
+
+Because the list has no `updated_since`, `HttpJobClient` ignores that argument and
+pages through every open job; the reconciler therefore compares the whole open set
+on every pass (a few dozen jobs at most in V1), which also notices a job that was
+paused, closed or expired without any event. A job id that is not a UUID cannot
+exist, so job-service's 422 for it is read as "not found". `JOB_SOURCE_KIND=fixture`
+serves `app/fixtures/jobs.json` (invented jobs, 8.8) in the service's own shape and
+stays the local default.
 
 **C5. Job-changed event (`job-service` → `ai-matching-service`; spec 7
 implements the call).** `POST {ai_matching_base}/internal/job-events`
@@ -422,7 +456,8 @@ class StatusCallbackClient(Protocol):          # existing, extended
 ```
 
 - **Depends on:** settings `CANDIDATE_SERVICE_BASE_URL` (existing),
-  `JOB_SOURCE_KIND`, `JOB_SERVICE_BASE_URL`, `JOB_FIXTURE_PATH`,
+  `JOB_SOURCE_KIND`, `JOB_SERVICE_BASE_URL`, `JOB_SERVICE_INTERNAL_API_KEY`,
+  `JOB_FIXTURE_PATH`,
   `NOTES_SOURCE_KIND`, `INTERNAL_SERVICE_KEY` (C1, C6),
   `INTERNAL_AI_NOTES_TOKEN` (C2, sent as `X-Internal-Credential`).
 
@@ -1107,6 +1142,7 @@ admin's name) run on the local stack with `docker compose up`.
 | `INTERNAL_SERVICE_KEY` | `X-Internal-Key` on C1, C3, C5, C6 | `dev-internal-key` |
 | `JOB_SOURCE_KIND` | `fixture` / `http` | `fixture` |
 | `JOB_SERVICE_BASE_URL` | C4 base | `http://localhost:8003` |
+| `JOB_SERVICE_INTERNAL_API_KEY` | C4 credential sent as `X-Internal-Api-Key`; must equal job-service's `JOB_INTERNAL_API_KEY` | `local-dev-job-internal-key` |
 | `JOB_FIXTURE_PATH` | invented jobs file | `app/fixtures/jobs.json` |
 | `NOTES_SOURCE_KIND` | `none` / `http` | `none` |
 | `INTERNAL_AI_NOTES_TOKEN` | C2 credential sent as `X-Internal-Credential`; required when `NOTES_SOURCE_KIND=http`; no code default | (empty) |

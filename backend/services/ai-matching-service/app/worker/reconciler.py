@@ -14,8 +14,9 @@ Three things have no event at all, and are caught here:
 
 * AI-usable notes (the owner exposes them on request only): each pass compares
   the notes fingerprint of every snapshot that holds notes, a full pass all.
-* A record or job the owner no longer lists (erased, closed, removed): a full
-  pass schedules it, and the worker's refresh then removes or closes it.
+* A record the owner no longer lists (erased): a full pass schedules it, and the
+  worker's refresh then removes it. Jobs are compared in full on every pass, so a job
+  that was paused, closed, expired or removed is found within one interval.
 * A result left Stale with nothing scheduled to replace it, which happens when a
   recompute was asked for while the same target was being processed: a full pass
   schedules the pair. A pair that already failed ``MATCH_MAX_ATTEMPTS`` times is
@@ -96,7 +97,10 @@ class Reconciler:
             tasks = self._tasks(db)
             requeued = await tasks.requeue_pending()
             # Jobs first: a new candidate is then scored against jobs already known.
-            job_ids = await self._changed_jobs(db, since=since, full=full)
+            # Every open job on every pass: job-service's list has no `updated_since`, the
+            # set is small, and only the full comparison notices a job that was paused,
+            # closed or expired without an event.
+            job_ids = await self._changed_jobs(db, since=None, full=True)
             record_ids = await self._changed_candidates(db, since=since, full=full)
             pairs = await self._stale_pairs(db, record_ids, job_ids) if full else []
             jobs_scheduled = candidates_scheduled = pairs_scheduled = 0

@@ -139,34 +139,45 @@ async def test_a_full_pass_notices_a_first_note_and_what_the_owners_dropped(
 ) -> None:
     kept, job_id = await _settled(env)
     erased = await env.candidate()
-    closed = await env.job(**STRONG_JOB)
     await env.score_all()
-    assert await env.result(erased, closed) is not None
+    assert await env.result(erased, job_id) is not None
 
     env.world.ai_usable[kept] = [
         AiUsableNote(note_id="note-0", text="Wrote a Golang service.", updated_at=env.now)
     ]
     del env.world.records[erased]
-    del env.jobs.jobs[closed]
-    # An incremental pass sees none of the three: nothing is listed as changed.
+    # An incremental pass sees neither the first note nor the erased record.
     incremental = await env.reconciler.run_once()
-    assert (incremental.full, incremental.candidates_scheduled, incremental.jobs_scheduled) == (
-        False,
-        0,
-        0,
-    )
+    assert (incremental.full, incremental.candidates_scheduled) == (False, 0)
 
     report = await env.new_reconciler().run_once()
 
-    assert report.full is True
-    assert (report.jobs_scheduled, report.candidates_scheduled) == (1, 2)
+    assert report.full is True and report.candidates_scheduled == 2
     await env.drain()
     assert await env.db.get(CandidateSnapshot, erased, populate_existing=True) is None
     assert await env.result(erased, job_id) is None
-    job = await env.db.get(JobSnapshot, closed, populate_existing=True)
-    assert job is not None and job.status == "Closed"
     result = await env.result(kept, job_id)
     assert result is not None and result.stale is False and result.notes_fingerprint != "none"
+
+
+async def test_a_job_that_left_the_open_list_is_noticed_on_every_pass(env: WorkerEnv) -> None:
+    """job-service's list has no `updated_since`: paused, closed or expired jobs just vanish."""
+    record_id, job_id = await _settled(env)
+    gone = await env.job(**STRONG_JOB)
+    await env.score_all()
+    assert await env.result(record_id, gone) is not None
+
+    del env.jobs.jobs[gone]
+    report = await env.reconciler.run_once()  # an incremental pass, not a full one
+
+    assert report.full is False and report.jobs_scheduled == 1
+    await env.drain()
+    job = await env.db.get(JobSnapshot, gone, populate_existing=True)
+    assert job is not None and job.status == "Closed"
+    result = await env.result(record_id, gone)
+    assert result is not None and result.stale is True  # kept, labelled, not served as open
+    kept = await env.result(record_id, job_id)
+    assert kept is not None and kept.stale is False
 
 
 async def test_a_full_pass_schedules_stale_results_nothing_else_will_replace(

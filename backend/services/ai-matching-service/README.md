@@ -56,9 +56,12 @@ The answer language is `?lang=`, then `Accept-Language`, then English.
 | C1 | ai-matching to candidate-service | `GET /internal/matching/profiles[/{record_id}]`: confirmed profiles, no contact detail | `X-Internal-Key` |
 | C2 | ai-matching to candidate-service | `GET /internal/candidates/{record_id}/ai-notes`: AI-usable notes only (candidate-file-and-admin-notes) | `X-Internal-Credential` |
 | C3 | candidate-service to ai-matching | `POST /internal/profile-events`: a CV version was confirmed | `X-Internal-Key` |
-| C4 | ai-matching to job-service | `GET /jobs?status=Open&updated_since=&cursor=`, `GET /jobs/{id}` | none yet (fixture) |
+| C4 | ai-matching to job-service | the Job_Read_Contract v1: `GET /internal/v1/jobs?status=Open&is_open=true`, `GET /internal/v1/jobs/{id}` (no `updated_since`; adapted to `JobRead`) | `X-Internal-Api-Key` (`JOB_SERVICE_INTERNAL_API_KEY`) |
 | C5 | job-service to ai-matching | `POST /internal/job-events`: a job was created, edited or closed | `X-Internal-Key` |
 | C6 | ai-matching to candidate-service | `POST /internal/matching/timeline-events`: an override on the candidate's timeline, idempotent | `X-Internal-Key` |
+
+job-service does not send C5 yet; the reconciler compares every open job on each pass, so a job
+that was edited, paused, closed or expired is found within one interval either way.
 
 An event only schedules a task. A lost event costs nothing but time: the
 reconciler (every `MATCH_RECONCILE_INTERVAL_SECONDS`) finds what changed, re-sends
@@ -68,7 +71,7 @@ waiting tasks and, on every 12th pass, what the owners no longer list.
 
 | Setting | Local value | Replaced by |
 |---|---|---|
-| `JOB_SOURCE_KIND` | `fixture`: invented jobs from `JOB_FIXTURE_PATH` | `http` once job-service publishes C4 (`referrers-and-jobs`) |
+| `JOB_SOURCE_KIND` | `fixture`: invented jobs from `JOB_FIXTURE_PATH` | `http`: job-service itself (set `JOB_SERVICE_BASE_URL` and `JOB_SERVICE_INTERNAL_API_KEY` = job-service's `JOB_INTERNAL_API_KEY`) |
 | `NOTES_SOURCE_KIND` | `none`: no AI-usable notes | `http` with `INTERNAL_AI_NOTES_TOKEN` equal to candidate-service's |
 | `EMBEDDING_CLIENT_KIND` | `local`: hashed n-grams, lexical, no network | a real embedding model (`infra-baseline`, spec 12) |
 | `MODEL_CLIENT_KIND` | `stub`: deterministic wording | Bedrock (`infra-baseline`, spec 12) |
@@ -91,7 +94,7 @@ start PostgreSQL 17 with pgvector (`docker compose up -d` at the repo root), set
   it before merging a change to scoring or search:
   `uv run pytest tests/evals -s`. The pair part needs no database.
 - **Cross-service flow** (`tests/integration/test_cross_service_flow.py`): a real
-  candidate-service and ai-matching-service over HTTP, each on a throwaway database,
+  candidate-service and ai-matching-service (and, in one test, the real job-service) over HTTP, each on a throwaway database,
   with a fake identity-service. Opt-in, because it creates databases: set
   `CROSS_SERVICE_ADMIN_URL` to a superuser URL such as
   `postgresql://postgres@localhost:5432/postgres` (and `CROSS_SERVICE_DB_PASSWORD` if
