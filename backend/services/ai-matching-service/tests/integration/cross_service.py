@@ -46,13 +46,19 @@ requires_stack = pytest.mark.skipif(
 
 AI_DIR = Path(__file__).resolve().parents[2]
 CANDIDATE_DIR = AI_DIR.parent / "candidate-service"
+JOB_DIR = AI_DIR.parent / "job-service"
+JOB_API_KEY = "local-dev-job-internal-key"  # job-service's documented local default
 INTERNAL_KEY = "cross-service-internal-key"
 
 CANDIDATE_TOKEN = "token-layla"
 ADMIN_TOKEN = "token-admin"
+# job-service keys accounts by UUID (candidate-service accepts any string), so its admin
+# has an identity of its own.
+JOB_ADMIN_TOKEN = "token-job-admin"
 ACCOUNTS = {
     CANDIDATE_TOKEN: ("acc-layla", "Candidate"),
     ADMIN_TOKEN: ("acc-admin", "HL_Admin"),
+    JOB_ADMIN_TOKEN: ("6f1c1a52-6d64-4d0e-9a53-2f6c7a3c0a11", "HL_Admin"),
 }
 
 
@@ -94,6 +100,7 @@ def _fake_identity() -> FastAPI:
 class Stack:
     candidate_url: str
     ai_url: str
+    job_url: str
     candidate_dsn: str  # asyncpg DSNs, as the admin role: for inspecting and seeding
     ai_dsn: str
     _processes: dict[str, subprocess.Popen[bytes]]
@@ -104,7 +111,7 @@ class Stack:
     # --- the two services -------------------------------------------------------
 
     def start(self, name: str) -> None:
-        directory = CANDIDATE_DIR if name == "candidate" else AI_DIR
+        directory = {"candidate": CANDIDATE_DIR, "ai": AI_DIR, "job": JOB_DIR}[name]
         port = int(self._env[name]["PORT"])
         log = self._logs[name].open("wb")
         self._processes[name] = subprocess.Popen(
@@ -127,7 +134,8 @@ class Stack:
         )
 
     async def wait_live(self, name: str) -> None:
-        url = (self.candidate_url if name == "candidate" else self.ai_url) + "/health/live"
+        base = {"candidate": self.candidate_url, "ai": self.ai_url, "job": self.job_url}[name]
+        url = base + "/health/live"
 
         async def probe() -> bool:
             process = self._processes[name]
@@ -214,19 +222,24 @@ def _clean_env() -> dict[str, str]:
 
 
 @contextlib.asynccontextmanager
-async def running_stack(tmp_path: Path) -> AsyncIterator[Stack]:
-    """Create two databases and a fake identity-service; yield the stack; tear it all down.
+async def running_stack(tmp_path: Path, *, job_service: bool = False) -> AsyncIterator[Stack]:
+    """Create the databases and a fake identity-service; yield the stack; tear it all down.
 
     The services are not started here: the test seeds the candidate database first,
-    then calls ``stack.start("candidate")`` and ``stack.start("ai")``.
+    then calls ``stack.start("candidate")`` and ``stack.start("ai")`` (and ``"job"``).
+    With ``job_service=True`` there is a third database and ai-matching-service reads its
+    jobs from the real job-service (``JOB_SOURCE_KIND=http``) instead of the fixture file,
+    and re-checks them every 2 seconds.
     """
     assert ADMIN_URL is not None
     admin = urlparse(ADMIN_URL)
     host, port = admin.hostname or "127.0.0.1", admin.port or 5432
     suffix = uuid.uuid4().hex[:8]
     names = {"candidate": f"xs_candidate_{suffix}", "ai": f"xs_ai_{suffix}"}
+    if job_service:
+        names["job"] = f"xs_job_{suffix}"
     admin_dsn = ADMIN_URL.replace("postgresql+asyncpg://", "postgresql://")
-    roles = {"candidate": "candidate_svc", "ai": "ai_matching_svc"}
+    roles = {"candidate": "candidate_svc", "ai": "ai_matching_svc", "job": "job_svc"}
 
     def dsn(name: str) -> str:
         return f"{admin.scheme.split('+')[0]}://{admin.username}@{host}:{port}/{names[name]}"
@@ -243,9 +256,11 @@ async def running_stack(tmp_path: Path) -> AsyncIterator[Stack]:
     created = True
 
     identity_port, candidate_port, ai_port = _free_port(), _free_port(), _free_port()
+    job_port = _free_port()
     identity_url = f"http://127.0.0.1:{identity_port}"
     candidate_url = f"http://127.0.0.1:{candidate_port}"
     ai_url = f"http://127.0.0.1:{ai_port}"
+    job_url = f"http://127.0.0.1:{job_port}"
     server = uvicorn.Server(
         uvicorn.Config(_fake_identity(), host="127.0.0.1", port=identity_port, log_level="warning")
     )
@@ -257,10 +272,13 @@ async def running_stack(tmp_path: Path) -> AsyncIterator[Stack]:
             await ai_admin.execute("CREATE EXTENSION IF NOT EXISTS vector")
         finally:
             await ai_admin.close()
-        await asyncio.gather(
+        migrations = [
             asyncio.to_thread(_run_alembic, CANDIDATE_DIR, service_url("candidate")),
             asyncio.to_thread(_run_alembic, AI_DIR, service_url("ai")),
-        )
+        ]
+        if job_service:
+            migrations.append(asyncio.to_thread(_run_alembic, JOB_DIR, service_url("job")))
+        await asyncio.gather(*migrations)
         local = {
             "INTERNAL_SERVICE_KEY": INTERNAL_KEY,
             "IDENTITY_SERVICE_BASE_URL": identity_url,
@@ -281,21 +299,36 @@ async def running_stack(tmp_path: Path) -> AsyncIterator[Stack]:
             "DATABASE_URL": service_url("ai"),
             "CANDIDATE_SERVICE_BASE_URL": candidate_url,
             # The local providers: no network to any provider (8.2, 8.3).
-            "JOB_SOURCE_KIND": "fixture",
+            "JOB_SOURCE_KIND": "http" if job_service else "fixture",
+            "JOB_SERVICE_BASE_URL": job_url,
+            "JOB_SERVICE_INTERNAL_API_KEY": JOB_API_KEY,
             "NOTES_SOURCE_KIND": "none",
             "EMBEDDING_CLIENT_KIND": "local",
             "MODEL_CLIENT_KIND": "stub",
             "QUEUE_KIND": "local",
-            "MATCH_RECONCILE_INTERVAL_SECONDS": "3600",
+            "MATCH_RECONCILE_INTERVAL_SECONDS": "2" if job_service else "3600",
         }  # fmt: skip
-        logs = {"candidate": tmp_path / "candidate.log", "ai": tmp_path / "ai.log"}
+        env_job = {
+            **_clean_env(), **local,
+            "PORT": str(job_port),
+            "DATABASE_URL": service_url("job") if job_service else "",
+            "CANDIDATE_SERVICE_BASE_URL": candidate_url,
+            "FRONTEND_BASE_URL": "http://localhost:5173",
+            "JOB_INTERNAL_API_KEY": JOB_API_KEY,
+        }  # fmt: skip
+        logs = {
+            "candidate": tmp_path / "candidate.log",
+            "ai": tmp_path / "ai.log",
+            "job": tmp_path / "job.log",
+        }
         stack = Stack(
             candidate_url=candidate_url,
             ai_url=ai_url,
+            job_url=job_url,
             candidate_dsn=dsn("candidate"),
             ai_dsn=dsn("ai"),
             _processes=processes,
-            _env={"candidate": env_candidate, "ai": env_ai},
+            _env={"candidate": env_candidate, "ai": env_ai, "job": env_job},
             _logs=logs,
             _identity_url=identity_url,
         )

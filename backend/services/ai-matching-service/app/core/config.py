@@ -83,10 +83,13 @@ class Settings(BaseSettings):
     # Shared key presented in X-Internal-Key on /internal/* in both directions.
     # Local-only placeholder default; infra-baseline replaces it with SSM.
     internal_service_key: str = "dev-internal-key"
-    # Job source: `fixture` serves invented jobs from job_fixture_path until
-    # referrers-and-jobs (spec 7) publishes the job-service contract (`http`).
+    # Job source: `fixture` serves invented jobs from job_fixture_path; `http` reads
+    # job-service's Job_Read_Contract v1.
     job_source_kind: str = "fixture"
     job_service_base_url: str = "http://localhost:8003"
+    # Credential sent as X-Internal-Api-Key on job-service's /internal/v1/jobs; must equal
+    # job-service's JOB_INTERNAL_API_KEY. Local-only placeholder, replaced by SSM later.
+    job_service_internal_api_key: str = "local-dev-job-internal-key"
     job_fixture_path: str = "app/fixtures/jobs.json"
     # AI-usable notes source: `none` skips the call; `http` consumes
     # candidate-file-and-admin-notes' AI_Notes_Contract.

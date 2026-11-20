@@ -14,6 +14,7 @@ the local providers and no network to any external provider.
 """
 
 import uuid
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,7 @@ from tests.integration.cross_service import (
     ADMIN_TOKEN,
     CANDIDATE_TOKEN,
     INTERNAL_KEY,
+    JOB_ADMIN_TOKEN,
     Stack,
     auth,
     eventually,
@@ -287,3 +289,114 @@ async def test_human_only_note_text_never_reaches_ai_matching(tmp_path: Path) ->
             )
             assert hits == 0, f"a note's text is in {table}"
         assert uuid.UUID(layla)  # the record exists in both services under one identifier
+
+
+async def test_jobs_come_from_the_real_job_service_and_its_changes_are_noticed(
+    tmp_path: Path,
+) -> None:
+    """C4 against job-service as it is: an edit is re-scored, a paused job stops being open.
+
+    job-service sends no event (C5 is optional), so everything here is found by the
+    reconciler, which compares every open job on each pass (2 s in this test).
+    """
+    async with (
+        running_stack(tmp_path, job_service=True) as stack,
+        httpx.AsyncClient(timeout=30) as client,
+    ):
+        await stack.insert_candidate(
+            account="acc-layla",
+            name="Layla Haddad (invented)",
+            email=CONTACT_EMAIL,
+            phone=CONTACT_PHONE,
+            key_skills=["Python", "SQL"],
+        )
+        stack.start("candidate")
+        stack.start("job")
+        await stack.wait_live("candidate")
+        await stack.wait_live("job")
+        admin = auth(JOB_ADMIN_TOKEN)
+        created = await client.post(
+            f"{stack.job_url}/admin/jobs",
+            json={
+                "title": "Backend Engineer",
+                "company_name": "Acme (invented)",
+                "location": "Haifa",
+                "is_remote": False,
+                "employment_type": "Full_Time",
+                "seniority": "Junior",
+                "description": "Build and run REST services in Python.",
+                "required_skills": ["python", "sql", "git", "rest api"],
+                "nice_to_have_skills": ["docker"],
+                "application_link": "https://example.com/apply",
+                "expiry_date": (date.today() + timedelta(days=30)).isoformat(),
+            },
+            headers=admin,
+        )
+        assert created.status_code == 201, created.text
+        job = created.json()
+        job_id = job["id"]
+        stack.start("ai")
+        await stack.wait_live("ai")
+
+        # The contract is read as published: the id, the revision and the status arrive.
+        async def synced() -> Any:
+            rows = await stack.ai_rows("SELECT job_id, version, status, title FROM job_snapshot")
+            return rows[0] if len(rows) == 1 else None
+
+        row = await eventually(synced, "the job to be synced from job-service")
+        assert (row["job_id"], row["version"], row["status"]) == (
+            job_id,
+            job["revision"],
+            "Open",
+        )
+        assert row["title"] == "Backend Engineer"
+
+        # A confirmed CV is scored against it.
+        await _confirm_cv(stack, client)
+
+        async def scored() -> list[dict[str, Any]] | None:
+            matches = await _own_matches(stack, client)
+            return matches if len(matches) == 1 else None
+
+        [first] = await eventually(scored, "a score for the job")
+        assert first["job"]["job_id"] == job_id and first["stale"] is False
+
+        # The job is edited: a new revision, and the same candidate is scored again.
+        edited = await client.patch(
+            f"{stack.job_url}/admin/jobs/{job_id}",
+            json={"required_skills": ["python"]},
+            headers=admin,
+        )
+        assert edited.status_code == 200, edited.text
+        revision = edited.json()["revision"]
+        assert revision > job["revision"]
+
+        async def rescored() -> dict[str, Any] | None:
+            version = await stack.ai_value("SELECT job_version FROM match_result")
+            matches = await _own_matches(stack, client)
+            ok = version == revision and len(matches) == 1 and not matches[0]["stale"]
+            return matches[0] if ok else None
+
+        second = await eventually(rescored, "the edited job to be scored again")
+        assert second["score"] > first["score"], "fewer requirements should not score lower"
+
+        # The job is paused: it is no longer in the open list, and nothing tells us.
+        paused = await client.post(
+            f"{stack.job_url}/admin/jobs/{job_id}/status",
+            json={"status": "Paused"},
+            headers=admin,
+        )
+        assert paused.status_code == 200, paused.text
+
+        async def no_longer_open() -> bool:
+            status = await stack.ai_value("SELECT status FROM job_snapshot")
+            return bool(status == "Paused")
+
+        await eventually(no_longer_open, "the paused job to be noticed")
+        # It leaves the candidate's list of open jobs, and its last score is still served,
+        # labelled Stale (1.10).
+        assert await _own_matches(stack, client) == []
+        kept = await client.get(
+            f"{stack.ai_url}/matches/me/jobs/{job_id}", headers=auth(CANDIDATE_TOKEN)
+        )
+        assert kept.status_code == 200 and kept.json()["stale"] is True, kept.text

@@ -936,6 +936,20 @@ run build`. The one new runtime dependency is `pgvector` (MIT).
   through `MatchSelf`. The Candidate routes must return only `MatchSelf` /
   `NotConfirmedOut`, never a `MatchAdmin`, and should run `is_self_safe` on the
   payload.
+- **Follow-up 2026-11-20: C4 as job-service publishes it.** After specs 7 to 9 landed,
+  the cross-service check found that job-service's Job_Read_Contract v1
+  (`GET /internal/v1/jobs`, `X-Internal-Api-Key`, `id`, `is_remote`, `revision`,
+  `is_open`, no `updated_since`) is not the C4 shape task 6.2 was written against.
+  `design.md` is updated (revision 2026-11-20) and `HttpJobClient` now adapts the contract
+  (`JobContractRead` to `JobRead`; an `Open` job past its expiry date is `Closed`; a
+  non-UUID id is "not found"), with the setting `JOB_SERVICE_INTERNAL_API_KEY`. The
+  reconciler compares every open job on each pass instead of passing `since`, because a
+  paused, closed or expired job just leaves the list. Tests: the http part of
+  `tests/clients/test_jobs.py` rewritten against contract-shaped JSON (parametrised
+  statuses, 401 is unavailable not "no jobs", the old invented shape is refused), a
+  reconciler test for a job that leaves the open list on an incremental pass, and a third
+  cross-service test with the real job-service (create, sync, score, edit and re-score,
+  pause and notice). No task numbering changed.
 - **Database-marked tests: executed locally, still skipped in CI (2026-11-11).**
   CI runs `uv run pytest` with no PostgreSQL service, so every `integration`
   test is skipped there. On 2026-11-11 the full suites of both services were run
