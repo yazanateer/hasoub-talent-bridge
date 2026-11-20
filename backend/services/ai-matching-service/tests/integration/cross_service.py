@@ -271,6 +271,8 @@ async def running_stack(tmp_path: Path) -> AsyncIterator[Stack]:
             "PORT": str(candidate_port),
             "DATABASE_URL": service_url("candidate"),
             "AI_MATCHING_SERVICE_BASE_URL": ai_url,
+            # Required since the threads spec: links in notification emails.
+            "FRONTEND_BASE_URL": "http://localhost:5173",
             "OBJECT_STORE_LOCATION": str(tmp_path / "cv-store"),
         }  # fmt: skip
         env_ai = {
