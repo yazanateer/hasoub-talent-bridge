@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 from shared.email.engine import DeliveryEngine
 from shared.email.observability import LoggingDeliveryLogSink
@@ -82,4 +84,8 @@ def create_app() -> FastAPI:
     return application
 
 
+# Uvicorn configures only its own loggers. Without a root handler the app's INFO
+# records (dev verification/reset tokens, the console email sink, worker
+# activity) are silently dropped. No-op when logging is already configured.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
 app = create_app()

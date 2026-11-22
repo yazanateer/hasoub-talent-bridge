@@ -241,8 +241,11 @@ async def running_stack(tmp_path: Path, *, job_service: bool = False) -> AsyncIt
     admin_dsn = ADMIN_URL.replace("postgresql+asyncpg://", "postgresql://")
     roles = {"candidate": "candidate_svc", "ai": "ai_matching_svc", "job": "job_svc"}
 
+    # Keep the admin password: the Docker Compose cluster uses scram auth from the host.
+    credentials = f"{admin.username}:{admin.password}" if admin.password else f"{admin.username}"
+
     def dsn(name: str) -> str:
-        return f"{admin.scheme.split('+')[0]}://{admin.username}@{host}:{port}/{names[name]}"
+        return f"{admin.scheme.split('+')[0]}://{credentials}@{host}:{port}/{names[name]}"
 
     def service_url(name: str) -> str:
         return f"postgresql+asyncpg://{roles[name]}:{DB_PASSWORD}@{host}:{port}/{names[name]}"
