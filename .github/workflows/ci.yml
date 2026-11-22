@@ -78,29 +78,123 @@ jobs:
           echo "Backend services to check: $services"
 
   backend:
-    name: backend (${{ matrix.service }})
-    needs: changes
-    if: needs.changes.outputs.services != '[]'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service: ${{ fromJSON(needs.changes.outputs.services) }}
-    defaults:
-      run:
-        working-directory: backend/services/${{ matrix.service }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: backend/services/${{ matrix.service }}/uv.lock
-      - run: uv python install
-      - run: uv sync --frozen
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy .
-      - run: uv run pytest -q
+  name: backend (${{ matrix.service }})
+  needs: changes
+  if: needs.changes.outputs.services != '[]'
+  runs-on: ubuntu-latest
+
+  strategy:
+    fail-fast: false
+    matrix:
+      service: ${{ fromJSON(needs.changes.outputs.services) }}
+
+  services:
+    postgres:
+      image: pgvector/pgvector:pg17
+      env:
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: postgres
+        POSTGRES_DB: postgres
+      ports:
+        - 5432:5432
+      options: >-
+        --health-cmd "pg_isready -U postgres -d postgres"
+        --health-interval 5s
+        --health-timeout 5s
+        --health-retries 10
+
+  defaults:
+    run:
+      working-directory: backend/services/${{ matrix.service }}
+
+  steps:
+    - uses: actions/checkout@v4
+
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+        cache-dependency-glob: backend/services/${{ matrix.service }}/uv.lock
+
+    - run: uv python install
+
+    - run: uv sync --frozen
+
+    - name: Bootstrap test databases
+      run: |
+        PG_CONTAINER="${{ job.services.postgres.id }}"
+
+        docker exec -i "$PG_CONTAINER" \
+          psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+        CREATE ROLE identity_svc LOGIN PASSWORD 'identity_svc';
+        CREATE ROLE candidate_svc LOGIN PASSWORD 'candidate_svc';
+        CREATE ROLE job_svc LOGIN PASSWORD 'job_svc';
+        CREATE ROLE application_svc LOGIN PASSWORD 'application_svc';
+        CREATE ROLE ai_matching_svc LOGIN PASSWORD 'ai_matching_svc';
+
+        CREATE DATABASE identity OWNER identity_svc;
+        CREATE DATABASE candidate OWNER candidate_svc;
+        CREATE DATABASE job OWNER job_svc;
+        CREATE DATABASE application OWNER application_svc;
+        CREATE DATABASE ai_matching OWNER ai_matching_svc;
+
+        REVOKE CONNECT ON DATABASE identity FROM PUBLIC;
+        REVOKE CONNECT ON DATABASE candidate FROM PUBLIC;
+        REVOKE CONNECT ON DATABASE job FROM PUBLIC;
+        REVOKE CONNECT ON DATABASE application FROM PUBLIC;
+        REVOKE CONNECT ON DATABASE ai_matching FROM PUBLIC;
+
+        GRANT CONNECT ON DATABASE identity TO identity_svc;
+        GRANT CONNECT ON DATABASE candidate TO candidate_svc;
+        GRANT CONNECT ON DATABASE job TO job_svc;
+        GRANT CONNECT ON DATABASE application TO application_svc;
+        GRANT CONNECT ON DATABASE ai_matching TO ai_matching_svc;
+        SQL
+
+        docker exec \
+          -e PGPASSWORD=ai_matching_svc \
+          "$PG_CONTAINER" \
+          psql \
+            -h localhost \
+            -U ai_matching_svc \
+            -d ai_matching \
+            -v ON_ERROR_STOP=1 \
+            -c "CREATE EXTENSION IF NOT EXISTS vector;"
+
+    - name: Configure service database
+      run: |
+        case "${{ matrix.service }}" in
+          identity-service)
+            echo "DATABASE_URL=postgresql+asyncpg://identity_svc:identity_svc@localhost:5432/identity" >> "$GITHUB_ENV"
+            ;;
+          candidate-service)
+            echo "DATABASE_URL=postgresql+asyncpg://candidate_svc:candidate_svc@localhost:5432/candidate" >> "$GITHUB_ENV"
+            ;;
+          job-service)
+            echo "DATABASE_URL=postgresql+asyncpg://job_svc:job_svc@localhost:5432/job" >> "$GITHUB_ENV"
+            ;;
+          application-service)
+            echo "DATABASE_URL=postgresql+asyncpg://application_svc:application_svc@localhost:5432/application" >> "$GITHUB_ENV"
+            ;;
+          ai-matching-service)
+            echo "DATABASE_URL=postgresql+asyncpg://ai_matching_svc:ai_matching_svc@localhost:5432/ai_matching" >> "$GITHUB_ENV"
+            ;;
+          *)
+            echo "Unknown service: ${{ matrix.service }}"
+            exit 1
+            ;;
+        esac
+
+    - run: uv run ruff check .
+
+    - run: uv run ruff format --check .
+
+    - run: uv run mypy .
+
+    - name: Run migrations
+      run: uv run alembic upgrade head
+
+    - name: Run tests
+      run: uv run pytest -q
 
   # The shared package (hasoub-shared-notifications), checked on its own.
   shared:
