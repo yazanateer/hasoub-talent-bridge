@@ -150,12 +150,11 @@ jobs:
           GRANT CONNECT ON DATABASE ai_matching TO ai_matching_svc;
           SQL
 
-          docker exec \
-            -e PGPASSWORD=ai_matching_svc \
-            "$PG_CONTAINER" \
+          # pgvector is created by the superuser: ai_matching_svc cannot create the
+          # extension itself (the migrations do not either; see the ai-matching README).
+          docker exec "$PG_CONTAINER" \
             psql \
-              -h localhost \
-              -U ai_matching_svc \
+              -U postgres \
               -d ai_matching \
               -v ON_ERROR_STOP=1 \
               -c "CREATE EXTENSION IF NOT EXISTS vector;"
