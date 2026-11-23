@@ -199,10 +199,11 @@ export async function fetchOwnGuidance(
 export async function fetchJobRanking(
   jobId: string,
   band: Band | null,
+  lang: string,
 ): Promise<MatchAdmin[]> {
   const { data } = await api.get<MatchAdmin[]>(
     `${AI}/admin/jobs/${jobId}/ranking`,
-    { params: band ? { band } : undefined },
+    { params: band ? { band, lang } : { lang } },
   );
   return data;
 }
@@ -237,9 +238,11 @@ export async function recommendCandidate(
 
 export async function fetchCandidateMatchesAdmin(
   recordId: string,
+  lang: string,
 ): Promise<MatchAdmin[]> {
   const { data } = await api.get<MatchAdmin[]>(
     `${AI}/admin/candidates/${recordId}/matches`,
+    { params: { lang } },
   );
   return data;
 }
