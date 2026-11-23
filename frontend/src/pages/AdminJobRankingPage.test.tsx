@@ -97,7 +97,7 @@ describe("AdminJobRankingPage", () => {
     expect(
       screen.getAllByTestId("band-badge").map((b) => b.textContent),
     ).toEqual(["Recommended", "Possible fit", "Stretch"]);
-    expect(api.fetchJobRanking).toHaveBeenCalledWith("job-1", null);
+    expect(api.fetchJobRanking).toHaveBeenCalledWith("job-1", null, "en");
   });
 
   it("filters by band and re-sorts by score", async () => {
@@ -119,6 +119,7 @@ describe("AdminJobRankingPage", () => {
       expect(api.fetchJobRanking).toHaveBeenLastCalledWith(
         "job-1",
         "Possible_Fit",
+        "en",
       ),
     );
     await waitFor(() => expect(names()).toEqual(["Omar Haddad"]));
