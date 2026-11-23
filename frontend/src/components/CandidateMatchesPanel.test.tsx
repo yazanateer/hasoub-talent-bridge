@@ -55,7 +55,7 @@ describe("CandidateMatchesPanel", () => {
     expect(panel).toHaveTextContent("Score: 74 / 100");
     expect(panel).toHaveTextContent("Recommended");
     expect(panel).toHaveTextContent("Outdated");
-    expect(api.fetchCandidateMatchesAdmin).toHaveBeenCalledWith("r1");
+    expect(api.fetchCandidateMatchesAdmin).toHaveBeenCalledWith("r1", "en");
   });
 
   it("says when the candidate has no scores yet", async () => {
@@ -74,5 +74,6 @@ describe("CandidateMatchesPanel", () => {
       await screen.findByRole("heading", { name: "ציוני התאמה למשרות" }),
     ).toBeInTheDocument();
     expect(document.documentElement.dir).toBe("rtl");
+    expect(api.fetchCandidateMatchesAdmin).toHaveBeenCalledWith("r1", "he");
   });
 });
