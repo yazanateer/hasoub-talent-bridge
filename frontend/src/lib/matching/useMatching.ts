@@ -21,14 +21,14 @@ const ownMatchKey = (jobId: string, lang: string) =>
   ["matching", "me", "matches", jobId, lang] as const;
 const ownGuidanceKey = (jobId: string | null, lang: string) =>
   ["matching", "me", "guidance", jobId ?? "general", lang] as const;
-const rankingKey = (jobId: string, band: Band | null) =>
-  ["matching", "admin", "ranking", jobId, band ?? "all"] as const;
+const rankingKey = (jobId: string, band: Band | null, lang: string) =>
+  ["matching", "admin", "ranking", jobId, band ?? "all", lang] as const;
 const rankingPrefix = (jobId: string) =>
   ["matching", "admin", "ranking", jobId] as const;
 const shortlistKey = (jobId: string) =>
   ["matching", "admin", "shortlist", jobId] as const;
-const candidateMatchesKey = (recordId: string) =>
-  ["matching", "admin", "candidate", recordId] as const;
+const candidateMatchesKey = (recordId: string, lang: string) =>
+  ["matching", "admin", "candidate", recordId, lang] as const;
 
 // Candidate. Each request carries the interface language, so the explanations
 // and tips come back in it; switching language fetches them again.
@@ -66,12 +66,15 @@ export function useOwnGuidance(jobId: string | null, enabled = true) {
   });
 }
 
-// HL_Admin.
+// HL_Admin. The ranking and per-candidate matches carry the interface
+// language too, so the admin reads the explanations in it.
 
 export function useJobRanking(jobId: string, band: Band | null) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
   return useQuery({
-    queryKey: rankingKey(jobId, band),
-    queryFn: () => fetchJobRanking(jobId, band),
+    queryKey: rankingKey(jobId, band, lang),
+    queryFn: () => fetchJobRanking(jobId, band, lang),
     enabled: Boolean(jobId),
     retry: false,
   });
@@ -116,9 +119,11 @@ export function useRecommend(jobId: string) {
 }
 
 export function useCandidateMatchesAdmin(recordId: string) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
   return useQuery({
-    queryKey: candidateMatchesKey(recordId),
-    queryFn: () => fetchCandidateMatchesAdmin(recordId),
+    queryKey: candidateMatchesKey(recordId, lang),
+    queryFn: () => fetchCandidateMatchesAdmin(recordId, lang),
     enabled: Boolean(recordId),
     retry: false,
   });
