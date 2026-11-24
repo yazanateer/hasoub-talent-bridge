@@ -193,6 +193,34 @@ contract while it is being built.
 runs locally, followed by deployment to AWS and production integration
 testing.
 
+## Proposed slices (for discussion, not accepted)
+
+Ideas raised after spec 10 that are not in `prd-v0.2.md`. Nothing here is a
+spec yet. A slice moves into the table above only after the team agrees on it
+in this PR and the PRD gains a short addendum.
+
+**`referral-credits-ledger`** (proposed slice 11a; depends on 7, 8)
+
+- What: an append-only, idempotent ledger of verified Hired events. A referrer
+  whose referral reaches Hired earns credits. Referrers see their own balance
+  and counts, never candidate identities.
+- Where: starts inside application-service, which already owns the Placed on
+  Hired transition and referral counts. A new microservice needs an approved
+  architecture change (see "Roadmap rules").
+- Out of this slice: the offers board, redemption (gifts, workshops,
+  services) and any community board. Each is a later slice that depends on
+  the ledger and needs its own proposal.
+- Filters it must keep: AI recommends and never decides; applications stay on
+  the company site; referrers never see the candidate pool; human-only notes
+  never reach AI; every transition is logged with its actor.
+- Open questions: employer policy on rewarding referrals, abuse (a referrer
+  referring to their own jobs), whether credits expire, and who approves
+  offers.
+
+Considered and deferred: a full social network (a new product, and it
+conflicts with "applications stay on the company site"), and items under
+"Not in V1" in the PRD unless a client asks for one.
+
 ## Phase 2 (not sliced)
 
 Job scraping with review queue; multiple CV versions and interview prep;
