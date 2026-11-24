@@ -31,12 +31,12 @@ Each language must be exercised on at least one page per Role (steps marked
 | 1 | Sign in as demo.admin@example.org | Admin home: 2 new registrations, 1 referrer awaiting approval, 0 meetings awaiting write-up; badge "2" on New registrations | |
 | 2 | Open New registrations, "Move to review" on one row | Confirmation naming the candidate with a link to the review queue; row gone; badge "1" | |
 | 3 | Open Review queue | The moved candidate and Omar Khalil, each with a status badge | |
-| 4 | Open Candidates, filter "Approved" | Only لينا منصور; "Clear filters" works after a search with no results | |
+| 4 | Open Candidates, filter "Approved" | Only لينا منصور and ريم خوري; "Clear filters" works after a search with no results | |
 | 5 | Open her record | Status, profile, job scores, scheduling panel; links to file, scheduling, thread | |
 | 6 | Follow "Candidate thread" | Candidate file opens on the Threads tab | |
 | 7 | Open Scheduling | Both upcoming meetings with names and "Confirmed"; "Show 7 more days" adds days | |
 | 8 | **[lang]** Switch to العربية on Scheduling, then עברית | Tables mirror; names and times readable | |
-| 9 | Open Jobs → demo job → Ranking | Ranking lists the demo candidate with her band | |
+| 9 | Open Jobs → demo job → Ranking | Ranking lists ريم خوري with Recommended and لينا منصور with Possible fit | |
 | 10 | Open Referrers, approve Tamar Golan | She leaves the queue; admin home count drops to 0 | |
 
 ## Referrer journey (demo.referrer.1@example.org, then demo.referrer.2)

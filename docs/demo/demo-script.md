@@ -22,11 +22,14 @@ All demo accounts share one **local-only** password, `DEMO_PASSWORD` in
 | demo.candidate.4@example.org | Candidate | יונתן כהן | One-on-one scheduled |
 | demo.candidate.5@example.org | Candidate | لينا منصور | Approved, confirmed CV, 2 applications, 1 thread |
 | demo.candidate.6@example.org | Candidate | Daniel Mor | Declined |
+| demo.candidate.7@example.org | Candidate | ريم خوري | Approved, confirmed CV, a strong match for the HL job (Recommended) |
 
 Jobs: "Backend Engineer (Python) - demo" (posted by HL) and "Platform Engineer -
 demo referral" (posted by Rami Saleh). Lina has an Interested application on the
 first and a Submitted one on the second, a thread "Welcome to Hasoub Talent
-Bridge" with one message from HL and one reply, and scored matches for both jobs.
+Bridge" with one message from HL and one reply, and scored matches for both jobs. Reem
+(ريم خوري) is a second approved candidate whose profile shows the HL job's skills in context:
+her match with it is **Recommended** (95), Lina's is Possible fit (61).
 
 Times: the one-on-one meetings are proposed three days after seeding. The
 Scheduling page's "Awaiting write-up" section stays empty until a meeting time
@@ -61,8 +64,9 @@ has passed; it fills by itself after that.
 5. **Scheduling**: the meetings of יונתן and Lina under "Upcoming and recent".
    Select a meeting to open that candidate's scheduling panel.
 6. **Referrers**: approve or decline Tamar Golan.
-7. **Jobs** → "Backend Engineer (Python) - demo" → **Ranking**: Lina ranked
-   with her band. **Candidate search and ranking**: search for "Python".
+7. **Jobs** → "Backend Engineer (Python) - demo" → **Ranking**: Reem first with
+   **Recommended**, Lina second with Possible fit. Press **Recommend** on Lina to see the
+   below-threshold confirmation (cancel it to keep the demo data as it is). **Candidate search and ranking**: search for "Python".
 8. **Applications**: Lina's two applications; open one to see its timeline.
 
 ## Flow 3: Referrer
