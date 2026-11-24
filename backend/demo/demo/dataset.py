@@ -24,6 +24,8 @@ class DemoCandidate:
     years: int
     title: str
     target: LifecycleTarget
+    # Shown on the profile; where the matcher reads skills used in context, not just listed.
+    summary: str | None = None
 
 
 @dataclass(frozen=True)
@@ -64,10 +66,26 @@ CANDIDATES = (
     DemoCandidate(
         "demo.candidate.6@example.org", "Daniel Mor", "Beersheba", 2, "DevOps engineer", "Declined"
     ),
+    DemoCandidate(
+        "demo.candidate.7@example.org",
+        "ريم خوري",
+        "Haifa",
+        6,
+        "Backend engineer",
+        "Approved_Active",
+        summary=(
+            "Backend engineer who builds REST APIs in Python and FastAPI on PostgreSQL, "
+            "ships them with Docker and builds React front ends."
+        ),
+    ),
 )
 
 # The Approved_Active candidate with a confirmed CV, applications and a thread.
 ACTIVE = CANDIDATES[4]
+
+# An Approved_Active candidate whose profile shows the HL job's skills in context, so her
+# match with it is high (a Recommended band), next to the Possible fit of the first one.
+STRONG = CANDIDATES[6]
 
 REFERRERS = (
     DemoReferrer(

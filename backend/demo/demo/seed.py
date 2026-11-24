@@ -24,6 +24,7 @@ from demo.dataset import (
     HL_JOB_TITLE,
     REFERRAL_JOB_TITLE,
     REFERRERS,
+    STRONG,
     THREAD_SUBJECT,
     DemoCandidate,
 )
@@ -179,6 +180,7 @@ def ensure_candidate_record(
                 "desired_title": spec.title,
                 "key_skills": ["Python", "SQL", "Git"],
                 "preferred_languages": ["Arabic", "Hebrew", "English"],
+                **({"summary": spec.summary} if spec.summary else {}),
             },
             headers=session,
         )
@@ -493,7 +495,9 @@ def seed(
     referrer = ensure_referrers(services, admin, config, report)
     seeded = [ensure_candidate_record(services, admin, c, config, report) for c in CANDIDATES]
     active = next(c for c in seeded if c.spec == ACTIVE)
+    strong = next(c for c in seeded if c.spec == STRONG)
     ensure_confirmed_cv(services, active, config.wait_seconds, sleep, report)
+    ensure_confirmed_cv(services, strong, config.wait_seconds, sleep, report)
     for candidate in seeded:
         ensure_state(services, admin, candidate, report)
     hl_job, referral_job = ensure_jobs(services, admin, referrer, report)
@@ -501,4 +505,5 @@ def seed(
     ensure_application(services, active, referral_job, "Submitted", report)
     ensure_thread(services, admin, active, report)
     ensure_matches(services, admin, active, hl_job, config.wait_seconds, sleep, report)
+    ensure_matches(services, admin, strong, hl_job, config.wait_seconds, sleep, report)
     return report

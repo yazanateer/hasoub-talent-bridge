@@ -74,3 +74,13 @@ def test_dataset_uses_documentation_addresses_and_three_scripts() -> None:
         "Approved_Active",
         "Declined",
     }
+
+
+def test_the_strong_candidate_is_approved_and_shows_the_hl_jobs_skills_in_context() -> None:
+    """A Recommended band needs skills used in context, not only a skills list."""
+    from demo.dataset import STRONG
+
+    assert STRONG.target == "Approved_Active"
+    assert STRONG.summary is not None
+    for skill in ("Python", "FastAPI", "PostgreSQL"):  # the HL demo job's required skills
+        assert skill in STRONG.summary
