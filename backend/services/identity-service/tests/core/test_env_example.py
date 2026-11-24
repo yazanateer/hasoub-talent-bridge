@@ -29,8 +29,11 @@ def test_env_example_commits_no_secret_values() -> None:
     entries = _env_example_entries()
     assert entries["AUTH_JWT_SECRET"].startswith("replace-with-")
     assert entries["AUTH_JWT_SECRET"] != DEV_JWT_SECRET
-    assert entries["SEED_ADMIN_PASSWORD"].startswith("replace-with-")
-    assert entries["SEED_ADMIN_EMAIL"].endswith("@example.com")
+    # The documented local demo admin (ui-integration-and-demo-readiness 4.5):
+    # a documentation address and the published local-only demo password,
+    # usable only while APP_ENV=dev (backend/demo guard). Not a secret.
+    assert entries["SEED_ADMIN_PASSWORD"] == "demo-local-only-2026"
+    assert entries["SEED_ADMIN_EMAIL"].endswith("@example.org")
 
 
 def test_auth_settings_have_local_defaults() -> None:

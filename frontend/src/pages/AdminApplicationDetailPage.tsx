@@ -12,17 +12,22 @@ import { formatDateTime } from "@/components/jobs/format";
 import { applicationErrorKey } from "@/lib/applications/errors";
 import { ADMIN_APPLICATIONS_PATH } from "@/lib/applications/paths";
 import { useAdminApplication } from "@/lib/applications/useAdminApplications";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { useRouteBreadcrumbs } from "@/components/layout/useRouteBreadcrumbs";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 
 /** One application for an HL_Admin: its fields, job, candidate and timeline. */
 export function AdminApplicationDetailPage() {
   const { t, i18n } = useTranslation();
   const { applicationId } = useParams();
   const application = useAdminApplication(applicationId);
+  const crumbs = useRouteBreadcrumbs();
 
   const back = (
     <Link
       to={ADMIN_APPLICATIONS_PATH}
-      className="text-primary underline-offset-4 hover:underline"
+      className="text-brand font-medium underline-offset-4 hover:underline"
     >
       {t("applications.admin.back")}
     </Link>
@@ -30,30 +35,29 @@ export function AdminApplicationDetailPage() {
 
   if (application.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page>
+        <LoadingState />
+      </Page>
     );
   }
   if (application.isError) {
     return (
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
-        <p role="alert" className="text-destructive">
-          {t(applicationErrorKey(application.error))}
-        </p>
+      <Page>
+        <ErrorState message={t(applicationErrorKey(application.error))} />
         {back}
-      </main>
+      </Page>
     );
   }
   const current = application.data;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-6">
-      {back}
+    <Page>
+      <PageHeader
+        breadcrumbs={crumbs}
+        title={t("applications.admin.detailTitle")}
+        meta={back}
+      />
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold">
-          {t("applications.admin.detailTitle")}
-        </h1>
         <ApplicationStatusBadge status={current.status} />
         {current.needs_attention && (
           <span
@@ -109,7 +113,7 @@ export function AdminApplicationDetailPage() {
         currentStatus={current.status}
       />
       <ApplicationTimelineList entries={current.timeline} />
-    </main>
+    </Page>
   );
 }
 

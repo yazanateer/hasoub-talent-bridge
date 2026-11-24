@@ -5,18 +5,19 @@
   },
   "language": {
     "label": "Language",
-    "en": "EN",
-    "ar": "AR",
-    "he": "HE"
-  },
-  "backend": {
-    "label": "Backend",
-    "ok": "ok",
-    "unreachable": "unreachable",
-    "checking": "checking..."
+    "en": "English",
+    "ar": "العربية",
+    "he": "עברית"
   },
   "common": {
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "notProvided": "Not provided",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "dismiss": "Dismiss",
+    "loadMore": "Load more",
+    "reset": "Reset filters"
   },
   "signIn": {
     "title": "Sign in",
@@ -43,7 +44,8 @@
     "email": "Email",
     "role": "Role",
     "signOut": "Sign out",
-    "candidateProfile": "Your candidate profile"
+    "candidateProfile": "Your candidate profile",
+    "details": "Account details"
   },
   "roles": {
     "HL_Admin": "HL Admin",
@@ -51,8 +53,15 @@
     "Referrer": "Referrer"
   },
   "admin": {
-    "title": "Admin",
-    "body": "Admin tools will appear here."
+    "title": "Admin home",
+    "body": "What is waiting for HL right now. Use the navigation to act on each item.",
+    "waiting": "Waiting for you",
+    "counts": {
+      "newRegistrations": "New registrations",
+      "pendingReferrers": "Referrers awaiting approval",
+      "awaitingWriteUp": "Meetings awaiting write-up",
+      "unavailable": "Not available"
+    }
   },
   "candidate": {
     "optional": "(optional)",
@@ -115,7 +124,9 @@
   "review": {
     "queue": {
       "title": "Review queue",
-      "empty": "No candidates are awaiting review."
+      "empty": "No candidates are awaiting review.",
+      "description": "Candidates in review, in the order they entered it.",
+      "caption": "Candidates in review"
     },
     "record": {
       "back": "Back to the review queue",
@@ -124,7 +135,13 @@
       "decline": "Decline",
       "declineLabel": "Decline with a message",
       "declineHint": "The candidate will see this message. Keep internal reasoning out of it.",
-      "declineMessage": "Decline message"
+      "declineMessage": "Decline message",
+      "profile": "Profile",
+      "actions": "Review actions",
+      "noActions": "No review action is available in this status.",
+      "goTo": "Go to",
+      "schedulingLink": "Scheduling panel",
+      "threadLink": "Candidate thread"
     },
     "errors": {
       "message": "Enter a message of 1 to 2000 characters.",
@@ -706,7 +723,8 @@
       "edit": "Edit",
       "confirmClose": "Close this job? A closed job cannot be reopened.",
       "cancel": "Cancel",
-      "loadMore": "Load more"
+      "loadMore": "Load more",
+      "ranking": "Ranking"
     },
     "reason": {
       "Created": "Created",
@@ -743,7 +761,11 @@
       "history": "Status history",
       "referrerUnavailable": "Referrer name unavailable",
       "createTitle": "Post a job",
-      "editTitle": "Edit job"
+      "editTitle": "Edit job",
+      "description": "Every job in every status, HL-posted and referral.",
+      "caption": "Jobs",
+      "rankingColumn": "Candidates",
+      "detailsTitle": "Job details"
     },
     "candidate": {
       "title": "Open jobs",
@@ -927,7 +949,8 @@
       "sectionTitle": "Conversations with HL",
       "notAvailable": "Threads are not available yet. They open once your registration is recorded.",
       "schedulingPrompt": "We could not agree a meeting time. Write to HL to find one together.",
-      "schedulingAction": "Write to HL"
+      "schedulingAction": "Write to HL",
+      "pageDescription": "Your conversations with HasoubLabs. HL replies here and by email."
     },
     "referrer": {
       "pageTitle": "Conversations with HL",
@@ -953,5 +976,308 @@
       "title": "Thread not found",
       "body": "This thread does not exist or you cannot open it."
     }
+  },
+  "pageTitles": {
+    "landing": "Welcome",
+    "signIn": "Sign in",
+    "register": "Create an account",
+    "verifyEmail": "Verify your email",
+    "forgotPassword": "Reset your password",
+    "resetPassword": "Choose a new password",
+    "notFound": "Page not found",
+    "account": "Account",
+    "notAuthorized": "Not authorized",
+    "roleHome": "Home",
+    "candidateRegister": "Candidate registration",
+    "candidateProfile": "My profile",
+    "candidateCv": "My CV",
+    "candidateScheduling": "My one-on-one",
+    "candidateFile": "My file",
+    "candidateThreads": "Threads",
+    "candidateThread": "Thread",
+    "candidateMatches": "My matches",
+    "candidateJobs": "Jobs",
+    "candidateJob": "Job",
+    "candidateApplications": "My applications",
+    "referrerProfile": "My profile",
+    "referrerJobs": "My referral jobs",
+    "referrerJobNew": "New referral job",
+    "referrerJobEdit": "Edit referral job",
+    "referrerThreads": "Threads",
+    "referrerThread": "Thread",
+    "adminHome": "Admin home",
+    "adminNewRegistrations": "New registrations",
+    "adminReview": "Review queue",
+    "adminCandidates": "Candidates",
+    "adminScheduling": "Scheduling",
+    "adminCandidate": "Candidate record",
+    "adminCandidateFile": "Candidate file",
+    "adminCandidateThread": "Candidate thread",
+    "adminReferrers": "Referrers",
+    "adminReferrer": "Referrer account",
+    "adminReferrerThread": "Referrer thread",
+    "adminDeletionRequests": "Deletion requests",
+    "adminSearch": "Candidate search and ranking",
+    "adminJobs": "Jobs",
+    "adminJobNew": "New job",
+    "adminJob": "Job",
+    "adminJobEdit": "Edit job",
+    "adminJobRanking": "Ranking",
+    "adminApplications": "Applications",
+    "adminApplication": "Application"
+  },
+  "shell": {
+    "breadcrumbs": "Breadcrumbs",
+    "notifications": "Notifications",
+    "skipToContent": "Skip to main content",
+    "menu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "accountMenu": "Account menu",
+    "account": "Account page"
+  },
+  "forms": {
+    "required": "(required)",
+    "optional": "(optional)"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "candidate": {
+      "home": "Home",
+      "profile": "My profile",
+      "file": "My file",
+      "cv": "My CV",
+      "jobs": "Jobs",
+      "applications": "My applications",
+      "matches": "My matches",
+      "scheduling": "My one-on-one",
+      "threads": "Threads"
+    },
+    "admin": {
+      "home": "Admin home",
+      "new-registrations": "New registrations",
+      "review": "Review queue",
+      "candidates": "Candidates",
+      "scheduling": "Scheduling",
+      "jobs": "Jobs",
+      "referrers": "Referrers",
+      "applications": "Applications",
+      "search": "Candidate search and ranking",
+      "deletion-requests": "Deletion requests"
+    },
+    "referrer": {
+      "home": "Home",
+      "profile": "My profile",
+      "jobs": "My referral jobs",
+      "threads": "Threads"
+    },
+    "unavailable": {
+      "candidateBrowsing": "Available once you are approved",
+      "referrerApproval": "Available once HL approves your account"
+    },
+    "badgeLabel": "{{count}} waiting"
+  },
+  "auth": {
+    "email": "Email address",
+    "emailHelp": "The address you will sign in with.",
+    "password": {
+      "label": "Password",
+      "newLabel": "New password",
+      "confirmLabel": "Confirm new password",
+      "help": "At least {{min}} characters.",
+      "confirmHelp": "Type the same password again.",
+      "rules": {
+        "required": "Enter a password that is not only spaces.",
+        "minLength": "Use at least {{min}} characters.",
+        "maxLength": "Use at most {{max}} characters."
+      },
+      "mismatch": "The two passwords do not match."
+    },
+    "errors": {
+      "emailRequired": "Enter your email address.",
+      "emailTooLong": "The email address can have at most 254 characters.",
+      "emailInvalid": "Enter a valid email address, like name@example.org.",
+      "generic": "Something went wrong. Check your connection and try again."
+    },
+    "register": {
+      "title": "Create your account",
+      "description": "Join as a candidate looking for a tech job, or as a referrer who can refer candidates at your company.",
+      "role": "I am joining as",
+      "roleHelp": "HL reviews every new account before it can use the platform fully.",
+      "roles": {
+        "Candidate": "Candidate",
+        "CandidateHelp": "I am looking for a tech job.",
+        "Referrer": "Referrer",
+        "ReferrerHelp": "I can refer candidates at my company."
+      },
+      "roleRequired": "Choose how you are joining.",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "emailTaken": "This email address cannot be used. Sign in instead, or use another address.",
+      "roleNotAllowed": "This role cannot be chosen here.",
+      "haveAccount": "Already have an account?",
+      "confirmTitle": "Check your email",
+      "confirmBody": "We sent a verification link to {{email}}. Open it to activate your account."
+    },
+    "resend": {
+      "action": "Resend verification email",
+      "sending": "Sending…",
+      "done": "If this address belongs to an unverified account, a new verification email is on its way.",
+      "submit": "Send a new link"
+    },
+    "verify": {
+      "title": "Verify your email",
+      "pending": "Verifying your email address…",
+      "success": "Your email address is verified. You can sign in now.",
+      "invalid": "This verification link cannot be used. It may have expired or been used already. Request a new one below.",
+      "unavailable": "Verification could not be completed right now. Try again in a moment."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "description": "Enter your email address and we will send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "done": "If an account exists for this address, a reset link is on its way. Check your email.",
+      "link": "Forgot your password?"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Save new password",
+      "submitting": "Saving…",
+      "success": "Your password has been changed. Sign in with your new password.",
+      "invalid": "This reset link cannot be used. It may have expired or been used already.",
+      "requestNew": "Request a new reset link"
+    },
+    "links": {
+      "signIn": "Sign in",
+      "register": "Create an account",
+      "noAccount": "New to Hasoub Talent Bridge?"
+    },
+    "expired": "Your session expired. Sign in again to continue where you were.",
+    "unverified": "Your email address is not verified yet. Open the link we sent you, or request a new one."
+  },
+  "landing": {
+    "eyebrow": "A HasoubLabs platform",
+    "purpose": "One place where HasoubLabs follows every candidate from registration to placement, with CV guidance, a one-on-one and warm referrals from senior engineers.",
+    "register": "Create an account",
+    "signIn": "Sign in",
+    "rolesTitle": "Who it is for",
+    "candidate": {
+      "eyebrow": "For candidates",
+      "title": "Get ready and get referred",
+      "body": "Register, upload your CV, meet HL for a one-on-one, then browse jobs and track every application in one place."
+    },
+    "referrer": {
+      "eyebrow": "For referrers",
+      "title": "Refer people you can vouch for",
+      "body": "Once HL verifies you, post referral jobs at your company and see how many candidates showed interest."
+    }
+  },
+  "home": {
+    "title": "Home",
+    "welcome": "Signed in as {{email}}",
+    "statusTitle": "Where you are now",
+    "nextTitle": "Next step",
+    "error": "Your status could not be loaded.",
+    "candidate": {
+      "Registered": "HL has your registration and will start reviewing it soon. You can keep your profile up to date meanwhile.",
+      "Under_Review": "HL is reviewing your registration. Upload your CV so the review has everything it needs.",
+      "One_on_One_Scheduled": "Your one-on-one with HL is being arranged. Check the times and details.",
+      "Approved_Active": "You are approved. Browse open jobs and see which ones match your profile.",
+      "Placed": "Congratulations on your new role. Your file stays available to you.",
+      "Declined": "Your registration was not approved this time. Your profile explains the reason and when you can register again.",
+      "action": {
+        "Registered": "Open my profile",
+        "Under_Review": "Upload my CV",
+        "One_on_One_Scheduled": "Open my one-on-one",
+        "Approved_Active": "Browse jobs",
+        "Placed": "Open my file",
+        "Declined": "Open my profile"
+      }
+    },
+    "referrer": {
+      "none": "Tell HL about yourself and your company so they can verify you.",
+      "Pending_Approval": "HL is verifying your referrer profile. You can post referral jobs once it is approved.",
+      "Approved": "You are verified. Post a referral job at your company or update the ones you have.",
+      "Declined": "Your referrer profile was not approved. Your profile shows HL's message.",
+      "action": {
+        "none": "Complete my profile",
+        "Pending_Approval": "Open my profile",
+        "Approved": "Open my referral jobs",
+        "Declined": "Open my profile"
+      },
+      "noProfile": "No profile yet"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The address you opened does not match any page.",
+    "home": "Go to your home page",
+    "publicHome": "Go to the start page"
+  },
+  "registrations": {
+    "title": "New registrations",
+    "description": "Candidates who registered and are not in review yet, oldest first.",
+    "count": "{{count}} waiting",
+    "caption": "Registered candidates",
+    "columns": {
+      "name": "Name",
+      "location": "Location",
+      "years": "Years of experience",
+      "registered": "Registered",
+      "status": "Status",
+      "actions": "Action"
+    },
+    "move": "Move to review",
+    "moving": "Moving…",
+    "moved": "{{name}} moved to review.",
+    "openQueue": "Open the review queue",
+    "changed": "{{name}} was not moved: the status changed in the meantime. Current status:",
+    "failed": "{{name}} could not be moved to review. Try again.",
+    "loadError": "New registrations could not be loaded.",
+    "empty": "No new registrations are waiting",
+    "emptyBody": "Every registered candidate is already in review or further along."
+  },
+  "directory": {
+    "title": "Candidates",
+    "description": "Every current candidate record. Search by name or filter by status.",
+    "filters": "Candidate filters",
+    "search": "Search by name",
+    "searchPlaceholder": "Type part of a name",
+    "state": "Status",
+    "allStates": "All",
+    "count": "{{count}} candidates found",
+    "caption": "Candidate records",
+    "columns": {
+      "file": "File"
+    },
+    "openFile": "Open file",
+    "searchLink": "Candidate search and ranking",
+    "loadError": "Candidates could not be loaded.",
+    "empty": "No candidates match",
+    "emptyBody": "Try another name or status.",
+    "clear": "Clear filters",
+    "searchTooLong": "Search text can have at most 100 characters."
+  },
+  "schedulingOverview": {
+    "title": "Scheduling",
+    "description": "One-on-one meetings across all candidates. Times are shown in your time zone.",
+    "awaiting": "Awaiting write-up",
+    "awaitingHelp": "These meetings have taken place and have no outcome recorded yet. Oldest first.",
+    "awaitingEmpty": "No meeting is waiting for a write-up.",
+    "upcoming": "Upcoming and recent",
+    "upcomingHelp": "Meetings from today to {{last}}, soonest first.",
+    "upcomingEmpty": "No meetings in this period.",
+    "more": "Show 7 more days",
+    "columns": {
+      "candidate": "Candidate",
+      "when": "When",
+      "status": "Status",
+      "format": "Format"
+    },
+    "candidateRecord": "Candidate record",
+    "nameLoading": "Loading name…",
+    "loadError": "Meetings could not be loaded.",
+    "empty": "No one-on-one meetings yet",
+    "emptyBody": "Meetings appear here once a candidate picks one of the times you proposed from their record page."
   }
 }

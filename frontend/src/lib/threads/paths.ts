@@ -32,3 +32,6 @@ export function adminReferrerThreadPath(threadId: string): string {
 export function adminReferrerAccountPath(accountId: string): string {
   return `/admin/referrers/${accountId}`;
 }
+
+/** The Candidate's thread list (gap G4). */
+export const CANDIDATE_THREADS_PATH = "/candidate/threads";

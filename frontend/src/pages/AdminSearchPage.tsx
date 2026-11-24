@@ -14,6 +14,8 @@ import {
   type SearchRequest,
 } from "@/lib/matching/matchingApi";
 import { useAdminSearch } from "@/lib/matching/useMatching";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 const PAGE_SIZE = 25;
 
@@ -70,7 +72,7 @@ function toRequest(values: SearchForm, page: number): SearchRequest {
 }
 
 const inputClass =
-  "border-input bg-background focus-visible:ring-ring/50 aria-invalid:border-destructive w-full rounded-lg border px-3 py-2 text-start outline-none focus-visible:ring-3";
+  "border-input bg-background focus-visible:ring-ring aria-invalid:border-destructive w-full rounded-lg border px-3 py-2 text-start outline-none focus-visible:ring-3";
 
 export function AdminSearchPage() {
   const { t } = useTranslation();
@@ -101,9 +103,11 @@ export function AdminSearchPage() {
     : 1;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("matching.search.title")}</h1>
-      <p className="text-muted-foreground">{t("matching.search.intro")}</p>
+    <Page>
+      <PageHeader
+        title={t("matching.search.title")}
+        description={t("matching.search.intro")}
+      />
 
       <form
         noValidate
@@ -302,7 +306,7 @@ export function AdminSearchPage() {
             )}
           </section>
         ))}
-    </main>
+    </Page>
   );
 }
 

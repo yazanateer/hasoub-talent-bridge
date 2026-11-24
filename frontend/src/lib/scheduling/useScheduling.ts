@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { adminRecordQueryKey } from "@/lib/candidates/useAdminReview";
 import { OWN_RECORD_QUERY_KEY } from "@/lib/candidates/useCandidate";
@@ -113,10 +118,30 @@ export function usePendingOutcome() {
   });
 }
 
+export function meetingsOnDayQueryKey(day: string, utcOffsetMinutes: number) {
+  return ["scheduling", "day", day, utcOffsetMinutes] as const;
+}
+
 export function useMeetingsOnDay(day: string, utcOffsetMinutes: number) {
   return useQuery({
-    queryKey: ["scheduling", "day", day, utcOffsetMinutes] as const,
+    queryKey: meetingsOnDayQueryKey(day, utcOffsetMinutes),
     queryFn: () => fetchMeetingsOnDay(day, utcOffsetMinutes),
+  });
+}
+
+/**
+ * The meetings of several local days, one existing per-day request each
+ * (design 3.9, gap G3). Each day uses its own UTC offset (daylight saving).
+ */
+export function useMeetingsOnDays(days: readonly string[]) {
+  return useQueries({
+    queries: days.map((day) => {
+      const offset = -new Date(`${day}T12:00:00`).getTimezoneOffset();
+      return {
+        queryKey: meetingsOnDayQueryKey(day, offset),
+        queryFn: () => fetchMeetingsOnDay(day, offset),
+      };
+    }),
   });
 }
 

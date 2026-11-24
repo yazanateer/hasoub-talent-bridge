@@ -108,7 +108,7 @@ export function NoteForm({
         rows={4}
         dir="auto"
         aria-invalid={errors.body ? true : undefined}
-        className="border-input bg-background focus-visible:ring-ring/50 aria-invalid:border-destructive w-full rounded-lg border px-3 py-2 text-start outline-none focus-visible:ring-3"
+        className="border-input bg-background focus-visible:ring-ring aria-invalid:border-destructive w-full rounded-lg border px-3 py-2 text-start outline-none focus-visible:ring-3"
         {...register("body")}
       />
       <p className="text-muted-foreground text-sm">

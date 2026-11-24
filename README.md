@@ -43,6 +43,58 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run p
 CI runs the same commands on every pull request (backend: only for the services
 a change touches).
 
+## Run the full local demo
+
+Everything runs on this machine; no AWS. The demo accounts, flows and
+credentials are in [`docs/demo/demo-script.md`](docs/demo/demo-script.md).
+
+| Part | Port | Directory |
+|------|------|-----------|
+| identity-service | 8001 | `backend/services/identity-service` |
+| candidate-service | 8002 | `backend/services/candidate-service` |
+| job-service | 8003 | `backend/services/job-service` |
+| application-service | 8004 | `backend/services/application-service` |
+| ai-matching-service | 8005 | `backend/services/ai-matching-service` |
+| Frontend | 5173 | `frontend` |
+| Mailpit (optional) | 8025 (UI), 1025 (SMTP) | `docker-compose.yml`, profile `mail` |
+
+1. **Database.** From the repo root: `docker compose up -d`.
+2. **Environment files.** In each of the five service directories:
+   `cp .env.example .env`. The example values connect the services over HTTP
+   (`JOB_SOURCE_KIND=http`, `NOTES_SOURCE_KIND=http`,
+   `REFERRAL_COUNT_SOURCE_KIND=http`, `TOKEN_NOTIFIER=email`) and use the local
+   demo admin. If you already have a `.env`, compare it with `.env.example`
+   and take over those keys, the shared internal keys, `SEED_ADMIN_*` and
+   `MATCH_RECONCILE_INTERVAL_SECONDS`. Then `cp backend/demo/.env.example
+   backend/demo/.env`.
+3. **Migrate.** In each service directory: `uv sync && uv run alembic upgrade head`.
+4. **Start the five services**, each in its own terminal, from its directory:
+   `uv run uvicorn app.main:app --reload --port <port>` (ports above).
+5. **Seed the demo data.** From `backend/demo`: `uv sync && uv run python -m demo seed`.
+   It creates the demo HL_Admin with identity-service's own `seed-admin`
+   command, then everything else through the services' public APIs, and
+   prints what it did. Running it again changes nothing. It refuses to run
+   (exit 2) unless every service has `APP_ENV=dev` and a loopback address, and
+   stops before writing if a service is down or not migrated, naming the fix.
+6. **Start the Frontend.** From `frontend`: `npm install && npm run dev`, then
+   open http://localhost:5173 and sign in as `demo.admin@example.org`.
+
+**Reading verification and password-reset emails.** By default
+(`EMAIL_LOCAL_SINK_MODE=console`) every email, link included, is written to the
+log of the service that sent it; registration and reset emails come from
+identity-service. To read them in a mailbox instead, start Mailpit with
+`docker compose --profile mail up -d`, set `EMAIL_LOCAL_SINK_MODE=smtp` in each
+service's `.env` (`EMAIL_LOCAL_SMTP_URL=smtp://localhost:1025` is already the
+default) and restart the services; the mail is at http://localhost:8025. Open the
+`http://localhost:5173/verify-email?token=…` or `/reset-password?token=…` link
+from the message in the browser where the Frontend runs.
+
+**Removing the demo data.** From `backend/demo`: `uv run python -m demo purge`.
+It finds the demo accounts (`demo.*@example.org`) and their records through the
+public APIs, then runs each service's own `uv run python -m app.cli demo-purge`
+(application, job, ai-matching, candidate, identity). Nothing else is touched.
+Seed again at any time.
+
 ## How we build features
 
 Every non-trivial change starts as a spec in `.kiro/specs/<feature>/`:

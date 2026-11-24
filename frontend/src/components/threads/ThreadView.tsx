@@ -11,6 +11,8 @@ import { threadErrorKey, threadErrorKind } from "@/lib/threads/errors";
 import type { AnyThreadMessage, PostMessageInput } from "@/lib/threads/schemas";
 
 interface ThreadViewProps {
+  /** The page shows the subject and breadcrumbs itself (PageHeader). */
+  headerless?: boolean;
   query: Pick<
     UseInfiniteQueryResult,
     | "isPending"
@@ -56,6 +58,7 @@ export function ThreadView({
   manualPaging = false,
   replyNotice,
   replyDisabled = false,
+  headerless = false,
 }: ThreadViewProps) {
   const { t } = useTranslation();
   if (query.isPending) {
@@ -88,15 +91,22 @@ export function ThreadView({
     );
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <Link
-        to={backTo}
-        className="text-primary text-sm underline-offset-4 hover:underline"
-      >
-        {t("threads.view.back")}
-      </Link>
-      <h2 dir="auto" className="text-start text-xl font-semibold break-words">
-        {subject}
-      </h2>
+      {!headerless && (
+        <>
+          <Link
+            to={backTo}
+            className="text-primary text-sm underline-offset-4 hover:underline"
+          >
+            {t("threads.view.back")}
+          </Link>
+          <h2
+            dir="auto"
+            className="text-start text-xl font-semibold break-words"
+          >
+            {subject}
+          </h2>
+        </>
+      )}
       {pollFailed && (
         <p role="status" className="text-muted-foreground text-sm">
           {t("threads.view.pollFailed")}

@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { BidiText } from "@/components/BidiText";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 import { ApprovalStateBadge } from "@/components/referrers/ApprovalStateBadge";
 import { ReferrerProfileForm } from "@/components/referrers/ReferrerProfileForm";
 import { REFERRER_JOBS_PATH } from "@/lib/jobs/paths";
@@ -19,6 +22,8 @@ const STATE_BODY: Record<ApprovalState, string> = {
   Declined: "referrer.profile.declinedBody",
 };
 
+const CARD = "bg-card flex flex-col gap-3 rounded-lg border p-4 wide:p-6";
+
 /** The profile form when none exists (404), else the approval state (18.1). */
 export function ReferrerProfilePage() {
   const { t } = useTranslation();
@@ -29,37 +34,42 @@ export function ReferrerProfilePage() {
 
   if (profile.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page width="form">
+        <LoadingState />
+      </Page>
     );
   }
   if (profile.isError) {
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t("referrer.errors.generic")}
-      </p>
+      <Page width="form">
+        <ErrorState
+          message={t("referrer.errors.generic")}
+          onRetry={() => void profile.refetch()}
+        />
+      </Page>
     );
   }
 
   const current = profile.data;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("referrer.profile.title")}</h1>
+    <Page width="form">
+      <PageHeader title={t("referrer.profile.title")} />
       {current === null ? (
-        <ReferrerProfileForm
-          submitLabel={t("referrer.profile.submit")}
-          onSubmit={(body) => submit.mutateAsync(body)}
-        />
+        <div className={CARD}>
+          <ReferrerProfileForm
+            submitLabel={t("referrer.profile.submit")}
+            onSubmit={(body) => submit.mutateAsync(body)}
+          />
+        </div>
       ) : (
         <>
-          <section className="flex flex-col gap-2">
+          <section className={`${CARD} items-start`}>
             <ApprovalStateBadge state={current.approval_state} />
             <p>{t(STATE_BODY[current.approval_state])}</p>
             {current.approval_state === "Declined" &&
               current.decline_message && (
-                <div className="flex flex-col gap-1 rounded-lg border p-4">
+                <div className="bg-muted flex flex-col gap-1 self-stretch rounded-lg border p-4">
                   <h2 className="font-semibold">
                     {t("referrer.profile.declineMessageLabel")}
                   </h2>
@@ -71,14 +81,14 @@ export function ReferrerProfilePage() {
             {current.approval_state === "Approved" && (
               <Link
                 to={REFERRER_JOBS_PATH}
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-brand font-medium underline-offset-4 hover:underline"
               >
                 {t("jobs.referrer.title")}
               </Link>
             )}
           </section>
           {current.approval_state === "Pending_Approval" ? (
-            <>
+            <div className={CARD}>
               <p className="text-muted-foreground text-sm">
                 {t("referrer.profile.editNote")}
               </p>
@@ -97,26 +107,32 @@ export function ReferrerProfilePage() {
                   setSaved(true);
                 }}
               />
-            </>
+            </div>
           ) : (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-              <dt className="font-medium">{t("referrer.profile.fullName")}</dt>
+            <dl
+              className={`${CARD} wide:grid-cols-[minmax(10rem,auto)_1fr] grid gap-x-6 gap-y-3 text-sm`}
+            >
+              <dt className="text-muted-foreground">
+                {t("referrer.profile.fullName")}
+              </dt>
               <dd>
                 <BidiText>{current.full_name}</BidiText>
               </dd>
-              <dt className="font-medium">
+              <dt className="text-muted-foreground">
                 {t("referrer.profile.companyName")}
               </dt>
               <dd>
                 <BidiText>{current.company_name}</BidiText>
               </dd>
-              <dt className="font-medium">{t("referrer.profile.jobTitle")}</dt>
+              <dt className="text-muted-foreground">
+                {t("referrer.profile.jobTitle")}
+              </dt>
               <dd>
                 <BidiText>{current.job_title}</BidiText>
               </dd>
               {current.profile_url && (
                 <>
-                  <dt className="font-medium">
+                  <dt className="text-muted-foreground">
                     {t("referrer.profile.profileUrl")}
                   </dt>
                   <dd dir="ltr" className="text-start break-all">
@@ -128,7 +144,7 @@ export function ReferrerProfilePage() {
           )}
         </>
       )}
-    </main>
+    </Page>
   );
 }
 

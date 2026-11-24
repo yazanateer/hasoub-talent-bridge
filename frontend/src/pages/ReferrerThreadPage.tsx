@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
+import { ThreadPageFrame } from "@/components/threads/ThreadPageFrame";
 import { ThreadView } from "@/components/threads/ThreadView";
 import { threadErrorKind } from "@/lib/threads/errors";
 import { REFERRER_THREADS_PATH } from "@/lib/threads/paths";
@@ -26,8 +27,12 @@ export function ReferrerThreadPage() {
   const refused =
     post.error !== null && threadErrorKind(post.error) === "notApproved";
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-4 sm:p-6">
+    <ThreadPageFrame
+      subject={view.thread?.subject}
+      fallbackTitleKey="pageTitles.referrerThread"
+    >
       <ThreadView
+        headerless
         query={view.query}
         subject={view.thread?.subject}
         messages={view.messages}
@@ -47,7 +52,7 @@ export function ReferrerThreadPage() {
           )
         }
       />
-    </main>
+    </ThreadPageFrame>
   );
 }
 

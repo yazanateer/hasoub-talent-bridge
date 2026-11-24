@@ -5,13 +5,16 @@ Session was resolved through identity-service (app/clients/identity.py); roles
 are re-checked here independently of the router's require_role dependency.
 """
 
+import base64
+import binascii
 import logging
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, delete, func, select
+from sqlalchemy import Select, delete, func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,6 +55,34 @@ EDITABLE_STATES = frozenset(
         LifecycleState.ONE_ON_ONE_SCHEDULED,
     }
 )
+
+
+DEFAULT_LIST_LIMIT = 25
+MAX_LIST_LIMIT = 100
+
+
+@dataclass(frozen=True)
+class CandidateListPage:
+    items: Sequence[CandidateRecord]
+    next_cursor: str | None
+    total: int
+
+
+def encode_list_cursor(created_at: datetime, record_id: uuid.UUID) -> str:
+    raw = f"{created_at.isoformat()}|{record_id}".encode()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def decode_list_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()
+        created_at, record_id = raw.split("|")
+        parsed = datetime.fromisoformat(created_at)
+        if parsed.tzinfo is None:
+            raise ValueError("naive timestamp")
+        return parsed, uuid.UUID(record_id)
+    except (ValueError, binascii.Error, UnicodeDecodeError) as exc:
+        raise ValidationFailed("The cursor is invalid.", field="cursor") from exc
 
 
 def _require_admin(session: Session) -> None:
@@ -257,6 +288,70 @@ class CandidateService:
         )
         await self._audit.commit()
         return records
+
+    async def list_candidates(
+        self,
+        *,
+        session: Session,
+        state: LifecycleState | None = None,
+        name_contains: str | None = None,
+        limit: int = DEFAULT_LIST_LIMIT,
+        cursor: str | None = None,
+    ) -> CandidateListPage:
+        """Current, non-erased records by optional state and name substring
+        (ui-integration-and-demo-readiness 6.1, 6.2, 6.11).
+
+        Ordered by ``(created_at, id)`` with a keyset cursor, so repeated
+        requests return the same sequence. ``limit=0`` returns only the total
+        and records no view; otherwise each returned record is recorded as a
+        ``file`` view, as the review queue does.
+        """
+        _require_admin(session)
+        if not 0 <= limit <= MAX_LIST_LIMIT:
+            raise ValidationFailed("limit must be between 0 and 100.", field="limit")
+        if name_contains is not None and not 1 <= len(name_contains) <= 100:
+            raise ValidationFailed("q must be 1 to 100 characters.", field="q")
+
+        matching = self.visible_records(
+            session=session,
+            query=select(CandidateRecord).where(CandidateRecord.is_current.is_(True)),
+        )
+        if state is not None:
+            matching = matching.where(CandidateRecord.lifecycle_state == state)
+        if name_contains is not None:
+            matching = matching.where(
+                CandidateRecord.full_name.icontains(name_contains, autoescape=True)
+            )
+
+        total = await self._db.scalar(select(func.count()).select_from(matching.subquery()))
+        if limit == 0:
+            return CandidateListPage(items=[], next_cursor=None, total=total or 0)
+
+        page = matching
+        if cursor is not None:
+            after_created, after_id = decode_list_cursor(cursor)
+            page = page.where(
+                tuple_(CandidateRecord.created_at, CandidateRecord.id)
+                > tuple_(after_created, after_id)
+            )
+        rows = list(
+            (
+                await self._db.scalars(
+                    page.order_by(CandidateRecord.created_at, CandidateRecord.id).limit(limit + 1)
+                )
+            ).all()
+        )
+        items = rows[:limit]
+        next_cursor = (
+            encode_list_cursor(items[-1].created_at, items[-1].id) if len(rows) > limit else None
+        )
+        await self._audit.record_many(
+            admin_id=session.account_identifier,
+            record_ids=[record.id for record in items],
+            view_type=ViewType.FILE,
+        )
+        await self._audit.commit()
+        return CandidateListPage(items=items, next_cursor=next_cursor, total=total or 0)
 
     async def load_record_admin(self, *, session: Session, record_id: uuid.UUID) -> CandidateRecord:
         """Any live record regardless of owner, unaudited; 404 when missing or erased."""

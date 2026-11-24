@@ -1,5 +1,6 @@
 import { useParams } from "react-router";
 
+import { ThreadPageFrame } from "@/components/threads/ThreadPageFrame";
 import { ThreadView } from "@/components/threads/ThreadView";
 import { adminCandidateFilePath } from "@/lib/candidates/paths";
 import {
@@ -18,8 +19,12 @@ export function AdminCandidateThreadPage() {
   const view = useCandidateThread(scope, threadId);
   const post = usePostCandidateMessage(scope, threadId, view.addPosted);
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-4 sm:p-6">
+    <ThreadPageFrame
+      subject={view.thread?.subject}
+      fallbackTitleKey="pageTitles.adminCandidateThread"
+    >
       <ThreadView
+        headerless
         query={view.query}
         subject={view.thread?.subject}
         messages={view.messages}
@@ -30,7 +35,7 @@ export function AdminCandidateThreadPage() {
         candidateNotice
         manualPaging
       />
-    </main>
+    </ThreadPageFrame>
   );
 }
 

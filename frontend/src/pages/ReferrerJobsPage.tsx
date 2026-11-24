@@ -5,8 +5,17 @@ import { Link } from "react-router";
 import { JobCard } from "@/components/jobs/JobCard";
 import { JobStatusControls } from "@/components/jobs/JobStatusControls";
 import { ReferralCountSlot } from "@/components/jobs/ReferralCountSlot";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/patterns/PageStates";
 import { ReferrerGate } from "@/components/referrers/ReferrerGate";
-import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+
+import { Button, buttonVariants } from "@/components/ui/button";
 import { jobErrorKey } from "@/lib/jobs/errors";
 import { REFERRER_JOB_NEW_PATH, referrerJobEditPath } from "@/lib/jobs/paths";
 import {
@@ -23,31 +32,45 @@ function ReferrerJobsList() {
   const items = jobs.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t("jobs.referrer.title")}</h1>
-        <Link
-          to={REFERRER_JOB_NEW_PATH}
-          className="bg-primary text-primary-foreground rounded-lg px-3 py-1.5 text-sm font-medium"
-        >
-          {t("jobs.actions.create")}
-        </Link>
-      </div>
+    <Page>
+      <PageHeader
+        title={t("jobs.referrer.title")}
+        actions={
+          <Link
+            to={REFERRER_JOB_NEW_PATH}
+            className={buttonVariants({ variant: "brand", size: "lg" })}
+          >
+            <Plus aria-hidden="true" data-icon="inline-start" />
+            {t("jobs.actions.create")}
+          </Link>
+        }
+      />
       {statusError && (
         <p role="alert" className="text-destructive text-sm">
           {t(statusError)}
         </p>
       )}
       {jobs.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : jobs.isError ? (
-        <p role="alert" className="text-destructive">
-          {t(jobErrorKey(jobs.error))}
-        </p>
+        <ErrorState
+          message={t(jobErrorKey(jobs.error))}
+          onRetry={() => void jobs.refetch()}
+        />
       ) : items.length === 0 ? (
-        <p className="text-muted-foreground">{t("jobs.referrer.empty")}</p>
+        <EmptyState
+          title={t("jobs.referrer.empty")}
+          action={
+            <Link
+              to={REFERRER_JOB_NEW_PATH}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {t("jobs.actions.create")}
+            </Link>
+          }
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-4 lg:grid-cols-2">
           {items.map((job) => (
             <li key={job.id}>
               <JobCard job={job}>
@@ -56,7 +79,7 @@ function ReferrerJobsList() {
                   {job.status !== "Closed" && (
                     <Link
                       to={referrerJobEditPath(job.id)}
-                      className="text-primary text-sm underline-offset-4 hover:underline"
+                      className="text-brand text-sm font-medium underline-offset-4 hover:underline"
                     >
                       {t("jobs.actions.edit")}
                     </Link>
@@ -86,13 +109,14 @@ function ReferrerJobsList() {
       {jobs.hasNextPage && (
         <Button
           variant="outline"
+          className="self-start"
           disabled={jobs.isFetchingNextPage}
           onClick={() => void jobs.fetchNextPage()}
         >
           {t("jobs.actions.loadMore")}
         </Button>
       )}
-    </main>
+    </Page>
   );
 }
 

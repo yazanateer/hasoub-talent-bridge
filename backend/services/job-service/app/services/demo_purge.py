@@ -1,0 +1,207 @@
+"""Removes the local demo dataset rows this service owns (ui-integration 12.2-12.6).
+
+Operator command only (``python -m app.cli demo-purge``), refused unless
+``APP_ENV`` is ``dev``. Rows are found from declared roots (account ids, record
+ids, job ids, CV version ids, or an email pattern) and then every row that
+references a found row through a foreign key; they are deleted children first
+in the caller's transaction. ``SPEC.ignored`` names, with a reason, every table
+that is deliberately left alone, and a test fails when a table is neither
+reachable nor ignored, so a table added later cannot be missed silently.
+"""
+
+import uuid
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlalchemy import Column, MetaData, Table, delete, or_, select, text, tuple_, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+DEMO_APP_ENV = "dev"
+_BATCH = 500
+
+
+class DemoPurgeRefused(RuntimeError):
+    """The service is not the local development environment."""
+
+
+@dataclass(frozen=True)
+class Root:
+    """Rows of ``table`` whose ``columns`` (any of them) hold a value of ``key``.
+
+    ``key`` is an id set name (``accounts``, ``records``, ``jobs``,
+    ``cv_versions``) or ``like:<pattern>`` for a SQL LIKE match.
+    """
+
+    table: str
+    columns: tuple[str, ...]
+    key: str
+    # After selection, add this column's values of the found rows to an id set.
+    exports: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class PurgeSpec:
+    roots: tuple[Root, ...]
+    ignored: dict[str, str] = field(default_factory=dict)
+    # Append-only tables guarded by a trigger: their user triggers are disabled
+    # inside this command's transaction only and re-enabled before it commits.
+    suspended_triggers: tuple[str, ...] = ()
+
+
+def load_metadata() -> MetaData:
+    import app.models  # noqa: F401  (registers every table)
+    from app.db.base import Base
+
+    return Base.metadata
+
+
+SPEC = PurgeSpec(
+    roots=(
+        Root("job", ("posted_by",), "accounts", exports=(("id", "jobs"),)),
+        Root("job", ("id",), "jobs"),
+        Root("referrer_thread", ("referrer_account_id",), "accounts"),
+    ),
+    ignored={"email_delivery": "hashed delivery log for deduplication; no address or content"},
+    # Append-only in production (referrers-and-jobs 8.11); the trigger is
+    # suspended only inside this dev-only command's own transaction.
+    suspended_triggers=("job_status_history",),
+)
+
+
+def check_environment(app_env: str) -> None:
+    if app_env != DEMO_APP_ENV:
+        raise DemoPurgeRefused(
+            f"demo-purge refused: APP_ENV is {app_env!r}; it must be {DEMO_APP_ENV!r}."
+        )
+
+
+def reachable_tables(metadata: MetaData, spec: PurgeSpec) -> set[str]:
+    """Root tables plus every table that references one through a foreign key."""
+    found = {root.table for root in spec.roots}
+    changed = True
+    while changed:
+        changed = False
+        for table in metadata.sorted_tables:
+            if table.name in found:
+                continue
+            if any(fk.column.table.name in found for fk in table.foreign_keys):
+                found.add(table.name)
+                changed = True
+    return found
+
+
+def _coerce(column: Column[Any], values: Iterable[str]) -> list[Any]:
+    try:
+        python_type = column.type.python_type
+    except NotImplementedError:  # pragma: no cover - exotic column types
+        python_type = str
+    out: list[Any] = []
+    for value in values:
+        if python_type is uuid.UUID:
+            try:
+                out.append(uuid.UUID(value))
+            except ValueError:
+                continue
+        else:
+            out.append(value if python_type is not str else str(value))
+    return out
+
+
+def _chunks(values: Sequence[Any]) -> Iterable[Sequence[Any]]:
+    for start in range(0, len(values), _BATCH):
+        yield values[start : start + _BATCH]
+
+
+def _pk_clause(table: Table, keys: Sequence[tuple[Any, ...]]) -> Any:
+    pk = list(table.primary_key.columns)
+    if len(pk) == 1:
+        return pk[0].in_([key[0] for key in keys])
+    return tuple_(*pk).in_(keys)
+
+
+async def _select_keys(db: AsyncSession, table: Table, where: Any) -> set[tuple[Any, ...]]:
+    pk = list(table.primary_key.columns)
+    rows = await db.execute(select(*pk).where(where))
+    return {tuple(row) for row in rows}
+
+
+async def purge(
+    db: AsyncSession,
+    metadata: MetaData,
+    spec: PurgeSpec,
+    ids: dict[str, set[str]],
+) -> dict[str, int]:
+    """Delete the demo rows in ``db``'s transaction; returns deleted counts per table."""
+    ids = {key: set(values) for key, values in ids.items()}
+    selected: dict[str, set[tuple[Any, ...]]] = {}
+
+    for root in spec.roots:
+        table = metadata.tables[root.table]
+        if root.key.startswith("like:"):
+            pattern = root.key.removeprefix("like:")
+            where = or_(*(table.c[name].like(pattern) for name in root.columns))
+            keys = await _select_keys(db, table, where)
+        else:
+            keys = set()
+            for name in root.columns:
+                values = _coerce(table.c[name], ids.get(root.key, set()))
+                for chunk in _chunks(values):
+                    keys |= await _select_keys(db, table, table.c[name].in_(chunk))
+        selected.setdefault(root.table, set()).update(keys)
+        for column_name, id_set in root.exports:
+            if keys:
+                rows = await db.execute(
+                    select(table.c[column_name]).where(_pk_clause(table, sorted(keys, key=str)))
+                )
+                ids.setdefault(id_set, set()).update(str(row[0]) for row in rows)
+
+    changed = True
+    while changed:
+        changed = False
+        for table in metadata.sorted_tables:
+            for fk in table.foreign_keys:
+                parent = fk.column.table
+                parent_keys = selected.get(parent.name)
+                if not parent_keys:
+                    continue
+                parent_pk = list(parent.primary_key.columns)
+                if len(parent_pk) != 1 or parent_pk[0].name != fk.column.name:
+                    raise RuntimeError(f"unsupported foreign key {fk.target_fullname}")
+                values = [key[0] for key in parent_keys]
+                found: set[tuple[Any, ...]] = set()
+                for chunk in _chunks(values):
+                    found |= await _select_keys(db, table, fk.parent.in_(chunk))
+                before = selected.setdefault(table.name, set())
+                if not found <= before:
+                    before |= found
+                    changed = True
+
+    # Break reference cycles (for example cv_document <-> cv_version) first.
+    for name, keys in selected.items():
+        table = metadata.tables[name]
+        for fk in table.foreign_keys:
+            if fk.parent.nullable and fk.column.table.name in selected and keys:
+                for chunk in _chunks(sorted(keys, key=str)):
+                    await db.execute(
+                        update(table)
+                        .where(_pk_clause(table, chunk), fk.parent.is_not(None))
+                        .values({fk.parent.name: None})
+                    )
+
+    suspended = [name for name in spec.suspended_triggers if selected.get(name)]
+    for name in suspended:
+        await db.execute(text(f'ALTER TABLE "{name}" DISABLE TRIGGER USER'))
+
+    counts: dict[str, int] = {}
+    for table in reversed(metadata.sorted_tables):
+        doomed = selected.get(table.name)
+        if not doomed:
+            continue
+        for chunk in _chunks(sorted(doomed, key=str)):
+            await db.execute(delete(table).where(_pk_clause(table, chunk)))
+        counts[table.name] = len(doomed)
+
+    for name in suspended:
+        await db.execute(text(f'ALTER TABLE "{name}" ENABLE TRIGGER USER'))
+    return counts

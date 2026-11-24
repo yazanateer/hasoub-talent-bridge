@@ -79,4 +79,8 @@ def test_env_example_documents_the_new_keys() -> None:
     text = (Path(__file__).resolve().parents[2] / ".env.example").read_text()
     assert "APPLICATION_SERVICE_BASE_URL=http://localhost:8004" in text
     assert "APPLICATION_INTERNAL_API_KEY=local-dev-application-internal-key" in text
-    assert "REFERRAL_COUNT_SOURCE_KIND=unavailable" in text
+    # The documented value connects the full local demo over HTTP
+    # (ui-integration-and-demo-readiness 4.5, R12.2); `unavailable`, the code
+    # default, is named as the standalone alternative.
+    assert "REFERRAL_COUNT_SOURCE_KIND=http" in text
+    assert "`unavailable` to run this service standalone" in text

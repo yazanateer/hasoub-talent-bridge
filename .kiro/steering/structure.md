@@ -48,7 +48,9 @@ hasoub-talent-bridge/
 │   │   ├── job-service/          # same internal structure
 │   │   ├── application-service/  # same internal structure
 │   │   └── ai-matching-service/  # same internal structure
-│   └── shared/               # cross-cutting technical code / contracts only
+│   ├── shared/               # cross-cutting technical code / contracts only
+│   ├── demo/                 # local demo seed/purge tool (uv); not a service, imports no service code
+│   └── tests/e2e/            # black-box end-to-end tests (shared harness.py)
 └── infra/                    # Terraform (created by the infra-baseline spec)
 ```
 

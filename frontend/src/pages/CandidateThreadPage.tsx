@@ -1,7 +1,8 @@
 import { useParams } from "react-router";
 
+import { ThreadPageFrame } from "@/components/threads/ThreadPageFrame";
 import { ThreadView } from "@/components/threads/ThreadView";
-import { CANDIDATE_FILE_PATH } from "@/lib/candidates/paths";
+import { CANDIDATE_THREADS_PATH } from "@/lib/threads/paths";
 import {
   useCandidateThread,
   usePostCandidateMessage,
@@ -15,17 +16,21 @@ export function CandidateThreadPage() {
   const view = useCandidateThread(SELF, threadId);
   const post = usePostCandidateMessage(SELF, threadId, view.addPosted);
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-4 sm:p-6">
+    <ThreadPageFrame
+      subject={view.thread?.subject}
+      fallbackTitleKey="pageTitles.candidateThread"
+    >
       <ThreadView
+        headerless
         query={view.query}
         subject={view.thread?.subject}
         messages={view.messages}
         pollFailed={view.pollFailed}
-        backTo={CANDIDATE_FILE_PATH}
+        backTo={CANDIDATE_THREADS_PATH}
         onPost={(input) => post.mutateAsync(input)}
         postError={post.error ?? undefined}
       />
-    </main>
+    </ThreadPageFrame>
   );
 }
 

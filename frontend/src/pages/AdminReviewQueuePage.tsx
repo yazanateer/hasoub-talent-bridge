@@ -1,58 +1,78 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
+import { BidiText } from "@/components/BidiText";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { type Column, DataTable } from "@/components/patterns/DataTable";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/patterns/PageStates";
+import { StatusBadge } from "@/components/patterns/StatusBadge";
+import { TableLink } from "@/components/patterns/TableLink";
+import type { CandidateRecordAdmin } from "@/lib/candidates/adminApi";
 import { adminCandidatePath } from "@/lib/candidates/paths";
 import { useReviewQueue } from "@/lib/candidates/useAdminReview";
 
+/** Under_Review records (List pattern); request unchanged (6.10, 11.7). */
 export function AdminReviewQueuePage() {
   const { t } = useTranslation();
   const queue = useReviewQueue();
 
+  const columns: Column<CandidateRecordAdmin>[] = [
+    {
+      id: "name",
+      header: t("candidate.fields.full_name"),
+      cell: (record) => (
+        <TableLink to={adminCandidatePath(record.id)}>
+          <BidiText>{record.full_name}</BidiText>
+        </TableLink>
+      ),
+    },
+    {
+      id: "status",
+      header: t("registrations.columns.status"),
+      cell: (record) => (
+        <StatusBadge kind="lifecycle" value={record.lifecycle_state} />
+      ),
+    },
+    {
+      id: "location",
+      header: t("candidate.fields.location"),
+      cell: (record) => <BidiText>{record.location}</BidiText>,
+    },
+    {
+      id: "years",
+      header: t("candidate.fields.years_experience"),
+      cell: (record) => record.years_experience,
+    },
+  ];
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("review.queue.title")}</h1>
+    <Page>
+      <PageHeader
+        title={t("review.queue.title")}
+        description={t("review.queue.description")}
+      />
       {queue.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : queue.isError ? (
-        <p role="alert" className="text-destructive">
-          {t("review.errors.generic")}
-        </p>
+        <ErrorState
+          message={t("review.errors.generic")}
+          onRetry={() => void queue.refetch()}
+        />
       ) : queue.data.length === 0 ? (
-        <p className="text-muted-foreground">{t("review.queue.empty")}</p>
+        <EmptyState title={t("review.queue.empty")} />
       ) : (
-        <table className="w-full text-start">
-          <thead>
-            <tr className="border-b">
-              <th className="p-2 text-start">
-                {t("candidate.fields.full_name")}
-              </th>
-              <th className="p-2 text-start">
-                {t("candidate.fields.location")}
-              </th>
-              <th className="p-2 text-start">
-                {t("candidate.fields.years_experience")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {queue.data.map((record) => (
-              <tr key={record.id} className="border-b">
-                <td className="p-2">
-                  <Link
-                    to={adminCandidatePath(record.id)}
-                    className="text-primary underline-offset-4 hover:underline"
-                  >
-                    {record.full_name}
-                  </Link>
-                </td>
-                <td className="p-2">{record.location}</td>
-                <td className="p-2">{record.years_experience}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          caption={t("review.queue.caption")}
+          columns={columns}
+          rows={queue.data}
+          rowKey={(record) => record.id}
+        />
       )}
-    </main>
+    </Page>
   );
 }
 

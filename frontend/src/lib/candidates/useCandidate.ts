@@ -9,11 +9,12 @@ import {
 
 export const OWN_RECORD_QUERY_KEY = ["candidates", "me"] as const;
 
-export function useCandidateRecord() {
+export function useCandidateRecord({ enabled = true } = {}) {
   return useQuery({
     queryKey: OWN_RECORD_QUERY_KEY,
     queryFn: fetchOwnRecord,
     retry: false,
+    enabled,
   });
 }
 

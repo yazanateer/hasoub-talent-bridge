@@ -5,7 +5,14 @@ import { ApplicationStatusActions } from "@/components/applications/ApplicationS
 import { ApplicationStatusBadge } from "@/components/applications/ApplicationStatusBadge";
 import { BidiText } from "@/components/BidiText";
 import { formatDateTime } from "@/components/jobs/format";
-import { Button } from "@/components/ui/button";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/patterns/PageStates";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { applicationErrorKey } from "@/lib/applications/errors";
 import { safeHttpUrl } from "@/lib/applications/links";
 import type { ApplicationCandidate } from "@/lib/applications/schemas";
@@ -23,7 +30,7 @@ function ApplicationCard({
   return (
     <li
       data-testid="application-card"
-      className="flex flex-col gap-3 rounded-lg border p-4"
+      className="bg-card flex flex-col gap-3 rounded-lg border p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         {job ? (
@@ -50,7 +57,7 @@ function ApplicationCard({
         <div className="flex flex-wrap gap-4 text-sm">
           <Link
             to={candidateJobPath(application.job_id)}
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-brand font-medium underline-offset-4 hover:underline"
           >
             {t("applications.list.viewJob")}
           </Link>
@@ -59,7 +66,7 @@ function ApplicationCard({
               href={link}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-brand font-medium underline-offset-4 hover:underline"
             >
               {t("applications.openLink")}
             </a>
@@ -81,25 +88,27 @@ export function CandidateApplicationsPage() {
   const applications = useCandidateApplications();
   const items = applications.data?.pages.flatMap((page) => page.items) ?? [];
 
+  const browse = (
+    <Link
+      to={CANDIDATE_JOBS_PATH}
+      className={buttonVariants({ variant: "outline", size: "lg" })}
+    >
+      {t("applications.browseJobs")}
+    </Link>
+  );
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t("applications.title")}</h1>
-        <Link
-          to={CANDIDATE_JOBS_PATH}
-          className="text-primary underline-offset-4 hover:underline"
-        >
-          {t("applications.browseJobs")}
-        </Link>
-      </div>
+    <Page>
+      <PageHeader title={t("applications.title")} actions={browse} />
       {applications.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : applications.isError ? (
-        <p role="alert" className="text-destructive">
-          {t(applicationErrorKey(applications.error))}
-        </p>
+        <ErrorState
+          message={t(applicationErrorKey(applications.error))}
+          onRetry={() => void applications.refetch()}
+        />
       ) : items.length === 0 ? (
-        <p className="text-muted-foreground">{t("applications.empty")}</p>
+        <EmptyState title={t("applications.empty")} />
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((application) => (
@@ -110,13 +119,14 @@ export function CandidateApplicationsPage() {
       {applications.hasNextPage && (
         <Button
           variant="outline"
+          className="self-start"
           disabled={applications.isFetchingNextPage}
           onClick={() => void applications.fetchNextPage()}
         >
           {t("jobs.actions.loadMore")}
         </Button>
       )}
-    </main>
+    </Page>
   );
 }
 

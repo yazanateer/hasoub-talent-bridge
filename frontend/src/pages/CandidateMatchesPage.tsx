@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
+
 import { BandBadge } from "@/components/BandBadge";
 import { ExplanationList } from "@/components/ExplanationList";
 import { GuidanceList } from "@/components/GuidanceList";
@@ -50,7 +54,7 @@ function MatchCard({ match }: { match: MatchSelf }) {
   return (
     <li
       data-testid="match-card"
-      className="flex flex-col gap-3 rounded-lg border p-4"
+      className="bg-card flex flex-col gap-3 rounded-lg border p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col">
@@ -120,28 +124,27 @@ export function CandidateMatchesPage() {
   const matches = useOwnMatches();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">
-          {t("matching.candidate.title")}
-        </h1>
-        <p className="text-muted-foreground">{t("matching.candidate.intro")}</p>
-      </div>
+    <Page>
+      <PageHeader
+        title={t("matching.candidate.title")}
+        description={t("matching.candidate.intro")}
+      />
       {matches.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : matches.isError ? (
-        <p role="alert" className="text-destructive">
-          {t(errorKey(matches.error))}
-        </p>
+        <ErrorState
+          message={t(errorKey(matches.error))}
+          onRetry={() => void matches.refetch()}
+        />
       ) : isNotConfirmed(matches.data) ? (
         <section
           data-testid="cv-not-confirmed"
-          className="flex flex-col gap-2 rounded-lg border p-4"
+          className="bg-card flex flex-col items-start gap-2 rounded-lg border p-4"
         >
           <p>{t("matching.candidate.notConfirmed")}</p>
           <Link
             to={CANDIDATE_CV_PATH}
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-brand font-medium underline-offset-4 hover:underline"
           >
             {t("matching.candidate.reviewCv")}
           </Link>
@@ -149,7 +152,7 @@ export function CandidateMatchesPage() {
       ) : (
         <>
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-semibold">
+            <h2 className="text-lg font-semibold">
               {t("matching.candidate.jobsTitle")}
             </h2>
             {matches.data.length === 0 ? (
@@ -164,15 +167,15 @@ export function CandidateMatchesPage() {
               </ul>
             )}
           </section>
-          <section className="flex flex-col gap-2 rounded-lg border p-4">
-            <h2 className="text-xl font-semibold">
+          <section className="bg-card wide:p-6 flex flex-col gap-2 rounded-lg border p-4">
+            <h2 className="text-lg font-semibold">
               {t("matching.guidance.title")}
             </h2>
             <GuidancePanel jobId={null} />
           </section>
         </>
       )}
-    </main>
+    </Page>
   );
 }
 

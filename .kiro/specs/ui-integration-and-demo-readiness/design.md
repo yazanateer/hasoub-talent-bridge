@@ -226,7 +226,8 @@ physical `left/right/ml/mr` classes are replaced by logical ones. Not added:
   Sans Hebrew Variable", system-ui, sans-serif`. `@fontsource-variable/geist` is
   removed. One family per script from one design system keeps weights and x-heights
   consistent when scripts mix on a line.
-- Tokens, direction only: no screenshots were available (see requirements
+- Tokens: **superseded by B.5 A1** (screenshots arrived at implementation).
+  Original text, kept for history: no screenshots were available (see requirements
   Assumptions), so this follows R9 text. If screenshots arrive, this section is
   reconciled before approval. White `--background`; `--muted`/`--sidebar`
   neutral grey (`oklch(0.97 0 0)`); border `oklch(0.9 0 0)`; **one accent**
@@ -958,6 +959,69 @@ without audit rows, used by the badge. D5 cursor paging, same style as
 map with `(tone, emphasis, icon)` instead of colour. D7 `backend/demo/` as a
 black-box tool, not a service and not `backend/shared/`. D8 Noto Sans trio.
 D9 native `<select>` kept.
+
+### B.5 Amendments made during implementation (2026-11-24)
+
+Implementation exposed these gaps; each is a design change, not a silent
+divergence. Requirements are unchanged.
+
+- **A1 Tokens (3.5, O7).** The reference screenshots arrived with the execution
+  request. Tokens now use a light grey page (`--background`), white cards, a
+  slate-navy `--primary` (oklch 0.279 0.041 260) and one warm accent `--brand`
+  (oklch 0.555 0.163 49, darkened from the screenshots' orange so white text and
+  orange text on white both reach 4.5:1), with `--brand-soft` tints. `--input`
+  and `--ring` reach 3:1 on white; `ring-ring/50` became `ring-ring` everywhere
+  because a 50 % ring fails R10.2. Shell layout: the screenshots' top bar
+  (name at the start, language switcher and account menu at the end) plus the
+  side navigation R5.8 requires. No third-party name, logo or copy is used.
+- **A2 Route table (4.1).** `AppRoute` has no `element`; `App.tsx` maps route
+  path to page. Putting pages in `routes.ts` created an import cycle
+  (`SignInPage` → `access.ts` → `routes.ts` → `SignInPage`). The route path is
+  the route id.
+- **A3 Breadcrumbs (3.3).** The trail lists ancestors only; the current page is
+  the `<h1>` right below it. Repeating it broke an existing assertion
+  (`findByText` on the job title), which R11.8 forbids changing.
+- **A4 Headings (13.6).** `HomePage` (the public landing hero) also renders its
+  page's single `<h1>`; the static check allows it. `PageHeader` renders a
+  `<div>`, not `<header>`, so a page has one banner landmark.
+- **A5 Session end (3.7 rule 3).** The "session expired" notice is a
+  `sessionStorage` flag read once by `SignInPage`, so the interceptor still
+  navigates with `navigate("/sign-in")`. The renewal call reuses the failing
+  request's adapter when one is set (tests); in the app it is the default
+  transport. Reason: `api.test.ts` sessions do carry a refresh token, contrary to
+  the Testing Strategy note, and its assertions must stay unchanged.
+- **A6 Return location.** An explicit sign-out suppresses storing the return
+  location until the next successful sign-in, so the next person in the same
+  tab does not land on the previous user's page. The expired-session path still
+  stores it (`force`).
+- **A7 demo-purge (4.6, G7).** One metadata-driven engine per service
+  (`app/services/demo_purge.py`): declared roots, then every row reachable by
+  foreign key, deleted children first, reference cycles broken by nulling the
+  nullable side. Ids: identity matches `demo.%@example.org`; the others take
+  `--account-ids`, `--record-ids`, `--job-ids`, `--cv-version-ids`, collected by
+  `backend/demo` through public reads (identity `GET /accounts?email=`,
+  candidate `GET /admin/candidates` and `GET /admin/candidates/{id}/cv`, job
+  `GET /admin/jobs`). Deliberately left: `email_delivery` (one-way-hashed
+  delivery log for deduplication, no address or content) and ai-matching
+  `model_invocation` (latency/outcome log, ids only). application-service purges
+  only the demo Candidates' own applications. `job_status_history` is
+  append-only by trigger (referrers-and-jobs 8.11); the dev-only command
+  disables that table's user triggers inside its own transaction and re-enables
+  them before commit. A completeness test fails for any table that is neither
+  reachable nor listed as ignored.
+- **A8 Demo configuration (4.5).** ai-matching-service learns about jobs only
+  through its reconciler; at the documented 300 s a fresh demo had no matches
+  within the wait. `.env.example` now sets `MATCH_RECONCILE_INTERVAL_SECONDS=30`
+  (300 named as the standalone value), and `DEMO_WAIT_SECONDS` is 90. Every
+  `.env.example` now starts with a comment, so each key is in a commented block.
+- **A9 Demo tool.** `backend/demo` creates the first HL_Admin by running
+  identity-service's own `seed-admin` with `SEED_ADMIN_EMAIL=demo.admin@example.org`
+  and `DEMO_PASSWORD`. For isolated test stacks, `DEMO_DATABASE_URL_<SERVICE>`
+  points a service's own commands at another database. The e2e harness moved to
+  `backend/tests/e2e/harness.py`; `start_stack(..., from_env_example=True)`
+  passes each service's documented values so a developer's `.env` cannot change
+  the result.
+- **A10 Mailpit** is pinned to `axllent/mailpit:v1.34`.
 
 ### B.3 Open points for the reviewer
 

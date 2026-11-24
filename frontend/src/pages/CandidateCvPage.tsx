@@ -4,6 +4,9 @@ import { Link } from "react-router";
 import { CvReviewForm } from "@/components/CvReviewForm";
 import { CvStatusBadge } from "@/components/CvStatusBadge";
 import { CvUploadControl } from "@/components/CvUploadControl";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 import { Button } from "@/components/ui/button";
 import { type CvVersion, cvErrorMessage } from "@/lib/cv/cvApi";
 import { CANDIDATE_PROFILE_PATH } from "@/lib/candidates/paths";
@@ -101,16 +104,19 @@ export function CandidateCvPage() {
 
   if (cv.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page width="form">
+        <LoadingState />
+      </Page>
     );
   }
   if (cv.isError) {
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t(cvErrorMessage(cv.error).key)}
-      </p>
+      <Page width="form">
+        <ErrorState
+          message={t(cvErrorMessage(cv.error).key)}
+          onRetry={() => void cv.refetch()}
+        />
+      </Page>
     );
   }
 
@@ -119,20 +125,22 @@ export function CandidateCvPage() {
   const previous = document?.versions.filter((v) => !v.is_current) ?? [];
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{t("cv.title")}</h1>
-        <p className="text-muted-foreground">{t("cv.intro")}</p>
-        <Link
-          to={CANDIDATE_PROFILE_PATH}
-          className="text-primary text-sm underline-offset-4 hover:underline"
-        >
-          {t("cv.backToProfile")}
-        </Link>
-      </div>
+    <Page width="form">
+      <PageHeader
+        title={t("cv.title")}
+        description={t("cv.intro")}
+        meta={
+          <Link
+            to={CANDIDATE_PROFILE_PATH}
+            className="text-brand font-medium underline-offset-4 hover:underline"
+          >
+            {t("cv.backToProfile")}
+          </Link>
+        }
+      />
 
       {current ? (
-        <section className="flex flex-col gap-3">
+        <section className="bg-card wide:p-6 flex flex-col gap-3 rounded-lg border p-4">
           <CvStatusBadge status={current.parse_status} />
           <OriginalFileLink version={current} />
           {current.parse_status === "Parsed" && (
@@ -146,13 +154,13 @@ export function CandidateCvPage() {
           )}
         </section>
       ) : (
-        <p>{t("cv.empty")}</p>
+        <p className="text-muted-foreground">{t("cv.empty")}</p>
       )}
 
       <CvUploadControl hasCv={Boolean(current)} />
 
       {previous.length > 0 && (
-        <section className="flex flex-col gap-2">
+        <section className="bg-card wide:p-6 flex flex-col gap-2 rounded-lg border p-4">
           <h2 className="font-semibold">{t("cv.versions.title")}</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {previous.map((version) => (
@@ -166,7 +174,7 @@ export function CandidateCvPage() {
           </ul>
         </section>
       )}
-    </main>
+    </Page>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
 import { Link } from "react-router";
 
 import { BidiText } from "@/components/BidiText";
@@ -7,11 +8,21 @@ import { formatDate } from "@/components/jobs/format";
 import { JobFilters } from "@/components/jobs/JobFilters";
 import { JobSourceBadge } from "@/components/jobs/JobSourceBadge";
 import { JobStatusBadge } from "@/components/jobs/JobStatusBadge";
-import { Button } from "@/components/ui/button";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { type Column, DataTable } from "@/components/patterns/DataTable";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/patterns/PageStates";
+import { TableLink } from "@/components/patterns/TableLink";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { jobErrorKey } from "@/lib/jobs/errors";
 import type { AdminJobFilters, JobAdminListItem } from "@/lib/jobs/jobsApi";
 import { ADMIN_JOB_NEW_PATH, adminJobPath } from "@/lib/jobs/paths";
 import { useAdminJobs } from "@/lib/jobs/useAdminJobs";
+import { adminJobRankingPath } from "@/lib/matching/paths";
 
 function PostedBy({ job }: { job: JobAdminListItem }) {
   const { t } = useTranslation();
@@ -40,101 +51,105 @@ export function AdminJobsPage() {
   const jobs = useAdminJobs(filters);
   const items = jobs.data?.pages.flatMap((page) => page.items) ?? [];
 
-  return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t("jobs.admin.title")}</h1>
+  const columns: Column<JobAdminListItem>[] = [
+    {
+      id: "title",
+      header: t("jobs.fields.title"),
+      cell: (job) => (
+        <TableLink to={adminJobPath(job.id)}>
+          <BidiText>{job.title}</BidiText>
+        </TableLink>
+      ),
+    },
+    {
+      id: "company",
+      header: t("jobs.fields.companyName"),
+      cell: (job) => <BidiText>{job.company_name}</BidiText>,
+    },
+    {
+      id: "source",
+      header: t("jobs.fields.source"),
+      cell: (job) => t(`jobs.source.${job.source}`),
+    },
+    {
+      id: "postedBy",
+      header: t("jobs.fields.postedBy"),
+      cell: (job) => <PostedBy job={job} />,
+    },
+    {
+      id: "status",
+      header: t("jobs.fields.status"),
+      cell: (job) => <JobStatusBadge status={job.status} />,
+    },
+    {
+      id: "expiry",
+      header: t("jobs.fields.expiryDate"),
+      cell: (job) => formatDate(job.expiry_date, i18n.language),
+    },
+    {
+      id: "revision",
+      header: t("jobs.fields.revision"),
+      cell: (job) => job.revision,
+    },
+    {
+      id: "ranking",
+      header: t("jobs.admin.rankingColumn"),
+      cell: (job) => (
         <Link
-          to={ADMIN_JOB_NEW_PATH}
-          className="bg-primary text-primary-foreground rounded-lg px-3 py-1.5 text-sm font-medium"
+          to={adminJobRankingPath(job.id)}
+          className="text-brand font-medium underline-offset-4 hover:underline"
         >
-          {t("jobs.actions.create")}
+          {t("jobs.actions.ranking")}
         </Link>
-      </div>
+      ),
+    },
+  ];
+
+  return (
+    <Page width="wide">
+      <PageHeader
+        title={t("jobs.admin.title")}
+        description={t("jobs.admin.description")}
+        actions={
+          <Link
+            to={ADMIN_JOB_NEW_PATH}
+            className={buttonVariants({ variant: "brand", size: "lg" })}
+          >
+            <Plus aria-hidden="true" data-icon="inline-start" />
+            {t("jobs.actions.create")}
+          </Link>
+        }
+      />
       <JobFilters variant="admin" value={filters} onChange={setFilters} />
       {jobs.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : jobs.isError ? (
-        <p role="alert" className="text-destructive">
-          {t(jobErrorKey(jobs.error))}
-        </p>
+        <ErrorState
+          message={t(jobErrorKey(jobs.error))}
+          onRetry={() => void jobs.refetch()}
+        />
       ) : items.length === 0 ? (
-        <p className="text-muted-foreground">{t("jobs.admin.empty")}</p>
+        <EmptyState title={t("jobs.admin.empty")} />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-start text-sm">
-            <thead>
-              <tr className="border-b">
-                <th className="py-2 pe-3 text-start font-medium">
-                  {t("jobs.fields.title")}
-                </th>
-                <th className="py-2 pe-3 text-start font-medium">
-                  {t("jobs.fields.companyName")}
-                </th>
-                <th className="py-2 pe-3 text-start font-medium">
-                  {t("jobs.fields.source")}
-                </th>
-                <th className="py-2 pe-3 text-start font-medium">
-                  {t("jobs.fields.postedBy")}
-                </th>
-                <th className="py-2 pe-3 text-start font-medium">
-                  {t("jobs.fields.status")}
-                </th>
-                <th className="py-2 pe-3 text-start font-medium">
-                  {t("jobs.fields.expiryDate")}
-                </th>
-                <th className="py-2 text-start font-medium">
-                  {t("jobs.fields.revision")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((job) => (
-                <tr
-                  key={job.id}
-                  className="border-b"
-                  data-testid="admin-job-row"
-                >
-                  <td className="py-2 pe-3">
-                    <Link
-                      to={adminJobPath(job.id)}
-                      className="text-primary underline-offset-4 hover:underline"
-                    >
-                      <BidiText>{job.title}</BidiText>
-                    </Link>
-                  </td>
-                  <td className="py-2 pe-3">
-                    <BidiText>{job.company_name}</BidiText>
-                  </td>
-                  <td className="py-2 pe-3">
-                    {t(`jobs.source.${job.source}`)}
-                  </td>
-                  <td className="py-2 pe-3">
-                    <PostedBy job={job} />
-                  </td>
-                  <td className="py-2 pe-3">
-                    <JobStatusBadge status={job.status} />
-                  </td>
-                  <td className="py-2 pe-3">
-                    {formatDate(job.expiry_date, i18n.language)}
-                  </td>
-                  <td className="py-2">{job.revision}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          caption={t("jobs.admin.caption")}
+          columns={columns}
+          rows={items}
+          rowKey={(job) => job.id}
+          rowTestId="admin-job-row"
+        />
       )}
       {jobs.hasNextPage && (
         <Button
           variant="outline"
+          className="self-start"
           disabled={jobs.isFetchingNextPage}
           onClick={() => void jobs.fetchNextPage()}
         >
           {t("jobs.actions.loadMore")}
         </Button>
       )}
-    </main>
+    </Page>
   );
 }
 

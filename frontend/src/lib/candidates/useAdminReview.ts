@@ -22,11 +22,15 @@ export function useReviewQueue() {
   });
 }
 
-export function useCandidateRecordAdmin(recordId: string) {
+export function useCandidateRecordAdmin(
+  recordId: string,
+  { staleTime }: { staleTime?: number } = {},
+) {
   return useQuery({
     queryKey: adminRecordQueryKey(recordId),
     queryFn: () => fetchCandidateAdmin(recordId),
     retry: false,
+    staleTime,
   });
 }
 

@@ -2,6 +2,9 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 
 import { CandidateProfileForm } from "@/components/CandidateProfileForm";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { LoadingState } from "@/components/patterns/PageStates";
 import { CANDIDATE_PROFILE_PATH } from "@/lib/candidates/paths";
 import {
   useCandidateRecord,
@@ -16,9 +19,9 @@ export function CandidateRegistrationPage() {
 
   if (record.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page width="form">
+        <LoadingState />
+      </Page>
     );
   }
   // A declined candidate may re-register; anyone else already has a record.
@@ -27,22 +30,22 @@ export function CandidateRegistrationPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-6 p-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">
-          {t("candidate.register.title")}
-        </h1>
-        <p className="text-muted-foreground">{t("candidate.register.intro")}</p>
-      </div>
-      <CandidateProfileForm
-        submitLabel={t("candidate.register.submit")}
-        submittingLabel={t("candidate.register.submitting")}
-        onSubmit={async (profile) => {
-          await registerCandidate.mutateAsync(profile);
-          void navigate(CANDIDATE_PROFILE_PATH, { replace: true });
-        }}
+    <Page width="form">
+      <PageHeader
+        title={t("candidate.register.title")}
+        description={t("candidate.register.intro")}
       />
-    </main>
+      <div className="bg-card wide:p-6 rounded-lg border p-4">
+        <CandidateProfileForm
+          submitLabel={t("candidate.register.submit")}
+          submittingLabel={t("candidate.register.submitting")}
+          onSubmit={async (profile) => {
+            await registerCandidate.mutateAsync(profile);
+            void navigate(CANDIDATE_PROFILE_PATH, { replace: true });
+          }}
+        />
+      </div>
+    </Page>
   );
 }
 

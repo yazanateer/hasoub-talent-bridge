@@ -104,3 +104,15 @@ class CandidateRecordAdmin(_CandidateRecordBase):
     account_identifier: str
     is_current: bool
     declined_at: datetime | None
+
+
+class CandidatePageAdmin(BaseModel):
+    """One page of the HL_Admin candidate list (ui-integration-and-demo-readiness 6.1).
+
+    ``total`` counts every record matching the filter and search, ignoring the
+    cursor; ``next_cursor`` is null on the last page.
+    """
+
+    items: list[CandidateRecordAdmin]
+    next_cursor: str | None
+    total: int

@@ -20,14 +20,44 @@ export function applyDocumentDirection(language: string): void {
   document.documentElement.dir = isRtl(language) ? "rtl" : "ltr";
 }
 
+/** Browser storage key of the chosen language (requirement 5.5). */
+export const LANGUAGE_STORAGE_KEY = "htb.language";
+
+function isSupported(value: unknown): value is SupportedLanguage {
+  return (SUPPORTED_LANGUAGES as readonly unknown[]).includes(value);
+}
+
+/** The stored choice when valid, else English (requirement 5.6). */
+export function readStoredLanguage(): SupportedLanguage {
+  try {
+    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return isSupported(stored) ? stored : "en";
+  } catch {
+    return "en";
+  }
+}
+
+function storeLanguage(language: string): void {
+  if (!isSupported(language)) return;
+  try {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // Storage unavailable: the choice lasts for this page only.
+  }
+}
+
 void i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
     ar: { translation: ar },
     he: { translation: he },
   },
-  lng: "en",
+  // Read synchronously before the first render (requirement 5.5).
+  lng: readStoredLanguage(),
   fallbackLng: "en",
+  // An empty or missing value shows the English text, never the key (10.12).
+  returnNull: false,
+  returnEmptyString: false,
   supportedLngs: SUPPORTED_LANGUAGES,
   interpolation: {
     // React already escapes rendered values.
@@ -35,7 +65,10 @@ void i18n.use(initReactI18next).init({
   },
 });
 
-i18n.on("languageChanged", applyDocumentDirection);
+i18n.on("languageChanged", (language: string) => {
+  applyDocumentDirection(language);
+  storeLanguage(language);
+});
 applyDocumentDirection(i18n.language);
 
 export default i18n;

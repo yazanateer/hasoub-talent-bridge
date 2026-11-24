@@ -1,0 +1,35 @@
+[project]
+name = "hasoub-demo"
+version = "0.1.0"
+description = "Local demo seed and removal for Hasoub Talent Bridge (not a service)."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx",
+    "python-docx",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis",
+    "mypy",
+    "pytest",
+    "ruff",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+
+[[tool.mypy.overrides]]
+module = ["docx", "docx.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

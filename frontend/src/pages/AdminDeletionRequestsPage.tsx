@@ -2,51 +2,71 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DeletionRequestsTable } from "@/components/candidateFile/DeletionRequestsTable";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import {
+  FIELD_CONTROL_CLASS,
+  FilterToolbar,
+} from "@/components/patterns/FilterToolbar";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 import {
   DELETION_STATUSES,
   type DeletionStatus,
 } from "@/lib/candidateFile/candidateFileApi";
 import { useDeletionRequests } from "@/lib/candidateFile/useDeletion";
 
+const DEFAULT_STATUS: DeletionStatus = "Requested";
+
 /** HL_Admin list of Deletion_Requests with fulfil and retry (Requirement 16.5). */
 export function AdminDeletionRequestsPage() {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<DeletionStatus | null>("Requested");
+  const [status, setStatus] = useState<DeletionStatus | null>(DEFAULT_STATUS);
   const requests = useDeletionRequests(status);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{t("deletion.admin.title")}</h1>
-        <p className="text-muted-foreground">{t("deletion.admin.intro")}</p>
-      </div>
-      <label className="flex items-center gap-2">
-        <span className="font-medium">{t("deletion.admin.filter")}</span>
-        <select
-          value={status ?? ""}
-          onChange={(event) =>
-            setStatus((event.target.value || null) as DeletionStatus | null)
-          }
-          className="border-input bg-background rounded-lg border px-2 py-1"
-        >
-          <option value="">{t("deletion.admin.all")}</option>
-          {DELETION_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {t(`deletion.status.${value}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+    <Page>
+      <PageHeader
+        title={t("deletion.admin.title")}
+        description={t("deletion.admin.intro")}
+      />
+      <FilterToolbar
+        label={t("deletion.admin.filter")}
+        onReset={() => setStatus(DEFAULT_STATUS)}
+        resetDisabled={status === DEFAULT_STATUS}
+      >
+        <label className="flex min-w-48 flex-col gap-1.5">
+          <span className="text-sm font-medium">
+            {t("deletion.admin.filter")}
+          </span>
+          <select
+            value={status ?? ""}
+            onChange={(event) =>
+              setStatus((event.target.value || null) as DeletionStatus | null)
+            }
+            className={FIELD_CONTROL_CLASS}
+          >
+            <option value="">{t("deletion.admin.all")}</option>
+            {DELETION_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {t(`deletion.status.${value}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FilterToolbar>
       {requests.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : requests.isError ? (
-        <p role="alert" className="text-destructive">
-          {t("deletion.errors.generic")}
-        </p>
+        <ErrorState
+          message={t("deletion.errors.generic")}
+          onRetry={() => void requests.refetch()}
+        />
       ) : (
-        <DeletionRequestsTable requests={requests.data} />
+        <div className="bg-card overflow-x-auto rounded-lg border p-4">
+          <DeletionRequestsTable requests={requests.data} />
+        </div>
       )}
-    </main>
+    </Page>
   );
 }
 
