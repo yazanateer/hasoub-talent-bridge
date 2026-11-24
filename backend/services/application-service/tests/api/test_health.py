@@ -59,6 +59,7 @@ async def test_health_ready_returns_503_when_db_unreachable(client: AsyncClient)
     response = await client.get("/health/ready")
 
     assert response.status_code == 503
+    assert response.json() == {"status": "unavailable"}
 
 
 @pytest.mark.integration
@@ -69,4 +70,5 @@ async def test_health_ready_returns_200_when_db_reachable(client: AsyncClient) -
     response = await client.get("/health/ready")
 
     assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
     await get_engine().dispose()
