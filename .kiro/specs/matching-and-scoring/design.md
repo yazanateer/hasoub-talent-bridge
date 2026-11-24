@@ -108,6 +108,11 @@
 > `JOB_SERVICE_INTERNAL_API_KEY`. The reconciler no longer passes `since` to the job
 > list: it compares every open job on every pass. Requirements and the rest of the
 > design are unchanged; C5 stays optional (job-service does not send it yet).
+>
+> **Revision 2026-11-24 (work mode).** A job that is not remote is no longer labelled
+> `onsite` (it may be hybrid; the contract does not say): its `remote` is unstated.
+> The frontend shows `remote`, `hybrid` and `onsite` in the interface language and shows
+> nothing for an unstated value. Nothing else changes.
 
 ## Overview
 
@@ -363,7 +368,7 @@ identifier stored on each Match_Result (7.4). `HttpJobClient` maps the contract'
 |---|---|
 | `job_id` | `id` |
 | `version` | `revision` |
-| `remote` | `"remote"` if `is_remote`, else `"onsite"` (the contract has no hybrid) |
+| `remote` | `"remote"` if `is_remote`, else unstated (`null`): the contract does not say whether a job that is not remote is on-site or hybrid (revision 2026-11-24) |
 | `employment_type`, `seniority`, `location`, texts and skills | as given |
 | `status` | `"Open"` only when `status = Open` **and** `is_open`; an `Open` job past its expiry date is `"Closed"` (it accepts no activity and awaits the sweep); `Paused` and `Closed` as given |
 | `updated_at` | `updated_at` |

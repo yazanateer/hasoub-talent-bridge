@@ -42,12 +42,27 @@ function GuidancePanel({ jobId }: { jobId: string | null }) {
   return <GuidanceList guidance={guidance.data} />;
 }
 
+const WORK_MODES = ["remote", "hybrid", "onsite"] as const;
+
+/** The work mode in the interface language; a value we do not know is shown as it came. */
+function workModeLabel(
+  value: string | null,
+  t: (key: string) => string,
+): string | null {
+  if (!value) return null;
+  return (WORK_MODES as readonly string[]).includes(value)
+    ? t(`matching.candidate.workMode.${value}`)
+    : value;
+}
+
 function MatchCard({ match }: { match: MatchSelf }) {
   const { t } = useTranslation();
   const [showExplanation, setShowExplanation] = useState(false);
   const [showGuidance, setShowGuidance] = useState(false);
   const { job } = match;
-  const where = [job.location, job.remote].filter(Boolean).join(" · ");
+  const where = [job.location, workModeLabel(job.remote, t)]
+    .filter(Boolean)
+    .join(" · ");
   const explanationId = `explanation-${job.job_id}`;
   const guidanceId = `guidance-${job.job_id}`;
 

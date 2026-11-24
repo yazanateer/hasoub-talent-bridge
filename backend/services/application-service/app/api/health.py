@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,9 +14,12 @@ async def live() -> dict[str, str]:
 
 
 @router.get("/ready")
-async def ready(session: AsyncSession = Depends(get_session)) -> Response:  # noqa: B008
+async def ready(session: AsyncSession = Depends(get_session)) -> JSONResponse:  # noqa: B008
+    """200 when the database answers, 503 when it does not; the body is for people with curl."""
     try:
         await session.execute(text("SELECT 1"))
     except Exception:
-        return Response(status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
-    return Response(status_code=status.HTTP_200_OK)
+        return JSONResponse(
+            {"status": "unavailable"}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+    return JSONResponse({"status": "ok"})

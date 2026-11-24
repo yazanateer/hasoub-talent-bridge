@@ -140,7 +140,8 @@ def test_the_contract_job_is_mapped_to_the_services_own_shape() -> None:
         "status": "Open",
         "updated_at": datetime(2026, 11, 5, 10, tzinfo=UTC),
     }
-    assert to_job_read(JobContractRead.model_validate(_contract())).remote == "onsite"
+    # A job that is not remote may be on-site or hybrid: the contract does not say.
+    assert to_job_read(JobContractRead.model_validate(_contract())).remote is None
 
 
 @pytest.mark.parametrize(

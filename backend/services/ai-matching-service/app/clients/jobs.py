@@ -125,7 +125,9 @@ def to_job_read(job: JobContractRead) -> JobRead:
         title=job.title,
         company_name=job.company_name,
         location=job.location,
-        remote="remote" if job.is_remote else "onsite",
+        # The contract says only whether the job is remote; "not remote" may be on-site or
+        # hybrid, so it is left unstated rather than guessed.
+        remote="remote" if job.is_remote else None,
         employment_type=job.employment_type,
         seniority=job.seniority,
         description=job.description,
