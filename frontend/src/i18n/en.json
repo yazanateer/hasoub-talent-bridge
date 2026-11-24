@@ -545,6 +545,11 @@
       "title": "Your job matches",
       "intro": "How well your confirmed details fit each open job, and why. You can apply to any job, whatever the score.",
       "jobsTitle": "Open jobs",
+      "workMode": {
+        "remote": "Remote",
+        "hybrid": "Hybrid",
+        "onsite": "On-site"
+      },
       "empty": "There are no open jobs right now.",
       "updating": "This score is being updated.",
       "showExplanation": "Show the explanation",

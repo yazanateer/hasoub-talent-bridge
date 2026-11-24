@@ -15,14 +15,17 @@ vi.mock("@/lib/matching/matchingApi", async (importOriginal) => ({
 }));
 const api = vi.mocked(matchingApi);
 
-function match(overrides: Partial<MatchSelf> = {}): MatchSelf {
+function match(
+  overrides: Partial<MatchSelf> = {},
+  remote: string | null = null,
+): MatchSelf {
   return {
     job: {
       job_id: "job-1",
       title: "Backend Developer",
       company_name: "Acme",
       location: "Haifa",
-      remote: null,
+      remote,
       status: "Open",
     },
     score: 61,
@@ -170,5 +173,28 @@ describe("CandidateMatchesPage", () => {
     );
     expect(document.documentElement.dir).toBe("rtl");
     expect(api.fetchOwnMatches).toHaveBeenCalledWith("he");
+  });
+
+  it("shows the work mode, and nothing when it is not stated", async () => {
+    api.fetchOwnMatches.mockResolvedValue([
+      match({}, "hybrid"),
+      match({ job: { ...match().job, job_id: "job-2", remote: null } }),
+    ]);
+    api.fetchOwnGuidance.mockResolvedValue(guidance);
+    renderWithProviders(<CandidateMatchesPage />);
+
+    const [first, second] = await screen.findAllByTestId("match-card");
+    expect(first).toHaveTextContent("Haifa · Hybrid");
+    expect(second).toHaveTextContent("Haifa");
+    expect(second).not.toHaveTextContent(/Haifa ·/);
+  });
+
+  it("shows the work mode in Hebrew", async () => {
+    await act(() => i18n.changeLanguage("he"));
+    api.fetchOwnMatches.mockResolvedValue([match({}, "remote")]);
+    api.fetchOwnGuidance.mockResolvedValue(guidance);
+    renderWithProviders(<CandidateMatchesPage />);
+
+    expect(await screen.findByTestId("match-card")).toHaveTextContent("מרחוק");
   });
 });
