@@ -1,10 +1,11 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_candidate_service, require_role
-from app.schemas.candidate import CandidateRecordAdmin, DeclineIn
+from app.models.enums import LifecycleState
+from app.schemas.candidate import CandidatePageAdmin, CandidateRecordAdmin, DeclineIn
 from app.schemas.errors import ErrorResponse
 from app.schemas.timeline import TimelineEntryAdmin
 from app.services.candidates import CandidateService
@@ -27,6 +28,29 @@ async def review_queue(
 ) -> list[CandidateRecordAdmin]:
     records = await candidates.list_review_queue(session=session)
     return [CandidateRecordAdmin.model_validate(record) for record in records]
+
+
+@router.get("/candidates", response_model=CandidatePageAdmin, responses=_errors)
+async def list_candidates(
+    state: LifecycleState | None = Query(default=None),  # noqa: B008
+    q: str | None = Query(default=None, min_length=1, max_length=100),
+    limit: int = Query(default=25, ge=0, le=100),
+    cursor: str | None = Query(default=None),
+    session: Session = Depends(admin_only),  # noqa: B008
+    candidates: CandidateService = Depends(get_candidate_service),  # noqa: B008
+) -> CandidatePageAdmin:
+    """HL_Admin list of current records by state and name (ui-integration 6.1).
+
+    ``limit=0`` returns only ``total`` and records no view (badge polling).
+    """
+    page = await candidates.list_candidates(
+        session=session, state=state, name_contains=q, limit=limit, cursor=cursor
+    )
+    return CandidatePageAdmin(
+        items=[CandidateRecordAdmin.model_validate(record) for record in page.items],
+        next_cursor=page.next_cursor,
+        total=page.total,
+    )
 
 
 @router.get("/candidates/{record_id}", response_model=CandidateRecordAdmin, responses=_errors)

@@ -11,6 +11,7 @@ import {
   useCandidateThreads,
   useStartCandidateThread,
 } from "@/lib/threads/useCandidateThreads";
+import { THREADS_ANCHOR } from "@/lib/candidates/paths";
 
 interface AdminCandidateThreadsPanelProps {
   recordId: string;
@@ -34,7 +35,10 @@ export function AdminCandidateThreadsPanel({
     adminCandidateThreadPath(recordId, threadId);
 
   return (
-    <section className="flex min-w-0 flex-col gap-3">
+    <section
+      id={THREADS_ANCHOR}
+      className="flex min-w-0 scroll-mt-20 flex-col gap-3"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
           {t("threads.admin.panelTitle")}

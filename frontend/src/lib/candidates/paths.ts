@@ -12,3 +12,13 @@ export function adminCandidatePath(recordId: string): string {
 export function adminCandidateFilePath(recordId: string): string {
   return `/admin/candidates/${recordId}/file`;
 }
+
+export const ADMIN_CANDIDATE_ROUTE = "/admin/candidates/:recordId";
+export const ADMIN_CANDIDATE_FILE_ROUTE = "/admin/candidates/:recordId/file";
+export const ADMIN_NEW_REGISTRATIONS_PATH = "/admin/new-registrations";
+export const ADMIN_CANDIDATES_PATH = "/admin/candidates";
+
+/** Anchor of the scheduling panel on the admin record page (design 3.9). */
+export const SCHEDULING_ANCHOR = "scheduling";
+/** Anchor of the candidate thread panel on the admin file page (3.11). */
+export const THREADS_ANCHOR = "threads";

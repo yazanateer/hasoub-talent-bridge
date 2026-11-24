@@ -4,12 +4,18 @@ import { DeletionRequestCard } from "@/components/candidateFile/DeletionRequestC
 import { FileCvSection } from "@/components/candidateFile/FileCvSection";
 import { FileSections } from "@/components/candidateFile/FileSections";
 import { FileTimeline } from "@/components/candidateFile/FileTimeline";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 import { CandidateThreadsSection } from "@/components/threads/CandidateThreadsSection";
 import {
   errorMessage,
   FILE_ERRORS,
 } from "@/lib/candidateFile/candidateFileApi";
 import { useOwnCandidateFile } from "@/lib/candidateFile/useCandidateFile";
+
+/** Bordered panel around each existing file section (requirement 9.7). */
+const SECTION = "bg-card flex flex-col gap-4 rounded-lg border p-4 wide:p-6";
 
 /**
  * The Candidate's own file (Requirement 17). Built only from CandidateFileSelf,
@@ -21,36 +27,44 @@ export function CandidateFilePage() {
 
   if (file.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page>
+        <LoadingState />
+      </Page>
     );
   }
   if (file.isError) {
     const { key } = errorMessage("file", FILE_ERRORS, file.error);
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t(key)}
-      </p>
+      <Page>
+        <ErrorState message={t(key)} onRetry={() => void file.refetch()} />
+      </Page>
     );
   }
 
   const { profile, cv, timeline, deletion_request } = file.data;
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{t("file.selfTitle")}</h1>
-        <p className="text-muted-foreground">{t("file.selfIntro")}</p>
-      </div>
-      <FileSections record={profile} />
-      <FileCvSection
-        versions={cv?.versions ?? []}
-        currentFacts={cv?.current_facts ?? null}
+    <Page>
+      <PageHeader
+        title={t("file.selfTitle")}
+        description={t("file.selfIntro")}
       />
-      <CandidateThreadsSection />
-      <FileTimeline entries={timeline} />
+      <div className={SECTION}>
+        <FileSections record={profile} />
+      </div>
+      <div className={SECTION}>
+        <FileCvSection
+          versions={cv?.versions ?? []}
+          currentFacts={cv?.current_facts ?? null}
+        />
+      </div>
+      <div className={SECTION}>
+        <CandidateThreadsSection />
+      </div>
+      <div className={SECTION}>
+        <FileTimeline entries={timeline} />
+      </div>
       <DeletionRequestCard request={deletion_request} />
-    </main>
+    </Page>
   );
 }
 

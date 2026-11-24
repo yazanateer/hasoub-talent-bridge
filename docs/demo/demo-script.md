@@ -1,0 +1,83 @@
+# Demo script
+
+Local demo of Hasoub Talent Bridge for all three Roles, on the data created by
+`uv run python -m demo seed` (see README, "Run the full local demo"). Every
+person, company and address is fictional; `example.org` is reserved for
+documentation.
+
+## Accounts
+
+All demo accounts share one **local-only** password, `DEMO_PASSWORD` in
+`backend/demo/.env` (default `demo-local-only-2026`). It is refused outside
+`APP_ENV=dev`; never reuse it anywhere else.
+
+| Email | Role | Name | State after seeding |
+|-------|------|------|---------------------|
+| demo.admin@example.org | HL_Admin | | Active |
+| demo.referrer.1@example.org | Referrer | Rami Saleh, Example Cloud Ltd | Approved |
+| demo.referrer.2@example.org | Referrer | Tamar Golan, Sample Systems | Awaiting approval |
+| demo.candidate.1@example.org | Candidate | سارة حداد | Registered |
+| demo.candidate.2@example.org | Candidate | נועה לוי | Registered |
+| demo.candidate.3@example.org | Candidate | Omar Khalil | Under review |
+| demo.candidate.4@example.org | Candidate | יונתן כהן | One-on-one scheduled |
+| demo.candidate.5@example.org | Candidate | لينا منصور | Approved, confirmed CV, 2 applications, 1 thread |
+| demo.candidate.6@example.org | Candidate | Daniel Mor | Declined |
+
+Jobs: "Backend Engineer (Python) - demo" (posted by HL) and "Platform Engineer -
+demo referral" (posted by Rami Saleh). Lina has an Interested application on the
+first and a Submitted one on the second, a thread "Welcome to Hasoub Talent
+Bridge" with one message from HL and one reply, and scored matches for both jobs.
+
+Times: the one-on-one meetings are proposed three days after seeding. The
+Scheduling page's "Awaiting write-up" section stays empty until a meeting time
+has passed; it fills by itself after that.
+
+## Flow 1: Candidate (Lina, approved)
+
+1. Sign in as `demo.candidate.5@example.org`. You land on **Home**: status
+   "Approved" and the next step "Browse jobs".
+2. Switch the language to **العربية**: the whole page, navigation and header
+   turn right-to-left. Switch back to **English**.
+3. **Jobs**: both demo jobs are listed. Open "Backend Engineer (Python) - demo".
+   The action card shows the application status "Interested".
+4. **My applications**: one Interested, one Submitted. Report the Interested one
+   as Submitted.
+5. **My matches**: both jobs with a score band ("Possible fit"), the
+   explanation, and CV tips.
+6. **Threads** → "Welcome to Hasoub Talent Bridge": read HL's message and reply.
+7. **My CV**: the confirmed CV and its facts.
+
+## Flow 2: HL_Admin
+
+1. Sign in as `demo.admin@example.org`. **Admin home** shows what is waiting:
+   2 new registrations, 1 referrer awaiting approval, 0 meetings awaiting a
+   write-up. The **New registrations** entry carries the badge "2".
+2. **New registrations**: سارة and נועה. Choose **Move to review** on one: a
+   confirmation with a link to the review queue appears and the badge drops to 1.
+3. **Review queue**: the candidate you just moved, plus Omar Khalil.
+4. **Candidates**: search "Lina" or filter by "Approved". Open Lina's record:
+   status, profile, job scores, the scheduling panel, and links to her file and
+   thread. Open **the full candidate file** and its **Threads** tab.
+5. **Scheduling**: the meetings of יונתן and Lina under "Upcoming and recent".
+   Select a meeting to open that candidate's scheduling panel.
+6. **Referrers**: approve or decline Tamar Golan.
+7. **Jobs** → "Backend Engineer (Python) - demo" → **Ranking**: Lina ranked
+   with her band. **Candidate search and ranking**: search for "Python".
+8. **Applications**: Lina's two applications; open one to see its timeline.
+
+## Flow 3: Referrer
+
+1. Sign in as `demo.referrer.1@example.org` (approved). **Home** says you can
+   post referral jobs.
+2. **My referral jobs**: "Platform Engineer - demo referral" with its referral
+   count. Edit it, or post a new one.
+3. **Threads**: start a thread with HL about your account.
+4. Sign out (account menu) and sign in as `demo.referrer.2@example.org` (awaiting
+   approval). **My referral jobs** is marked "Available once HL approves your
+   account" and opens the page that explains the approval state.
+
+## Self-service screens (any Role)
+
+- **Register**: from the start page, "Create an account". The verification
+  email is in the identity-service log (or Mailpit); open its link to verify.
+- **Forgot password**: from Sign in. The reset email arrives the same way.

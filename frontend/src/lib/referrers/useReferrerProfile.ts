@@ -14,11 +14,12 @@ export const OWN_REFERRER_PROFILE_QUERY_KEY = [
 ] as const;
 
 /** ``data`` is null when the Referrer has not submitted a profile yet. */
-export function useReferrerProfile() {
+export function useReferrerProfile({ enabled = true } = {}) {
   return useQuery({
     queryKey: OWN_REFERRER_PROFILE_QUERY_KEY,
     queryFn: fetchOwnReferrerProfile,
     retry: false,
+    enabled,
   });
 }
 

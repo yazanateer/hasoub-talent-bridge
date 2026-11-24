@@ -6,6 +6,7 @@ import { BrowserRouter } from "react-router";
 import "@/i18n";
 import "./index.css";
 import App from "./App";
+import { ToastProvider } from "@/components/patterns/Toast";
 
 const queryClient = new QueryClient();
 
@@ -13,7 +14,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

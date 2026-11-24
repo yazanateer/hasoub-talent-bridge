@@ -1,13 +1,26 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/noto-sans";
+@import "@fontsource-variable/noto-sans-arabic";
+@import "@fontsource-variable/noto-sans-hebrew";
 
 @custom-variant dark (&:is(.dark *));
 
+/* Narrow viewport is <= 640px (requirement 5.8); `wide:` starts at 641px. */
+@theme {
+  --breakpoint-wide: 641px;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans:
+    "Noto Sans Variable", "Noto Sans Arabic Variable",
+    "Noto Sans Hebrew Variable", system-ui, sans-serif;
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-foreground: var(--brand-soft-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,38 +62,45 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* Neutral surfaces, slate-navy primary and one warm accent (`brand`).
+     Values reconciled with the reference screenshots (design.md 3.5) and
+     checked for WCAG AA by src/test/static.test.ts. */
+  --background: oklch(0.985 0.002 247);
+  --foreground: oklch(0.279 0.041 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.279 0.041 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.279 0.041 260);
+  --primary: oklch(0.279 0.041 260);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.968 0.007 247);
+  --secondary-foreground: oklch(0.279 0.041 260);
+  --muted: oklch(0.968 0.007 247);
+  --muted-foreground: oklch(0.446 0.043 257);
+  --accent: oklch(0.968 0.007 247);
+  --accent-foreground: oklch(0.279 0.041 260);
+  --brand: oklch(0.555 0.163 49);
+  --brand-foreground: oklch(1 0 0);
+  --brand-soft: oklch(0.97 0.025 70);
+  --brand-soft-foreground: oklch(0.47 0.13 45);
+  --destructive: oklch(0.505 0.213 27.518);
+  --border: oklch(0.929 0.013 255);
+  --input: oklch(0.554 0.046 257);
+  --ring: oklch(0.555 0.163 49);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.5rem;
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.279 0.041 260);
+  --sidebar-primary: oklch(0.279 0.041 260);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.968 0.007 247);
+  --sidebar-accent-foreground: oklch(0.279 0.041 260);
+  --sidebar-border: oklch(0.929 0.013 255);
+  --sidebar-ring: oklch(0.555 0.163 49);
 }
 
 .dark {
@@ -119,12 +139,34 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Touch targets on narrow viewports (requirement 9.20). Links inside running
+   prose are exempt (WCAG 2.5.8 inline exception, design.md 3.5). */
+@layer base {
+  @media (width < 641px) {
+    button,
+    [role="button"],
+    input:not([type="checkbox"], [type="radio"]),
+    select,
+    textarea,
+    nav a,
+    table a,
+    [data-actions] a {
+      min-block-size: 2.75rem;
+    }
+    input[type="checkbox"],
+    input[type="radio"] {
+      min-inline-size: 1.25rem;
+      min-block-size: 1.25rem;
+    }
   }
 }

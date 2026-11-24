@@ -4,6 +4,10 @@ import { Link } from "react-router";
 import { ReasonForm } from "@/components/scheduling/ReasonForm";
 import { SlotProposalForm } from "@/components/scheduling/SlotProposalForm";
 import { SlotTime } from "@/components/scheduling/SlotTime";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
+import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { CANDIDATE_PROFILE_PATH } from "@/lib/candidates/paths";
 import { schedulingErrorKey } from "@/lib/scheduling/errors";
@@ -25,11 +29,13 @@ import { SchedulingThreadPrompt } from "@/components/threads/SchedulingThreadPro
 function MeetingCard({ meeting }: { meeting: MeetingSelf }) {
   const { t } = useTranslation();
   return (
-    <section className="flex flex-col gap-2 rounded-lg border p-4">
+    <section className="bg-card flex flex-col gap-2 rounded-lg border p-4">
       <h2 className="font-semibold">{t("scheduling.meeting.title")}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="font-medium">{t("scheduling.meeting.status")}</dt>
-        <dd>{t(`scheduling.meetingStatus.${meeting.status}`)}</dd>
+        <dd>
+          <StatusBadge kind="meeting" value={meeting.status} />
+        </dd>
         <dt className="font-medium">{t("scheduling.meeting.when")}</dt>
         <dd>
           <SlotTime
@@ -87,7 +93,7 @@ export function CandidateSchedulingPage() {
   const back = (
     <Link
       to={CANDIDATE_PROFILE_PATH}
-      className="text-primary underline-offset-4 hover:underline"
+      className="text-brand font-medium underline-offset-4 hover:underline"
     >
       {t("candidate.profile.title")}
     </Link>
@@ -95,16 +101,19 @@ export function CandidateSchedulingPage() {
 
   if (current.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page width="form">
+        <LoadingState />
+      </Page>
     );
   }
   if (current.isError) {
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t(schedulingErrorKey(current.error))}
-      </p>
+      <Page width="form">
+        <ErrorState
+          message={t(schedulingErrorKey(current.error))}
+          onRetry={() => void current.refetch()}
+        />
+      </Page>
     );
   }
 
@@ -114,11 +123,8 @@ export function CandidateSchedulingPage() {
   const proposing = request?.status === "Proposed";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-6 p-6">
-      {back}
-      <h1 className="text-2xl font-semibold">
-        {t("scheduling.candidate.title")}
-      </h1>
+    <Page width="form">
+      <PageHeader title={t("scheduling.candidate.title")} meta={back} />
       {!request && <p>{t("scheduling.candidate.none")}</p>}
       {request && STATUS_MESSAGE[request.status] && (
         <p role="status">{t(STATUS_MESSAGE[request.status] ?? "")}</p>
@@ -132,7 +138,7 @@ export function CandidateSchedulingPage() {
       )}
       {meeting && <MeetingCard meeting={meeting} />}
       {request && proposing && (
-        <section className="flex flex-col gap-3 rounded-lg border p-4">
+        <section className="bg-card flex flex-col gap-3 rounded-lg border p-4">
           <p>
             {t(
               request.replaces_meeting
@@ -225,7 +231,7 @@ export function CandidateSchedulingPage() {
           />
         </>
       )}
-    </main>
+    </Page>
   );
 }
 

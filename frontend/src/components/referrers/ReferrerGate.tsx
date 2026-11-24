@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { BidiText } from "@/components/BidiText";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 import { REFERRER_PROFILE_PATH } from "@/lib/referrers/paths";
 import { useReferrerProfile } from "@/lib/referrers/useReferrerProfile";
 
@@ -17,26 +20,29 @@ export function ReferrerGate({ children }: { children: ReactNode }) {
 
   if (profile.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page width="form">
+        <LoadingState />
+      </Page>
     );
   }
   if (profile.isError) {
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t("referrer.errors.generic")}
-      </p>
+      <Page width="form">
+        <ErrorState
+          message={t("referrer.errors.generic")}
+          onRetry={() => void profile.refetch()}
+        />
+      </Page>
     );
   }
   const current = profile.data;
   if (current?.approval_state === "Approved") return <>{children}</>;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t("jobs.referrer.title")}</h1>
+    <Page width="form">
+      <PageHeader title={t("jobs.referrer.title")} />
       <section
-        className="flex flex-col gap-2 rounded-lg border p-4"
+        className="bg-card wide:p-6 flex flex-col items-start gap-2 rounded-lg border p-4"
         data-testid="posting-unavailable"
       >
         <h2 className="font-semibold">{t("jobs.referrer.notApproved")}</h2>
@@ -59,11 +65,11 @@ export function ReferrerGate({ children }: { children: ReactNode }) {
         )}
         <Link
           to={REFERRER_PROFILE_PATH}
-          className="text-primary underline-offset-4 hover:underline"
+          className="text-brand font-medium underline-offset-4 hover:underline"
         >
           {t("referrer.profile.title")}
         </Link>
       </section>
-    </main>
+    </Page>
   );
 }

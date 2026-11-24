@@ -82,6 +82,7 @@ interface ErrorEnvelope {
     code?: string;
     fields?: string[];
     earliest_permitted_at?: string;
+    current_status?: string;
   };
 }
 

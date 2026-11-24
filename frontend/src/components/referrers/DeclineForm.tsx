@@ -50,7 +50,7 @@ export function DeclineForm({
         aria-invalid={invalid ? true : undefined}
         aria-describedby={invalid ? `${fieldId}-error` : undefined}
         onChange={(event) => setMessage(event.target.value)}
-        className="border-input bg-background focus-visible:ring-ring/50 aria-invalid:border-destructive w-full rounded-lg border px-3 py-2 text-start outline-none focus-visible:ring-3"
+        className="border-input bg-background focus-visible:ring-ring aria-invalid:border-destructive w-full rounded-lg border px-3 py-2 text-start outline-none focus-visible:ring-3"
       />
       {invalid && (
         <p id={`${fieldId}-error`} className="text-destructive text-sm">

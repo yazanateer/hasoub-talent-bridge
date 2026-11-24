@@ -63,3 +63,19 @@ export function subscribe(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+// Adopt tokens rotated by another tab instead of renewing with a revoked one
+// (design 3.7 rule 6).
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (
+      event.key !== null &&
+      event.key !== ACCESS_KEY &&
+      event.key !== REFRESH_KEY
+    ) {
+      return;
+    }
+    snapshot = load();
+    emit();
+  });
+}

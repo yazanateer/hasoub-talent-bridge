@@ -226,8 +226,20 @@ def test_env_example_documents_every_matching_key_with_its_default(
     )
     settings = Settings()
 
+    # Documented for the full local demo instead of the code default
+    # (ui-integration-and-demo-readiness 4.5, design B.5 A8); the comment above
+    # each names the default as the standalone value.
+    demo_values = {
+        "MATCH_RECONCILE_INTERVAL_SECONDS": "30",
+        "JOB_SOURCE_KIND": "http",
+        "NOTES_SOURCE_KIND": "http",
+    }
+
     for key in MATCHING_KEYS:
         assert key in documented, f"{key} is missing from .env.example"
+        if key in demo_values:
+            assert documented[key] == demo_values[key], key
+            continue
         default = getattr(settings, key.lower())
         assert (
             float(documented[key]) == default

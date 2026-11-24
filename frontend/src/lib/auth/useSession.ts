@@ -14,6 +14,7 @@ import {
   setTokens,
   subscribe,
 } from "@/lib/auth/sessionStore";
+import { suppressReturnLocation } from "@/lib/auth/returnLocation";
 
 export const SESSION_QUERY_KEY = ["session", "me"] as const;
 
@@ -46,6 +47,7 @@ export function useSession(): UseSession {
         accessToken: issued.access_token,
         refreshToken: issued.refresh_token,
       });
+      suppressReturnLocation(false);
       return queryClient.fetchQuery({
         queryKey: SESSION_QUERY_KEY,
         queryFn: fetchMe,
@@ -55,6 +57,7 @@ export function useSession(): UseSession {
 
   const signOut = useCallback(async () => {
     const refreshToken = getTokens()?.refreshToken;
+    suppressReturnLocation(true);
     clearSession();
     queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
     if (refreshToken) {

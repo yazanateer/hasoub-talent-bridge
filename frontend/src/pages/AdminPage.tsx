@@ -1,59 +1,79 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
-import { ADMIN_APPLICATIONS_PATH } from "@/lib/applications/paths";
-import {
-  ADMIN_DELETION_REQUESTS_PATH,
-  ADMIN_REVIEW_QUEUE_PATH,
-} from "@/lib/candidates/paths";
-import { ADMIN_JOBS_PATH } from "@/lib/jobs/paths";
-import { ADMIN_SEARCH_PATH } from "@/lib/matching/paths";
-import { ADMIN_REFERRERS_PATH } from "@/lib/referrers/paths";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Panel } from "@/components/patterns/Panel";
+import { useSession } from "@/lib/auth/useSession";
+import { useNewRegistrationsCount } from "@/lib/candidates/useCandidateDirectory";
+import { useApprovalQueue } from "@/lib/referrers/useApprovalQueue";
+import { usePendingOutcome } from "@/lib/scheduling/useScheduling";
 
-/** Placeholder for the HL_Admin area; admin features arrive in later specs. */
+interface CountView {
+  key: string;
+  status: "pending" | "error" | "success";
+  value?: number;
+}
+
+function toView<T>(
+  key: string,
+  query: { isPending: boolean; isError: boolean; data: T | undefined },
+  count: (data: T) => number,
+): CountView {
+  if (query.isPending) return { key, status: "pending" };
+  if (query.isError || query.data === undefined)
+    return { key, status: "error" };
+  return { key, status: "success", value: count(query.data) };
+}
+
+/**
+ * HL_Admin home (design 3.11): three counts from audit-free existing reads,
+ * as text. No link duplicates a navigation entry (8.11); spec 11 replaces it.
+ */
 export function AdminPage() {
   const { t } = useTranslation();
+  const { session } = useSession();
+  const registrations = useNewRegistrationsCount(session?.role);
+  const referrers = useApprovalQueue();
+  const meetings = usePendingOutcome();
+
+  const counts: CountView[] = [
+    toView("newRegistrations", registrations, (n) => n),
+    toView("pendingReferrers", referrers, (queue) => queue.length),
+    toView("awaitingWriteUp", meetings, (list) => list.length),
+  ];
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-2 p-6">
-      <h1 className="text-2xl font-semibold">{t("admin.title")}</h1>
-      <p className="text-muted-foreground">{t("admin.body")}</p>
-      <Link
-        to={ADMIN_REVIEW_QUEUE_PATH}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("review.queue.title")}
-      </Link>
-      <Link
-        to={ADMIN_DELETION_REQUESTS_PATH}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("deletion.admin.link")}
-      </Link>
-      <Link
-        to={ADMIN_SEARCH_PATH}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("matching.search.title")}
-      </Link>
-      <Link
-        to={ADMIN_REFERRERS_PATH}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("referrer.queue.title")}
-      </Link>
-      <Link
-        to={ADMIN_JOBS_PATH}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("jobs.admin.title")}
-      </Link>
-      <Link
-        to={ADMIN_APPLICATIONS_PATH}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("applications.admin.title")}
-      </Link>
-    </main>
+    <Page>
+      <PageHeader title={t("admin.title")} description={t("admin.body")} />
+      <Panel title={t("admin.waiting")}>
+        <dl className="wide:grid-cols-3 grid gap-3">
+          {counts.map(({ key, status, value }) => (
+            <div
+              key={key}
+              data-testid={`admin-count-${key}`}
+              className="bg-background flex flex-col gap-1 rounded-md border p-4"
+            >
+              <dt className="text-muted-foreground text-sm">
+                {t(`admin.counts.${key}`)}
+              </dt>
+              <dd className="text-2xl font-semibold tabular-nums">
+                {status === "pending" ? (
+                  <span role="status" className="text-muted-foreground text-sm">
+                    {t("common.loading")}
+                  </span>
+                ) : status === "error" ? (
+                  <span className="text-muted-foreground text-sm font-normal">
+                    {t("admin.counts.unavailable")}
+                  </span>
+                ) : (
+                  value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+    </Page>
   );
 }
 

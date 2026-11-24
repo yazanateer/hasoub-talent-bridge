@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 
+import { BidiText } from "@/components/BidiText";
 import { AuditLogTable } from "@/components/candidateFile/AuditLogTable";
 import { FileCvSection } from "@/components/candidateFile/FileCvSection";
 import { FileSections } from "@/components/candidateFile/FileSections";
 import { FileTimeline } from "@/components/candidateFile/FileTimeline";
 import { NotesPanel } from "@/components/candidateFile/NotesPanel";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { useRouteBreadcrumbs } from "@/components/layout/useRouteBreadcrumbs";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 import { AdminCandidateThreadsPanel } from "@/components/threads/AdminCandidateThreadsPanel";
 import { useSession } from "@/lib/auth/useSession";
 import {
@@ -17,10 +22,12 @@ import {
   useAdminCandidateFile,
   useAdminCvFileUrl,
 } from "@/lib/candidateFile/useCandidateFile";
-import { adminCandidatePath } from "@/lib/candidates/paths";
+import { THREADS_ANCHOR } from "@/lib/candidates/paths";
 
 const TABS = ["file", "notes", "threads", "audit"] as const;
 type Tab = (typeof TABS)[number];
+
+const SECTION = "bg-card flex flex-col gap-4 rounded-lg border p-4 wide:p-6";
 
 /** The complete candidate file for HL_Admins (Requirement 16). */
 export function AdminCandidateFilePage() {
@@ -29,40 +36,39 @@ export function AdminCandidateFilePage() {
   const { session } = useSession();
   const file = useAdminCandidateFile(recordId);
   const openFile = useAdminCvFileUrl(recordId);
-  const [tab, setTab] = useState<Tab>("file");
+  const { hash } = useLocation();
+  // `#threads` (from the record page, design 3.11) opens the Threads tab.
+  const [tab, setTab] = useState<Tab>(
+    hash === `#${THREADS_ANCHOR}` ? "threads" : "file",
+  );
+  const crumbs = useRouteBreadcrumbs();
 
   if (file.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page>
+        <LoadingState />
+      </Page>
     );
   }
   if (file.isError) {
     const { key } = errorMessage("file", FILE_ERRORS, file.error);
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t(key)}
-      </p>
+      <Page>
+        <ErrorState message={t(key)} onRetry={() => void file.refetch()} />
+      </Page>
     );
   }
 
   const { record, cv, notes, timeline, deletion_request } = file.data;
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
-      <Link
-        to={adminCandidatePath(recordId)}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("file.backToRecord")}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <p className="text-muted-foreground text-sm">{t("file.adminTitle")}</p>
-        <h1 dir="auto" className="text-start text-2xl font-semibold">
-          {record.full_name}
-        </h1>
-      </div>
-      <div role="tablist" className="flex gap-2 border-b">
+    <Page>
+      <PageHeader
+        breadcrumbs={crumbs}
+        title={<BidiText>{record.full_name}</BidiText>}
+        description={t("file.adminTitle")}
+        documentTitle={record.full_name}
+      />
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b">
         {TABS.map((value) => (
           <button
             key={value}
@@ -70,10 +76,10 @@ export function AdminCandidateFilePage() {
             role="tab"
             aria-selected={tab === value}
             onClick={() => setTab(value)}
-            className={`-mb-px border-b-2 px-3 py-2 ${
+            className={`focus-visible:ring-ring -mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap outline-none focus-visible:ring-3 ${
               tab === value
-                ? "border-primary font-semibold"
-                : "text-muted-foreground border-transparent"
+                ? "border-brand text-foreground font-semibold"
+                : "text-muted-foreground hover:text-foreground border-transparent"
             }`}
           >
             {t(`file.tabs.${value}`)}
@@ -82,32 +88,38 @@ export function AdminCandidateFilePage() {
       </div>
       {tab === "file" && (
         <div role="tabpanel" className="flex flex-col gap-6">
-          <FileSections record={record} />
+          <div className={SECTION}>
+            <FileSections record={record} />
+          </div>
           {deletion_request && (
-            <p className="rounded-lg border p-3">
+            <p className="bg-card rounded-lg border p-3">
               <span className="font-medium">{t("file.sections.deletion")}</span>{" "}
               {t("file.deletionStatus", {
                 status: t(`deletion.status.${deletion_request.status}`),
               })}
             </p>
           )}
-          <FileCvSection
-            versions={cv.versions}
-            currentFacts={cv.current_facts}
-            opening={openFile.isPending}
-            onOpenOriginal={async (versionId) => {
-              // The link is time-limited, so a fresh one is minted on every click.
-              const url = await openFile
-                .mutateAsync(versionId)
-                .catch(() => null);
-              if (url) window.open(url, "_blank", "noopener");
-            }}
-          />
-          <FileTimeline entries={timeline} />
+          <div className={SECTION}>
+            <FileCvSection
+              versions={cv.versions}
+              currentFacts={cv.current_facts}
+              opening={openFile.isPending}
+              onOpenOriginal={async (versionId) => {
+                // The link is time-limited, so a fresh one is minted on every click.
+                const url = await openFile
+                  .mutateAsync(versionId)
+                  .catch(() => null);
+                if (url) window.open(url, "_blank", "noopener");
+              }}
+            />
+          </div>
+          <div className={SECTION}>
+            <FileTimeline entries={timeline} />
+          </div>
         </div>
       )}
       {tab === "notes" && (
-        <div role="tabpanel">
+        <div role="tabpanel" className={SECTION}>
           <NotesPanel
             recordId={recordId}
             notes={notes}
@@ -116,14 +128,14 @@ export function AdminCandidateFilePage() {
         </div>
       )}
       {tab === "threads" && (
-        <div role="tabpanel">
+        <div role="tabpanel" className={SECTION}>
           <AdminCandidateThreadsPanel recordId={recordId} />
         </div>
       )}
-      <div role="tabpanel" hidden={tab !== "audit"}>
+      <div role="tabpanel" hidden={tab !== "audit"} className={SECTION}>
         <AuditLogTable recordId={recordId} enabled={tab === "audit"} />
       </div>
-    </main>
+    </Page>
   );
 }
 

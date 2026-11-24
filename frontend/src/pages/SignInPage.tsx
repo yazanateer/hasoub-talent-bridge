@@ -1,11 +1,25 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { z } from "zod";
 
-import { Button } from "@/components/ui/button";
+import { AuthLink } from "@/components/auth/AuthLink";
+import { ResendVerification } from "@/components/auth/ResendVerification";
+import { AuthCard } from "@/components/layout/AuthCard";
+import { FormField, SubmitButton } from "@/components/patterns/FormField";
+import { Input } from "@/components/ui/input";
 import { errorCode } from "@/lib/auth/authApi";
+import { FORGOT_PASSWORD_PATH, REGISTER_PATH } from "@/lib/auth/paths";
+import {
+  clearSessionExpiredNotice,
+  hasSessionExpiredNotice,
+} from "@/lib/auth/refresh";
+import {
+  postSignInDestination,
+  takeReturnLocation,
+} from "@/lib/auth/returnLocation";
 import { useSession } from "@/lib/auth/useSession";
 
 const schema = z.object({
@@ -28,82 +42,121 @@ function signInErrorKey(error: unknown): string {
     : "signIn.errors.generic";
 }
 
-const inputClass =
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
-
+/**
+ * Sign-in inside the public layout, with links to registration and password
+ * reset, the session-expired notice (4.4), a resend action for an unverified
+ * account (2.8) and the post-sign-in destination rule (4.7, 4.8).
+ */
 export function SignInPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { signIn, signInError, isSigningIn } = useSession();
+  const [expired] = useState(hasSessionExpiredNotice);
+  useEffect(() => clearSessionExpiredNotice(), []);
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<SignInForm>({ resolver: zodResolver(schema) });
 
-  const from = (location.state as { from?: string } | null)?.from ?? "/account";
+  const from = (location.state as { from?: string } | null)?.from;
 
   const onSubmit = handleSubmit(async (values) => {
+    if (isSigningIn) return;
     try {
-      await signIn(values);
-      void navigate(from, { replace: true });
+      const account = await signIn(values);
+      const destination = postSignInDestination(
+        account.role,
+        takeReturnLocation() ?? from,
+      );
+      void navigate(destination, { replace: true });
     } catch {
       // Rendered from signInError below.
     }
   });
 
+  const failureCode = signInError ? errorCode(signInError) : undefined;
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("signIn.title")}</h1>
+    <AuthCard
+      title={t("signIn.title")}
+      footer={
+        <p>
+          {t("auth.links.noAccount")}{" "}
+          <AuthLink to={REGISTER_PATH}>{t("auth.links.register")}</AuthLink>
+        </p>
+      }
+    >
+      {expired && (
+        <p
+          role="status"
+          data-testid="session-expired"
+          className="bg-brand-soft text-brand-soft-foreground rounded-md border border-current/20 p-3 text-sm"
+        >
+          {t("auth.expired")}
+        </p>
+      )}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="email" className="text-sm font-medium">
-            {t("signIn.email")}
-          </label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            dir="ltr"
-            aria-invalid={errors.email ? true : undefined}
-            className={inputClass}
-            {...register("email")}
-          />
-          {errors.email?.message && (
-            <p className="text-destructive text-sm">
-              {t(errors.email.message)}
-            </p>
+        <FormField
+          id="email"
+          label={t("signIn.email")}
+          required
+          error={errors.email?.message && t(errors.email.message)}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              type="email"
+              autoComplete="email"
+              dir="ltr"
+              className="h-9"
+              {...register("email")}
+            />
           )}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="password" className="text-sm font-medium">
-            {t("signIn.password")}
-          </label>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            aria-invalid={errors.password ? true : undefined}
-            className={inputClass}
-            {...register("password")}
-          />
-          {errors.password?.message && (
-            <p className="text-destructive text-sm">
-              {t(errors.password.message)}
-            </p>
+        </FormField>
+        <FormField
+          id="password"
+          label={t("signIn.password")}
+          required
+          error={errors.password?.message && t(errors.password.message)}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              type="password"
+              autoComplete="current-password"
+              className="h-9"
+              {...register("password")}
+            />
           )}
+        </FormField>
+        <div className="-mt-2 text-sm">
+          <AuthLink to={FORGOT_PASSWORD_PATH}>{t("auth.forgot.link")}</AuthLink>
         </div>
         {signInError ? (
-          <p role="alert" className="text-destructive text-sm">
-            {t(signInErrorKey(signInError))}
-          </p>
+          <div
+            role="alert"
+            className="border-destructive/40 flex flex-col gap-3 rounded-md border p-3 text-sm"
+          >
+            <p className="text-destructive">{t(signInErrorKey(signInError))}</p>
+            {failureCode === "verification_required" && (
+              <>
+                <p>{t("auth.unverified")}</p>
+                <ResendVerification email={getValues("email").trim()} />
+              </>
+            )}
+          </div>
         ) : null}
-        <Button type="submit" disabled={isSigningIn}>
-          {isSigningIn ? t("signIn.submitting") : t("signIn.submit")}
-        </Button>
+        <SubmitButton
+          pending={isSigningIn}
+          pendingLabel={t("signIn.submitting")}
+        >
+          {t("signIn.submit")}
+        </SubmitButton>
       </form>
-    </main>
+    </AuthCard>
   );
 }
 

@@ -3,8 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { JobCard } from "@/components/jobs/JobCard";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/patterns/PageStates";
 import { JobFilters } from "@/components/jobs/JobFilters";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CANDIDATE_APPLICATIONS_PATH } from "@/lib/applications/paths";
 import { browsingErrorKey, errorCode } from "@/lib/jobs/errors";
 import type { CandidateJobFilters } from "@/lib/jobs/jobsApi";
@@ -24,19 +31,21 @@ export function CandidateJobsPage() {
     jobs.isError && errorCode(jobs.error) === "browsing_not_available";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t("jobs.candidate.title")}</h1>
-        <Link
-          to={CANDIDATE_APPLICATIONS_PATH}
-          className="text-primary underline-offset-4 hover:underline"
-        >
-          {t("applications.title")}
-        </Link>
-      </div>
+    <Page>
+      <PageHeader
+        title={t("jobs.candidate.title")}
+        actions={
+          <Link
+            to={CANDIDATE_APPLICATIONS_PATH}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            {t("applications.title")}
+          </Link>
+        }
+      />
       {notAvailable ? (
         <p
-          className="rounded-lg border p-4"
+          className="bg-card rounded-lg border p-4"
           data-testid="browsing-not-available"
         >
           {t("jobs.candidate.notAvailable")}
@@ -49,15 +58,16 @@ export function CandidateJobsPage() {
             onChange={setFilters}
           />
           {jobs.isPending ? (
-            <p role="status">{t("common.loading")}</p>
+            <LoadingState />
           ) : jobs.isError ? (
-            <p role="alert" className="text-destructive">
-              {t(browsingErrorKey(jobs.error))}
-            </p>
+            <ErrorState
+              message={t(browsingErrorKey(jobs.error))}
+              onRetry={() => void jobs.refetch()}
+            />
           ) : items.length === 0 ? (
-            <p className="text-muted-foreground">{t("jobs.candidate.empty")}</p>
+            <EmptyState title={t("jobs.candidate.empty")} />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-4 lg:grid-cols-2">
               {items.map((job) => (
                 <li key={job.id}>
                   <JobCard job={job} to={candidateJobPath(job.id)} />
@@ -68,6 +78,7 @@ export function CandidateJobsPage() {
           {jobs.hasNextPage && (
             <Button
               variant="outline"
+              className="self-start"
               disabled={jobs.isFetchingNextPage}
               onClick={() => void jobs.fetchNextPage()}
             >
@@ -76,7 +87,7 @@ export function CandidateJobsPage() {
           )}
         </>
       )}
-    </main>
+    </Page>
   );
 }
 

@@ -14,6 +14,14 @@ import {
   useDeclineReferrer,
 } from "@/lib/referrers/useApprovalQueue";
 import { adminReferrerAccountPath } from "@/lib/threads/paths";
+import { Page } from "@/components/layout/Page";
+import { ApprovalStateBadge } from "@/components/referrers/ApprovalStateBadge";
+import { PageHeader } from "@/components/layout/PageHeader";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/patterns/PageStates";
 
 function QueueItem({ referrer }: { referrer: ReferrerProfileAdmin }) {
   const { t, i18n } = useTranslation();
@@ -24,15 +32,18 @@ function QueueItem({ referrer }: { referrer: ReferrerProfileAdmin }) {
 
   return (
     <article
-      className="flex flex-col gap-2 rounded-lg border p-4"
+      className="bg-card wide:p-6 flex flex-col gap-3 rounded-lg border p-4"
       data-testid="referrer-queue-item"
     >
-      <h2 className="font-semibold">
-        <BidiText>{referrer.full_name}</BidiText>
-      </h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-semibold">
+          <BidiText>{referrer.full_name}</BidiText>
+        </h2>
+        <ApprovalStateBadge state={referrer.approval_state} />
+      </div>
       <Link
         to={adminReferrerAccountPath(referrer.account_id)}
-        className="text-primary text-sm underline-offset-4 hover:underline"
+        className="text-brand text-sm font-medium underline-offset-4 hover:underline"
       >
         {t("threads.admin.accountTitle")}
       </Link>
@@ -104,16 +115,17 @@ export function AdminReferrerQueuePage() {
   const queue = useApprovalQueue();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t("referrer.queue.title")}</h1>
+    <Page>
+      <PageHeader title={t("referrer.queue.title")} />
       {queue.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : queue.isError ? (
-        <p role="alert" className="text-destructive">
-          {t(referrerErrorKey(queue.error))}
-        </p>
+        <ErrorState
+          message={t(referrerErrorKey(queue.error))}
+          onRetry={() => void queue.refetch()}
+        />
       ) : queue.data.length === 0 ? (
-        <p className="text-muted-foreground">{t("referrer.queue.empty")}</p>
+        <EmptyState title={t("referrer.queue.empty")} />
       ) : (
         <ul className="flex flex-col gap-3">
           {queue.data.map((referrer) => (
@@ -123,7 +135,7 @@ export function AdminReferrerQueuePage() {
           ))}
         </ul>
       )}
-    </main>
+    </Page>
   );
 }
 

@@ -20,6 +20,9 @@ import {
   useRecomputeRanking,
   useShortlist,
 } from "@/lib/matching/useMatching";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { useRouteBreadcrumbs } from "@/components/layout/useRouteBreadcrumbs";
 
 type SortOrder = "ranking" | "scoreDesc" | "scoreAsc";
 const SORT_ORDERS: readonly SortOrder[] = ["ranking", "scoreDesc", "scoreAsc"];
@@ -39,6 +42,7 @@ interface PendingConfirmation {
 }
 
 export function AdminJobRankingPage() {
+  const crumbs = useRouteBreadcrumbs();
   const { t } = useTranslation();
   const { jobId = "" } = useParams();
   const [band, setBand] = useState<Band | null>(null);
@@ -97,9 +101,12 @@ export function AdminJobRankingPage() {
   const anyStale = rows.some((row) => row.stale);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("matching.ranking.title")}</h1>
-      <p className="text-muted-foreground">{t("matching.ranking.intro")}</p>
+    <Page width="wide">
+      <PageHeader
+        breadcrumbs={crumbs}
+        title={t("matching.ranking.title")}
+        description={t("matching.ranking.intro")}
+      />
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex flex-col gap-1">
@@ -284,7 +291,7 @@ export function AdminJobRankingPage() {
           onCancel={() => setPending(null)}
         />
       )}
-    </main>
+    </Page>
   );
 }
 

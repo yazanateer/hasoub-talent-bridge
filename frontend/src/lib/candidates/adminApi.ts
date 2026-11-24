@@ -62,3 +62,41 @@ export async function declineCandidate(
   );
   return data;
 }
+
+/** One page of `GET /admin/candidates` (ui-integration-and-demo-readiness 6.1). */
+export interface CandidatePageAdmin {
+  items: CandidateRecordAdmin[];
+  next_cursor: string | null;
+  total: number;
+}
+
+export interface CandidateListFilters {
+  state?: LifecycleState;
+  q?: string;
+}
+
+export async function fetchCandidatePage({
+  state,
+  q,
+  limit,
+  cursor,
+}: CandidateListFilters & {
+  limit?: number;
+  cursor?: string | null;
+}): Promise<CandidatePageAdmin> {
+  const params: Record<string, string | number> = {};
+  if (state) params.state = state;
+  if (q) params.q = q;
+  if (limit !== undefined) params.limit = limit;
+  if (cursor) params.cursor = cursor;
+  const { data } = await api.get<CandidatePageAdmin>(`${ADMIN}/candidates`, {
+    params,
+  });
+  return data;
+}
+
+/** Total of Registered records; `limit=0` records no view (design D4). */
+export async function fetchRegisteredCount(): Promise<number> {
+  const page = await fetchCandidatePage({ state: "Registered", limit: 0 });
+  return page.total;
+}

@@ -2,7 +2,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
 
+import { BidiText } from "@/components/BidiText";
 import { CandidateProfileForm } from "@/components/CandidateProfileForm";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
+import { Panel } from "@/components/patterns/Panel";
+import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { EDITABLE_STATES } from "@/lib/candidates/candidatesApi";
 import {
   CANDIDATE_CV_PATH,
@@ -23,16 +29,19 @@ export function CandidateProfilePage() {
 
   if (record.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page width="form">
+        <LoadingState />
+      </Page>
     );
   }
   if (record.isError) {
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t("candidate.errors.generic")}
-      </p>
+      <Page width="form">
+        <ErrorState
+          message={t("candidate.errors.generic")}
+          onRetry={() => void record.refetch()}
+        />
+      </Page>
     );
   }
   if (!record.data) {
@@ -42,53 +51,52 @@ export function CandidateProfilePage() {
   const candidate = record.data;
   const editable = EDITABLE_STATES.has(candidate.lifecycle_state);
 
+  const link =
+    "text-brand text-sm font-medium underline-offset-4 hover:underline";
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-6 p-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">
-          {t("candidate.profile.title")}
-        </h1>
-        <p>
-          <span className="font-medium">{t("candidate.profile.status")}</span>{" "}
-          <span data-testid="lifecycle-state">
-            {t(`candidate.states.${candidate.lifecycle_state}`)}
-          </span>
-        </p>
-        <Link
-          to={CANDIDATE_CV_PATH}
-          className="text-primary underline-offset-4 hover:underline"
-        >
+    <Page width="form">
+      <PageHeader
+        title={t("candidate.profile.title")}
+        meta={
+          <>
+            <span className="font-medium">{t("candidate.profile.status")}</span>
+            <StatusBadge
+              kind="lifecycle"
+              value={candidate.lifecycle_state}
+              testId="lifecycle-state"
+            />
+          </>
+        }
+      />
+      <nav
+        aria-label={t("candidate.profile.title")}
+        className="flex flex-wrap gap-x-6 gap-y-2"
+      >
+        <Link to={CANDIDATE_CV_PATH} className={link}>
           {t("candidate.profile.cvLink")}
         </Link>
-        <Link
-          to={CANDIDATE_SCHEDULING_PATH}
-          className="text-primary underline-offset-4 hover:underline"
-        >
+        <Link to={CANDIDATE_SCHEDULING_PATH} className={link}>
           {t("scheduling.nav")}
         </Link>
-        <Link
-          to={CANDIDATE_FILE_PATH}
-          className="text-primary underline-offset-4 hover:underline"
-        >
+        <Link to={CANDIDATE_FILE_PATH} className={link}>
           {t("file.selfLink")}
         </Link>
-      </div>
+      </nav>
       {candidate.lifecycle_state === "Declined" && (
-        <section className="flex flex-col gap-2 rounded-lg border p-4">
-          <h2 className="font-semibold">{t("candidate.profile.declined")}</h2>
+        <Panel title={t("candidate.profile.declined")}>
           {candidate.decline_message && (
-            <p className="whitespace-pre-line">{candidate.decline_message}</p>
+            <BidiText block className="whitespace-pre-line">
+              {candidate.decline_message}
+            </BidiText>
           )}
-          <Link
-            to={CANDIDATE_REGISTER_PATH}
-            className="text-primary underline-offset-4 hover:underline"
-          >
+          <Link to={CANDIDATE_REGISTER_PATH} className={link}>
             {t("candidate.profile.reRegister")}
           </Link>
-        </section>
+        </Panel>
       )}
       {editable ? (
-        <>
+        <div className="bg-card wide:p-6 flex flex-col gap-4 rounded-lg border p-4">
           {saved && (
             <p role="status" className="text-sm">
               {t("candidate.profile.saved")}
@@ -105,13 +113,13 @@ export function CandidateProfilePage() {
               setSaved(true);
             }}
           />
-        </>
+        </div>
       ) : (
         <p className="text-muted-foreground">
           {t("candidate.profile.readOnly")}
         </p>
       )}
-    </main>
+    </Page>
   );
 }
 

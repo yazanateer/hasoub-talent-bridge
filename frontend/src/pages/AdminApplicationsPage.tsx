@@ -9,6 +9,18 @@ import {
 import { ApplicationStatusBadge } from "@/components/applications/ApplicationStatusBadge";
 import { OverrideControl } from "@/components/applications/OverrideControl";
 import { formatDateTime } from "@/components/jobs/format";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { type Column, DataTable } from "@/components/patterns/DataTable";
+import {
+  FIELD_CONTROL_CLASS,
+  FilterToolbar,
+} from "@/components/patterns/FilterToolbar";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/patterns/PageStates";
 import { Button } from "@/components/ui/button";
 import { applicationErrorKey } from "@/lib/applications/errors";
 import { adminApplicationPath } from "@/lib/applications/paths";
@@ -43,150 +55,152 @@ export function AdminApplicationsPage() {
   const pages = applications.data?.pages ?? [];
   const items = pages.flatMap((page) => page.items);
 
-  return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">
-        {t("applications.admin.title")}
-      </h1>
-      <fieldset className="flex flex-wrap items-end gap-4 rounded-lg border p-3">
-        <legend className="px-1 text-sm font-medium">
-          {t("applications.filters.label")}
-        </legend>
-        <label className="flex flex-col gap-1 text-sm">
-          {t("applications.filters.status")}
-          <select
-            value={status}
-            onChange={(event) =>
-              setStatus(event.target.value as ApplicationStatus | "")
-            }
-            className="bg-background h-8 rounded-lg border px-2"
+  const reset = () => {
+    setStatus("");
+    setJobId("");
+    setNeedsAttention(false);
+  };
+
+  const columns: Column<(typeof items)[number]>[] = [
+    {
+      id: "candidate",
+      header: t("applications.list.candidate"),
+      cell: (item) => <CandidateCell item={item} />,
+    },
+    {
+      id: "job",
+      header: t("applications.list.job"),
+      cell: (item) => <JobCell item={item} />,
+    },
+    {
+      id: "status",
+      header: t("applications.list.status"),
+      cell: (item) => (
+        <span className="flex flex-col items-start gap-1">
+          <ApplicationStatusBadge status={item.status} />
+          {item.needs_attention && (
+            <span
+              data-testid="needs-attention"
+              className="border-destructive/40 text-destructive rounded-full border px-2 py-0.5 text-xs font-medium"
+            >
+              {t("applications.admin.needsAttention")}
+            </span>
+          )}
+        </span>
+      ),
+    },
+    {
+      id: "changed",
+      header: t("applications.list.lastChange"),
+      cell: (item) => formatDateTime(item.status_changed_at, i18n.language),
+    },
+    {
+      id: "actions",
+      header: t("applications.list.actions"),
+      cell: (item) => (
+        <span className="flex flex-col items-start gap-2">
+          <Link
+            to={adminApplicationPath(item.id)}
+            className="text-brand font-medium underline-offset-4 hover:underline"
           >
-            <option value="">{t("applications.filters.allStatuses")}</option>
-            {APPLICATION_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {t(`applications.status.${value}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t("applications.filters.job")}
-          <input
-            dir="ltr"
-            value={jobId}
-            onChange={(event) => setJobId(event.target.value)}
-            className="bg-background h-8 w-80 max-w-full rounded-lg border px-2 font-mono text-xs"
+            {t("applications.admin.open")}
+          </Link>
+          <OverrideControl
+            applicationId={item.id}
+            currentStatus={item.status}
           />
-        </label>
-        <label className="flex h-8 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={needsAttention}
-            onChange={(event) => setNeedsAttention(event.target.checked)}
-          />
-          {t("applications.filters.needsAttention")}
-        </label>
-      </fieldset>
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <Page width="wide">
+      <PageHeader title={t("applications.admin.title")} />
+      <FilterToolbar
+        label={t("applications.filters.label")}
+        onReset={reset}
+        resetDisabled={!status && !jobId && !needsAttention}
+      >
+        <fieldset className="flex flex-wrap items-end gap-4">
+          <legend className="sr-only">{t("applications.filters.label")}</legend>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {t("applications.filters.status")}
+            <select
+              value={status}
+              onChange={(event) =>
+                setStatus(event.target.value as ApplicationStatus | "")
+              }
+              className={`${FIELD_CONTROL_CLASS} min-w-44 font-normal`}
+            >
+              <option value="">{t("applications.filters.allStatuses")}</option>
+              {APPLICATION_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`applications.status.${value}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {t("applications.filters.job")}
+            <input
+              dir="ltr"
+              value={jobId}
+              onChange={(event) => setJobId(event.target.value)}
+              className={`${FIELD_CONTROL_CLASS} w-80 max-w-full font-mono text-xs font-normal`}
+            />
+          </label>
+          <label className="flex h-9 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={needsAttention}
+              onChange={(event) => setNeedsAttention(event.target.checked)}
+            />
+            {t("applications.filters.needsAttention")}
+          </label>
+        </fieldset>
+      </FilterToolbar>
       {applications.isPending ? (
-        <p role="status">{t("common.loading")}</p>
+        <LoadingState />
       ) : applications.isError ? (
-        <p role="alert" className="text-destructive">
-          {t(applicationErrorKey(applications.error))}
-        </p>
+        <ErrorState
+          message={t(applicationErrorKey(applications.error))}
+          onRetry={() => void applications.refetch()}
+        />
       ) : (
         <>
-          <p data-testid="active-count" className="text-sm">
+          <p
+            data-testid="active-count"
+            className="text-muted-foreground text-sm"
+          >
             {t("applications.admin.activeCount", {
               total: pages[0]?.active_count ?? 0,
             })}
           </p>
           {items.length === 0 ? (
-            <p className="text-muted-foreground">
-              {t("applications.admin.empty")}
-            </p>
+            <EmptyState title={t("applications.admin.empty")} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead>
-                  <tr className="border-b">
-                    <th className="py-2 pe-3 text-start font-medium">
-                      {t("applications.list.candidate")}
-                    </th>
-                    <th className="py-2 pe-3 text-start font-medium">
-                      {t("applications.list.job")}
-                    </th>
-                    <th className="py-2 pe-3 text-start font-medium">
-                      {t("applications.list.status")}
-                    </th>
-                    <th className="py-2 pe-3 text-start font-medium">
-                      {t("applications.list.lastChange")}
-                    </th>
-                    <th className="py-2 text-start font-medium">
-                      {t("applications.list.actions")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="border-b align-top"
-                      data-testid="admin-application-row"
-                    >
-                      <td className="py-2 pe-3">
-                        <CandidateCell item={item} />
-                      </td>
-                      <td className="py-2 pe-3">
-                        <JobCell item={item} />
-                      </td>
-                      <td className="py-2 pe-3">
-                        <span className="flex flex-col items-start gap-1">
-                          <ApplicationStatusBadge status={item.status} />
-                          {item.needs_attention && (
-                            <span
-                              data-testid="needs-attention"
-                              className="rounded-md border px-1.5 py-0.5 text-xs font-medium"
-                            >
-                              {t("applications.admin.needsAttention")}
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="py-2 pe-3">
-                        {formatDateTime(item.status_changed_at, i18n.language)}
-                      </td>
-                      <td className="py-2">
-                        <span className="flex flex-col items-start gap-2">
-                          <Link
-                            to={adminApplicationPath(item.id)}
-                            className="text-primary underline-offset-4 hover:underline"
-                          >
-                            {t("applications.admin.open")}
-                          </Link>
-                          <OverrideControl
-                            applicationId={item.id}
-                            currentStatus={item.status}
-                          />
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption={t("applications.admin.title")}
+              columns={columns}
+              rows={items}
+              rowKey={(item) => item.id}
+              rowTestId="admin-application-row"
+            />
           )}
         </>
       )}
       {applications.hasNextPage && (
         <Button
           variant="outline"
+          className="self-start"
           disabled={applications.isFetchingNextPage}
           onClick={() => void applications.fetchNextPage()}
         >
           {t("jobs.actions.loadMore")}
         </Button>
       )}
-    </main>
+    </Page>
   );
 }
 

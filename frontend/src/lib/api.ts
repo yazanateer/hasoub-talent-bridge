@@ -1,11 +1,22 @@
-import axios, { type AxiosInstance, isAxiosError } from "axios";
+import axios, {
+  type AxiosError,
+  type AxiosInstance,
+  type InternalAxiosRequestConfig,
+  isAxiosError,
+} from "axios";
 
-import {
-  NOT_AUTHORIZED_PATH,
-  SIGN_IN_PATH,
-  navigateTo,
-} from "@/lib/auth/navigation";
-import { clearSession, getAccessToken } from "@/lib/auth/sessionStore";
+import { NOT_AUTHORIZED_PATH, navigateTo } from "@/lib/auth/navigation";
+import { endSession, renewSession } from "@/lib/auth/refresh";
+import { getAccessToken } from "@/lib/auth/sessionStore";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Set on the one repeat after a renewal (requirement 4.2). */
+    _retried?: boolean;
+    /** The access token the request was sent with. */
+    _sentToken?: string | null;
+  }
+}
 
 /** The single public API origin; internal service addresses never appear here. */
 export const API_ORIGIN: string = import.meta.env.VITE_API_ORIGIN || "/api";
@@ -37,18 +48,47 @@ function forbiddenCode(data: unknown): string | undefined {
   return typeof error?.code === "string" ? error.code : undefined;
 }
 
+/**
+ * A 401 on an ordinary request: renew once (single flight) and repeat the
+ * request once with the new token (requirements 4.1-4.5, design 3.7).
+ */
+async function handleUnauthorized(
+  instance: AxiosInstance,
+  error: AxiosError,
+  config: InternalAxiosRequestConfig,
+): Promise<unknown> {
+  if (config._retried) {
+    endSession();
+    throw error;
+  }
+  const current = getAccessToken();
+  if (current && config._sentToken !== current) {
+    // Another request already renewed the token: repeat with it.
+    return instance.request({ ...config, _retried: true });
+  }
+  const adapter =
+    typeof config.adapter === "function" ? config.adapter : undefined;
+  const outcome = await renewSession(adapter);
+  if (outcome === "renewed") {
+    return instance.request({ ...config, _retried: true });
+  }
+  if (outcome === "rejected") endSession();
+  // "unavailable": keep the session; the page shows its retryable error.
+  throw error;
+}
+
 export function installAuthInterceptors(instance: AxiosInstance): void {
   instance.interceptors.request.use((config) => {
     const token = getAccessToken();
+    config._sentToken = token;
     if (token) config.headers.set("Authorization", `Bearer ${token}`);
     return config;
   });
 
   instance.interceptors.response.use(undefined, (error: unknown) => {
     if (isAxiosError(error) && !isCredentialRequest(error.config?.url)) {
-      if (error.response?.status === 401) {
-        clearSession();
-        navigateTo(SIGN_IN_PATH);
+      if (error.response?.status === 401 && error.config) {
+        return handleUnauthorized(instance, error, error.config);
       } else if (
         error.response?.status === 403 &&
         !PAGE_HANDLED_FORBIDDEN_CODES.has(
@@ -68,12 +108,3 @@ export const api = axios.create({
   timeout: 10_000,
 });
 installAuthInterceptors(api);
-
-export interface HealthResponse {
-  status: string;
-}
-
-export async function getHealth(): Promise<HealthResponse> {
-  const { data } = await api.get<HealthResponse>("/health");
-  return data;
-}

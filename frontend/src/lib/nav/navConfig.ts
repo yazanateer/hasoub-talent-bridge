@@ -1,0 +1,177 @@
+import {
+  Briefcase,
+  CalendarClock,
+  ClipboardCheck,
+  FileText,
+  FolderOpen,
+  House,
+  type LucideIcon,
+  MessagesSquare,
+  Search,
+  Send,
+  Sparkles,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  UserRound,
+  Users,
+} from "lucide-react";
+
+import {
+  ADMIN_APPLICATIONS_PATH,
+  CANDIDATE_APPLICATIONS_PATH,
+} from "@/lib/applications/paths";
+import type { Role } from "@/lib/auth/authApi";
+import type { LifecycleState } from "@/lib/candidates/candidatesApi";
+import {
+  ADMIN_CANDIDATES_PATH,
+  ADMIN_DELETION_REQUESTS_PATH,
+  ADMIN_NEW_REGISTRATIONS_PATH,
+  ADMIN_REVIEW_QUEUE_PATH,
+  CANDIDATE_CV_PATH,
+  CANDIDATE_FILE_PATH,
+  CANDIDATE_PROFILE_PATH,
+} from "@/lib/candidates/paths";
+import {
+  ADMIN_JOBS_PATH,
+  CANDIDATE_JOBS_PATH,
+  REFERRER_JOBS_PATH,
+} from "@/lib/jobs/paths";
+import {
+  ADMIN_SEARCH_PATH,
+  CANDIDATE_MATCHES_PATH,
+} from "@/lib/matching/paths";
+import type { ApprovalState } from "@/lib/referrers/referrersApi";
+import {
+  ADMIN_REFERRERS_PATH,
+  REFERRER_PROFILE_PATH,
+} from "@/lib/referrers/paths";
+import { ROLE_HOME_PATH } from "@/lib/routes/access";
+import { ADMIN_HOME_PATH } from "@/lib/routes/routes";
+import {
+  ADMIN_SCHEDULING_PATH,
+  CANDIDATE_SCHEDULING_PATH,
+} from "@/lib/scheduling/paths";
+import {
+  CANDIDATE_THREADS_PATH,
+  REFERRER_THREADS_PATH,
+} from "@/lib/threads/paths";
+
+export interface NavEntryDef {
+  id: string;
+  labelKey: string;
+  to: string;
+  icon: LucideIcon;
+  /** The server-enforced condition under which the destination is usable. */
+  availability?: "candidateBrowsing" | "referrerApproved";
+  badge?: "newRegistrations";
+}
+
+const entry = (
+  id: string,
+  to: string,
+  icon: LucideIcon,
+  extra: Partial<NavEntryDef> = {},
+): NavEntryDef => ({ id, labelKey: `nav.${id}`, to, icon, ...extra });
+
+/**
+ * The only mapping from Role to navigation entries, in the order of
+ * requirements 8.2-8.4. No dashboard, pipeline or analytics entry (8.14).
+ */
+export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
+  Candidate: [
+    entry("candidate.home", ROLE_HOME_PATH, House),
+    entry("candidate.profile", CANDIDATE_PROFILE_PATH, UserRound),
+    entry("candidate.file", CANDIDATE_FILE_PATH, FolderOpen),
+    entry("candidate.cv", CANDIDATE_CV_PATH, FileText),
+    entry("candidate.jobs", CANDIDATE_JOBS_PATH, Briefcase, {
+      availability: "candidateBrowsing",
+    }),
+    entry("candidate.applications", CANDIDATE_APPLICATIONS_PATH, Send, {
+      availability: "candidateBrowsing",
+    }),
+    entry("candidate.matches", CANDIDATE_MATCHES_PATH, Sparkles),
+    entry("candidate.scheduling", CANDIDATE_SCHEDULING_PATH, CalendarClock),
+    entry("candidate.threads", CANDIDATE_THREADS_PATH, MessagesSquare),
+  ],
+  HL_Admin: [
+    entry("admin.home", ADMIN_HOME_PATH, House),
+    entry("admin.new-registrations", ADMIN_NEW_REGISTRATIONS_PATH, UserPlus, {
+      badge: "newRegistrations",
+    }),
+    entry("admin.review", ADMIN_REVIEW_QUEUE_PATH, ClipboardCheck),
+    entry("admin.candidates", ADMIN_CANDIDATES_PATH, Users),
+    entry("admin.scheduling", ADMIN_SCHEDULING_PATH, CalendarClock),
+    entry("admin.jobs", ADMIN_JOBS_PATH, Briefcase),
+    entry("admin.referrers", ADMIN_REFERRERS_PATH, UserCheck),
+    entry("admin.applications", ADMIN_APPLICATIONS_PATH, Send),
+    entry("admin.search", ADMIN_SEARCH_PATH, Search),
+    entry("admin.deletion-requests", ADMIN_DELETION_REQUESTS_PATH, Trash2),
+  ],
+  Referrer: [
+    entry("referrer.home", ROLE_HOME_PATH, House),
+    entry("referrer.profile", REFERRER_PROFILE_PATH, UserRound),
+    entry("referrer.jobs", REFERRER_JOBS_PATH, Briefcase, {
+      availability: "referrerApproved",
+    }),
+    entry("referrer.threads", REFERRER_THREADS_PATH, MessagesSquare),
+  ],
+};
+
+/**
+ * Facts the server already enforces. `undefined` means "still loading": the
+ * entry is then shown as available. `null` means "no record / no profile".
+ */
+export interface NavContext {
+  candidateState?: LifecycleState | null;
+  referrerApproval?: ApprovalState | null;
+  newRegistrations?: number;
+}
+
+export interface NavItem extends NavEntryDef {
+  unavailableReasonKey?: string;
+  badgeText?: string;
+}
+
+/** Badge text: none for 0, the number for 1-99, "99+" above (requirement 6.7). */
+export function formatBadge(count: number | undefined): string | undefined {
+  if (count === undefined || count <= 0) return undefined;
+  return count > 99 ? "99+" : String(count);
+}
+
+function unavailableReason(
+  def: NavEntryDef,
+  ctx: NavContext,
+): string | undefined {
+  if (def.availability === "candidateBrowsing") {
+    // job-service and application-service allow only Approved_Active.
+    if (ctx.candidateState === undefined) return undefined;
+    return ctx.candidateState === "Approved_Active"
+      ? undefined
+      : "nav.unavailable.candidateBrowsing";
+  }
+  if (def.availability === "referrerApproved") {
+    if (ctx.referrerApproval === undefined) return undefined;
+    return ctx.referrerApproval === "Approved"
+      ? undefined
+      : "nav.unavailable.referrerApproval";
+  }
+  return undefined;
+}
+
+/**
+ * The entries for a Role. Context never removes or reorders entries; it only
+ * marks them unavailable or adds a badge (requirements 8.1-8.6).
+ */
+export function buildNav(role: Role, ctx: NavContext): NavItem[] {
+  return NAV_BY_ROLE[role].map((def) => {
+    const item: NavItem = { ...def };
+    const reason = unavailableReason(def, ctx);
+    if (reason) item.unavailableReasonKey = reason;
+    if (def.badge === "newRegistrations") {
+      const text = formatBadge(ctx.newRegistrations);
+      if (text) item.badgeText = text;
+    }
+    return item;
+  });
+}

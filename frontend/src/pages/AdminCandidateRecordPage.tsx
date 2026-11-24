@@ -1,16 +1,26 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { CalendarClock, FolderOpen, MessagesSquare } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { z } from "zod";
 
+import { BidiText } from "@/components/BidiText";
 import { CandidateMatchesPanel } from "@/components/CandidateMatchesPanel";
+import { useRouteBreadcrumbs } from "@/components/layout/useRouteBreadcrumbs";
+import { Page } from "@/components/layout/Page";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
+import { Panel } from "@/components/patterns/Panel";
+import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { AdminSchedulingPanel } from "@/components/scheduling/AdminSchedulingPanel";
 import { Button } from "@/components/ui/button";
 import { errorBody } from "@/lib/candidates/candidatesApi";
 import {
-  ADMIN_REVIEW_QUEUE_PATH,
   adminCandidateFilePath,
+  adminCandidatePath,
+  SCHEDULING_ANCHOR,
+  THREADS_ANCHOR,
 } from "@/lib/candidates/paths";
 import {
   useApprove,
@@ -67,18 +77,23 @@ export function AdminCandidateRecordPage() {
     formState: { errors },
   } = useForm<DeclineForm>({ resolver: zodResolver(declineSchema) });
 
+  const crumbs = useRouteBreadcrumbs();
+
   if (record.isPending) {
     return (
-      <p role="status" className="p-6">
-        {t("common.loading")}
-      </p>
+      <Page>
+        <LoadingState />
+      </Page>
     );
   }
   if (record.isError) {
     return (
-      <p role="alert" className="text-destructive p-6">
-        {t(actionErrorKey(record.error))}
-      </p>
+      <Page>
+        <ErrorState
+          message={t(actionErrorKey(record.error))}
+          onRetry={() => void record.refetch()}
+        />
+      </Page>
     );
   }
 
@@ -89,107 +104,188 @@ export function AdminCandidateRecordPage() {
   const onDecline = handleSubmit((values) =>
     decline.mutateAsync(values.message).catch(() => undefined),
   );
+  const hasScheduling = state !== "Registered";
+  const quickLink =
+    "text-brand inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
-      <Link
-        to={ADMIN_REVIEW_QUEUE_PATH}
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        {t("review.record.back")}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{candidate.full_name}</h1>
-        <p>
-          <span className="font-medium">{t("candidate.profile.status")}</span>{" "}
-          <span data-testid="lifecycle-state">
-            {t(`candidate.states.${state}`)}
-          </span>
-        </p>
-        <Link
-          to={adminCandidateFilePath(candidate.id)}
-          className="text-primary underline-offset-4 hover:underline"
-        >
-          {t("file.openFile")}
-        </Link>
-      </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        {PROFILE_FIELDS.map((field) => {
-          const value = candidate[field];
-          const text = Array.isArray(value) ? value.join(", ") : value;
-          return text === null || text === undefined || text === "" ? null : (
-            <div key={field} className="contents">
-              <dt className="font-medium">{t(`candidate.fields.${field}`)}</dt>
-              <dd className="text-start whitespace-pre-line">{text}</dd>
-            </div>
-          );
-        })}
-      </dl>
-      {state === "Declined" && candidate.decline_message && (
-        <section className="flex flex-col gap-1 rounded-lg border p-4">
-          <h2 className="font-semibold">{t("review.record.declineMessage")}</h2>
-          <p className="whitespace-pre-line">{candidate.decline_message}</p>
-        </section>
-      )}
-      {actionError ? (
-        <p role="alert" className="text-destructive text-sm">
-          {t(actionErrorKey(actionError))}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {state === "Registered" && (
-          <Button
-            disabled={busy}
-            onClick={() =>
-              void moveToReview.mutateAsync().catch(() => undefined)
-            }
-          >
-            {t("review.record.moveToReview")}
-          </Button>
-        )}
-        {state === "One_on_One_Scheduled" && (
-          <Button
-            disabled={busy}
-            onClick={() => void approve.mutateAsync().catch(() => undefined)}
-          >
-            {t("review.record.approve")}
-          </Button>
-        )}
-      </div>
-      {(state === "Under_Review" || state === "One_on_One_Scheduled") && (
-        <form
-          noValidate
-          onSubmit={onDecline}
-          className="flex flex-col gap-2 rounded-lg border p-4"
-        >
-          <label htmlFor="decline-message" className="font-semibold">
-            {t("review.record.declineLabel")}
-          </label>
-          <p className="text-muted-foreground text-sm">
-            {t("review.record.declineHint")}
-          </p>
-          <textarea
-            id="decline-message"
-            rows={4}
-            aria-invalid={errors.message ? true : undefined}
-            className="border-input bg-background focus-visible:ring-ring/50 aria-invalid:border-destructive w-full rounded-lg border px-3 py-2 text-start outline-none focus-visible:ring-3"
-            {...register("message")}
-          />
-          {errors.message?.message && (
-            <p className="text-destructive text-sm">
-              {t(errors.message.message)}
-            </p>
+    <Page width="wide">
+      <PageHeader
+        breadcrumbs={crumbs}
+        title={<BidiText>{candidate.full_name}</BidiText>}
+        documentTitle={candidate.full_name}
+        meta={
+          <>
+            <span className="font-medium">{t("candidate.profile.status")}</span>
+            <StatusBadge
+              kind="lifecycle"
+              value={state}
+              testId="lifecycle-state"
+            />
+          </>
+        }
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Panel title={t("review.record.profile")}>
+            <dl className="wide:grid-cols-[minmax(10rem,auto)_1fr] grid gap-x-6 gap-y-3 text-sm">
+              {PROFILE_FIELDS.map((field) => {
+                const value = candidate[field];
+                const text = Array.isArray(value) ? value.join(", ") : value;
+                return text === null ||
+                  text === undefined ||
+                  text === "" ? null : (
+                  <div key={field} className="contents">
+                    <dt className="text-muted-foreground">
+                      {t(`candidate.fields.${field}`)}
+                    </dt>
+                    <dd
+                      dir="auto"
+                      className="text-start break-words whitespace-pre-line"
+                    >
+                      {text}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </Panel>
+          {state === "Declined" && candidate.decline_message && (
+            <Panel title={t("review.record.declineMessage")}>
+              <BidiText block className="whitespace-pre-line">
+                {candidate.decline_message}
+              </BidiText>
+            </Panel>
           )}
-          <Button type="submit" variant="destructive" disabled={busy}>
-            {t("review.record.decline")}
-          </Button>
-        </form>
-      )}
-      <CandidateMatchesPanel recordId={candidate.id} />
-      {state !== "Registered" && (
-        <AdminSchedulingPanel recordId={candidate.id} lifecycleState={state} />
-      )}
-    </main>
+          {(state === "Under_Review" || state === "One_on_One_Scheduled") && (
+            <form
+              noValidate
+              onSubmit={onDecline}
+              className="bg-card wide:p-6 flex flex-col gap-3 rounded-lg border p-4"
+            >
+              <label
+                htmlFor="decline-message"
+                className="text-lg font-semibold"
+              >
+                {t("review.record.declineLabel")}
+              </label>
+              <p
+                id="decline-message-help"
+                className="text-muted-foreground text-sm"
+              >
+                {t("review.record.declineHint")}
+              </p>
+              <textarea
+                id="decline-message"
+                rows={4}
+                aria-describedby="decline-message-help"
+                aria-invalid={errors.message ? true : undefined}
+                className="border-input bg-card focus-visible:ring-ring aria-invalid:border-destructive w-full rounded-md border px-3 py-2 text-start outline-none focus-visible:ring-3"
+                {...register("message")}
+              />
+              {errors.message?.message && (
+                <p className="text-destructive text-sm">
+                  {t(errors.message.message)}
+                </p>
+              )}
+              <Button
+                type="submit"
+                variant="destructive"
+                size="lg"
+                className="self-start"
+                disabled={busy}
+              >
+                {t("review.record.decline")}
+              </Button>
+            </form>
+          )}
+          <CandidateMatchesPanel recordId={candidate.id} />
+          {hasScheduling && (
+            <div id={SCHEDULING_ANCHOR} className="scroll-mt-20">
+              <AdminSchedulingPanel
+                recordId={candidate.id}
+                lifecycleState={state}
+              />
+            </div>
+          )}
+        </div>
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-20">
+          <section
+            aria-labelledby="record-actions"
+            className="bg-card border-brand/30 flex flex-col gap-3 rounded-lg border p-4"
+          >
+            <h2 id="record-actions" className="font-semibold">
+              {t("review.record.actions")}
+            </h2>
+            {actionError ? (
+              <p role="alert" className="text-destructive text-sm">
+                {t(actionErrorKey(actionError))}
+              </p>
+            ) : null}
+            {state === "Registered" && (
+              <Button
+                variant="brand"
+                size="lg"
+                disabled={busy}
+                onClick={() =>
+                  void moveToReview.mutateAsync().catch(() => undefined)
+                }
+              >
+                {t("review.record.moveToReview")}
+              </Button>
+            )}
+            {state === "One_on_One_Scheduled" && (
+              <Button
+                variant="brand"
+                size="lg"
+                disabled={busy}
+                onClick={() =>
+                  void approve.mutateAsync().catch(() => undefined)
+                }
+              >
+                {t("review.record.approve")}
+              </Button>
+            )}
+            {state !== "Registered" && state !== "One_on_One_Scheduled" && (
+              <p className="text-muted-foreground text-sm">
+                {t("review.record.noActions")}
+              </p>
+            )}
+          </section>
+          <nav
+            aria-labelledby="record-links"
+            className="bg-card flex flex-col gap-3 rounded-lg border p-4"
+          >
+            <h2 id="record-links" className="font-semibold">
+              {t("review.record.goTo")}
+            </h2>
+            <Link
+              to={adminCandidateFilePath(candidate.id)}
+              className={quickLink}
+            >
+              <FolderOpen aria-hidden="true" className="size-4" />
+              {t("file.openFile")}
+            </Link>
+            {hasScheduling && (
+              <Link
+                to={`${adminCandidatePath(candidate.id)}#${SCHEDULING_ANCHOR}`}
+                className={quickLink}
+              >
+                <CalendarClock aria-hidden="true" className="size-4" />
+                {t("review.record.schedulingLink")}
+              </Link>
+            )}
+            <Link
+              to={`${adminCandidateFilePath(candidate.id)}#${THREADS_ANCHOR}`}
+              className={quickLink}
+            >
+              <MessagesSquare aria-hidden="true" className="size-4" />
+              {t("review.record.threadLink")}
+            </Link>
+          </nav>
+        </aside>
+      </div>
+    </Page>
   );
 }
 
