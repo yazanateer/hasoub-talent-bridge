@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/montserrat/wght.css";
 @import "@fontsource-variable/noto-sans";
 @import "@fontsource-variable/noto-sans-arabic";
 @import "@fontsource-variable/noto-sans-hebrew";
@@ -101,6 +102,19 @@
   --sidebar-accent-foreground: oklch(0.279 0.041 260);
   --sidebar-border: oklch(0.929 0.013 255);
   --sidebar-ring: oklch(0.555 0.163 49);
+  /* Display face of headings: Montserrat for Latin, then the body stack so a
+     failed load or a missing glyph falls back (brand-theme 3.1, 3.6). */
+  --font-display:
+    "Montserrat Variable", "Noto Sans Variable", "Noto Sans Arabic Variable",
+    "Noto Sans Hebrew Variable", system-ui, sans-serif;
+}
+
+/* Arabic and Hebrew headings keep their own faces (brand-theme 3.4). */
+:root:lang(ar),
+:root:lang(he) {
+  --font-display:
+    "Noto Sans Variable", "Noto Sans Arabic Variable",
+    "Noto Sans Hebrew Variable", system-ui, sans-serif;
 }
 
 .dark {
@@ -146,6 +160,11 @@
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 }
 

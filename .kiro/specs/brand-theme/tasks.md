@@ -1,6 +1,6 @@
 # Implementation Plan
 
-**Status:** draft
+**Status:** approved (2026-11-25)
 
 ## Overview
 
@@ -21,7 +21,7 @@ Conventions for every task:
 ## Tasks
 
 - [ ] 1. Tokens, display typeface and their checks
-  - [ ] 1.1 Add the display typeface and scope it by language
+  - [x] 1.1 Add the display typeface and scope it by language
     - Add `@fontsource-variable/montserrat` (`^5.3.0`) to `frontend/package.json`; update `package-lock.json` with `npm install`. No other dependency changes.
     - In `src/index.css` import the weight-axis stylesheet of the package; add a display-face token holding the Montserrat stack ending in the body stack and `system-ui`; set it to the body stack for Arabic and Hebrew (selected by `:lang()`); add a base rule that applies it to `h1`, `h2` and `h3`. No case transform and no added letter spacing.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 6.4_
