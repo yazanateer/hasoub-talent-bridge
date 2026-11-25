@@ -217,6 +217,34 @@ in this PR and the PRD gains a short addendum.
   referring to their own jobs), whether credits expire, and who approves
   offers.
 
+**`brand-theme`** (proposed slice 10b; frontend only; depends on 10a)
+
+- What: align the app's look with the hasoub.org site so the product reads as
+  the same brand: navy text and surfaces, coral accent, light grey page
+  background, headings in a wide geometric face (Latin only), the Hasoub
+  hexagon mark in the shell, and a coral hero band on the home page. No new
+  behaviour, no new routes, no API changes.
+- Where: `frontend/src/index.css` tokens (the app is already token-driven:
+  28 files use the `brand` tokens, so most of the change is values, not
+  components), `BrandMark.tsx`, `public/favicon.svg` (still the Vite
+  default), and the contrast test in `src/test/static.test.ts`.
+- Constraints it must keep: every token pair stays at WCAG AA (the test in
+  `static.test.ts`); EN/AR/HE and RTL unchanged; Arabic and Hebrew headings
+  never use letter spacing or uppercase; no third-party logo is drawn by
+  hand, the official mark comes from the team's brand files.
+- Known issue to settle first: the exact site coral `#DE3E4D` is 4.28:1 on
+  white, below the 4.5:1 text minimum, so it cannot be the button or link
+  colour as is. Proposal: use a slightly darker coral for text and buttons
+  (for example `#C8323F`, 5.27:1) and keep `#DE3E4D` for non-text surfaces
+  such as the hero band, with large white text only.
+- Open questions: the official logo file and licence for the heading font
+  (the site uses Lulo Clean One Bold; Montserrat is a free stand-in); whether
+  dark mode is wanted (the `.dark` block is unused today); whether the
+  Hasoub team wants the app to match the site exactly or only share the
+  palette.
+- Out of this slice: credits, community and company pages (separate
+  proposal above), and any new screen.
+
 Considered and deferred: a full social network (a new product, and it
 conflicts with "applications stay on the company site"), and items under
 "Not in V1" in the PRD unless a client asks for one.
