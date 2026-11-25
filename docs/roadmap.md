@@ -39,6 +39,7 @@ below.
 | 9 | `threads` | candidate-service (candidate-file threads) + job-service (job threads); no sixth microservice | §10. Threads attached to candidate files and jobs, Candidate↔HL and Referrer↔HL, HL visibility and labelled posts, email notifications with batching, timeline entries. | 3, 6, 7 | done |
 | 10 | `matching-and-scoring` | ai-matching-service (consuming confirmed candidate facts from candidate-service and job data through job-service contracts) | §11, invariants. Embeddings in pgvector (local Docker Compose pgvector for dev), suitability score with bands, explanation, strengths, gaps with severity, uncertainty; CV guidance; admin search (filters + natural language) that provably excludes human-only notes; caching rules; below-70 override confirmation and log. Bedrock / embedding access behind the model-client interface. | 4, 6, 7 | done |
 | 10a | `ui-integration-and-demo-readiness` | frontend (+ candidate-service admin list endpoint; per-service `demo-purge`; `backend/demo/` tool) | Connects specs 1–10 into one product before spec 11: sign-up, email verification and password-reset screens, session renewal, role-aware app shell and navigation, shared page patterns (EN/AR/HE, RTL), new-registrations and candidate directory, scheduling overview, page audit, local demo seed/purge and docs. No new domain behaviour. | 1–10 | done |
+| 10b | `brand-theme` | frontend | Look and feel only, no PRD feature. Aligns the Frontend with the Hasoub brand: navy and coral palette as tokens (coral for text kept at AA contrast), heading typeface, official mark and favicon, flat brand band on each role's home page. Re-proves contrast, RTL and touch targets. No new behaviour, route or API. | 10a | requirements |
 | 11 | `admin-dashboard-and-analytics` | frontend + APIs from the relevant domain services (no dashboard microservice by default) | §12. Home queues, needs-attention rules, today, pipeline board/table, minimal analytics, CSV export. | 2, 5, 7, 8 | requirements |
 | 12 | `infra-baseline` | infrastructure / all services | §15 reliability; tech-stack AWS section. Provisioned only after the core V1 application (specs 0–11) is functional locally. Terraform: RDS + pgvector, ECS services for the independently deployable FastAPI services (+ worker tasks where needed), S3 + CloudFront for SPA, one Cognito user pool, S3 bucket for CVs, SQS queue(s), SSM params, CloudWatch, GitHub Actions deploy, and the public ingress decision (ALB path routing vs API gateway). Wires the cloud implementations of the auth, email, object-storage, queue and model-client interfaces built in specs 1–11, then supports deployment and production integration testing. Dev environment only. | 0–11 | requirements |
 
@@ -216,34 +217,6 @@ in this PR and the PRD gains a short addendum.
 - Open questions: employer policy on rewarding referrals, abuse (a referrer
   referring to their own jobs), whether credits expire, and who approves
   offers.
-
-**`brand-theme`** (proposed slice 10b; frontend only; depends on 10a)
-
-- What: align the app's look with the hasoub.org site so the product reads as
-  the same brand: navy text and surfaces, coral accent, light grey page
-  background, headings in a wide geometric face (Latin only), the Hasoub
-  hexagon mark in the shell, and a coral hero band on the home page. No new
-  behaviour, no new routes, no API changes.
-- Where: `frontend/src/index.css` tokens (the app is already token-driven:
-  28 files use the `brand` tokens, so most of the change is values, not
-  components), `BrandMark.tsx`, `public/favicon.svg` (still the Vite
-  default), and the contrast test in `src/test/static.test.ts`.
-- Constraints it must keep: every token pair stays at WCAG AA (the test in
-  `static.test.ts`); EN/AR/HE and RTL unchanged; Arabic and Hebrew headings
-  never use letter spacing or uppercase; no third-party logo is drawn by
-  hand, the official mark comes from the team's brand files.
-- Known issue to settle first: the exact site coral `#DE3E4D` is 4.28:1 on
-  white, below the 4.5:1 text minimum, so it cannot be the button or link
-  colour as is. Proposal: use a slightly darker coral for text and buttons
-  (for example `#C8323F`, 5.27:1) and keep `#DE3E4D` for non-text surfaces
-  such as the hero band, with large white text only.
-- Open questions: the official logo file and licence for the heading font
-  (the site uses Lulo Clean One Bold; Montserrat is a free stand-in); whether
-  dark mode is wanted (the `.dark` block is unused today); whether the
-  Hasoub team wants the app to match the site exactly or only share the
-  palette.
-- Out of this slice: credits, community and company pages (separate
-  proposal above), and any new screen.
 
 Considered and deferred: a full social network (a new product, and it
 conflicts with "applications stay on the company site"), and items under
