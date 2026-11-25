@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** draft
+**Status:** approved (2026-11-25)
 
 ## Introduction
 
@@ -66,8 +66,8 @@ over the token values only.
   normal text. It passes 4.5:1 against every surface it is placed on.
 - **Coral_Surface**: The exact site coral, used only for large non-text surfaces.
 - **Brand_Mark**: The Hasoub hexagon mark, as supplied by HasoubLabs.
-- **Brand_Band**: A flat coral band with a title and a one-line tagline, placed at the top
-  of a Role's home page.
+- **Brand_Band**: A flat coral band with the product name and a one-line tagline, both as
+  plain text and not as a heading, placed at the top of a Role's home page.
 - **Heading_Face**: The typeface used for Latin headings and the product name.
 - **Token**: A named colour, radius or font value that every component reads instead of
   holding its own.
@@ -161,9 +161,9 @@ tab, so that I know I am in the Hasoub product.
 2. THE Frontend SHALL use the Brand_Mark file supplied by HasoubLabs and SHALL NOT ship a
    redrawn or approximated version of it.
 3. THE Frontend SHALL replace the favicon with one built from the Brand_Mark.
-4. WHILE the Brand_Mark file has not been supplied, THE Frontend SHALL keep the current
-   generic mark and favicon, and no other requirement of this feature SHALL be blocked by
-   its absence.
+4. WHILE the Brand_Mark file has not been supplied, THE Frontend SHALL keep a generic
+   header mark and a generic favicon that is not the logo of any third-party product, and
+   no other requirement of this feature SHALL be blocked by its absence.
 5. THE Frontend SHALL NOT display the name, logo or assets of any third-party product
    (requirement 9.19 of `ui-integration-and-demo-readiness`).
 6. WHILE the direction is right-to-left, THE Frontend SHALL place the Brand_Mark at the
@@ -179,7 +179,8 @@ identity, so that the Platform greets me as part of the brand.
 #### Acceptance Criteria
 
 1. THE Frontend SHALL show a Brand_Band at the top of the home page of each Role,
-   containing the product name as the page's level-one heading and a one-line tagline.
+   containing the product name and a one-line tagline, with the page's own Page_Header
+   keeping the page's level-one heading.
 2. THE Brand_Band SHALL be a flat colour with no gradient, texture, image or animation
    (requirement 9.7 of `ui-integration-and-demo-readiness` still holds).
 3. THE Brand_Band SHALL use a coral that gives its text a contrast ratio of at least 4.5:1.
@@ -187,8 +188,9 @@ identity, so that the Platform greets me as part of the brand.
    Page_Header of a page.
 5. THE Frontend SHALL have exactly one level-one heading on each page, including the home
    pages with a Brand_Band (requirement 10.7 of `ui-integration-and-demo-readiness`).
-6. THE Frontend SHALL take the tagline from the translation files with a matching key in
-   English, Arabic and Hebrew (requirement 10.11 of `ui-integration-and-demo-readiness`).
+6. THE Frontend SHALL take the tagline from the translation files, using the existing
+   tagline string that has an entry in English, Arabic and Hebrew (requirement 10.11 of
+   `ui-integration-and-demo-readiness`).
 7. THE Brand_Band SHALL show all its content on a Narrow_Viewport without horizontal
    scrolling and without clipping.
 8. IF the tagline key is missing in the selected Supported_Language, THEN THE Frontend
@@ -202,7 +204,7 @@ cannot break a flow.
 #### Acceptance Criteria
 
 1. THE Frontend SHALL keep every route, API call, form, validation rule and translation
-   key unchanged, except the tagline key added by requirement 5.
+   key unchanged.
 2. THE Frontend SHALL keep the right-to-left mirroring, the touch targets of at least 44
    by 44 CSS pixels on a Narrow_Viewport, the keyboard order and the focus indicator
    behaviour of `ui-integration-and-demo-readiness`.
@@ -252,9 +254,9 @@ written, and neither is changed silently.
 3. **Match with the site.** Must the Platform match hasoub.org exactly (same coral, same
    face) or only share the palette? Requirement 2 already forces a darker coral for text,
    so an exact match is not possible for text.
-4. **Tagline.** What one-line tagline goes on the Brand_Band in each language? The site's
-   English line is "Connecting community talent with tech careers"; the Arabic and Hebrew
-   lines need an owner.
+4. **Tagline.** The existing tagline strings (English "Connecting community talent with
+   tech careers", plus Arabic and Hebrew) are reused. Does HasoubLabs want different
+   wording? The design assumes not.
 5. **Dark mode.** Is dark mode wanted later? It is out of scope here.
 
 ## Out of Scope
