@@ -63,31 +63,32 @@
 }
 
 :root {
-  /* Neutral surfaces, slate-navy primary and one warm accent (`brand`).
-     Values reconciled with the reference screenshots (design.md 3.5) and
-     checked for WCAG AA by src/test/static.test.ts. */
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.279 0.041 260);
+  /* Hasoub palette (brand-theme design): Navy text and primary, a light grey
+     page, white panels and one coral accent. The accent is darker than the
+     site coral so text and buttons keep 4.5:1 or more. Pairs are checked by
+     src/test/static.test.ts. */
+  --background: oklch(0.972 0.003 247.9);
+  --foreground: oklch(0.278 0.069 252.9);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.279 0.041 260);
+  --card-foreground: oklch(0.278 0.069 252.9);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.279 0.041 260);
-  --primary: oklch(0.279 0.041 260);
+  --popover-foreground: oklch(0.278 0.069 252.9);
+  --primary: oklch(0.278 0.069 252.9);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.968 0.007 247);
-  --secondary-foreground: oklch(0.279 0.041 260);
-  --muted: oklch(0.968 0.007 247);
-  --muted-foreground: oklch(0.446 0.043 257);
-  --accent: oklch(0.968 0.007 247);
-  --accent-foreground: oklch(0.279 0.041 260);
-  --brand: oklch(0.555 0.163 49);
+  --secondary: oklch(0.944 0.009 247.9);
+  --secondary-foreground: oklch(0.278 0.069 252.9);
+  --muted: oklch(0.944 0.009 247.9);
+  --muted-foreground: oklch(0.495 0.045 251);
+  --accent: oklch(0.944 0.009 247.9);
+  --accent-foreground: oklch(0.278 0.069 252.9);
+  --brand: oklch(0.527 0.179 21.3);
   --brand-foreground: oklch(1 0 0);
-  --brand-soft: oklch(0.97 0.025 70);
-  --brand-soft-foreground: oklch(0.47 0.13 45);
-  --destructive: oklch(0.505 0.213 27.518);
-  --border: oklch(0.929 0.013 255);
+  --brand-soft: oklch(0.955 0.02 9.8);
+  --brand-soft-foreground: oklch(0.471 0.163 21.6);
+  --destructive: oklch(0.426 0.15 26.4);
+  --border: oklch(0.903 0.014 248);
   --input: oklch(0.554 0.046 257);
-  --ring: oklch(0.555 0.163 49);
+  --ring: oklch(0.527 0.179 21.3);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -95,13 +96,13 @@
   --chart-5: oklch(0.269 0 0);
   --radius: 0.5rem;
   --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.279 0.041 260);
-  --sidebar-primary: oklch(0.279 0.041 260);
+  --sidebar-foreground: oklch(0.278 0.069 252.9);
+  --sidebar-primary: oklch(0.278 0.069 252.9);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.968 0.007 247);
-  --sidebar-accent-foreground: oklch(0.279 0.041 260);
-  --sidebar-border: oklch(0.929 0.013 255);
-  --sidebar-ring: oklch(0.555 0.163 49);
+  --sidebar-accent: oklch(0.944 0.009 247.9);
+  --sidebar-accent-foreground: oklch(0.278 0.069 252.9);
+  --sidebar-border: oklch(0.903 0.014 248);
+  --sidebar-ring: oklch(0.527 0.179 21.3);
   /* Display face of headings: Montserrat for Latin, then the body stack so a
      failed load or a missing glyph falls back (brand-theme 3.1, 3.6). */
   --font-display:
