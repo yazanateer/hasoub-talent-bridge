@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** draft
+**Status:** approved (2026-11-25)
 
 ## Overview
 
