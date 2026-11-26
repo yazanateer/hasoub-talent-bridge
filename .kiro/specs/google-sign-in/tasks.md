@@ -41,7 +41,7 @@ Conventions for every task:
     - One contract test run against both providers (OIDC through a local JWKS and token endpoint on `httpx.MockTransport`): a good code returns the identity; a wrong verifier, wrong nonce, expired code, foreign audience or foreign issuer raises `GoogleRefused`; a timeout or 5xx raises `GoogleUnavailable`. Settings validation tests for the startup checks.
     - _Requirements: 6.4, 7.2, 9.3, 9.5, 10.4_
 
-- [ ] 2. Tables and the attempt store
+- [x] 2. Tables and the attempt store
   - [x] 2.1 Add `linked_identity` and `google_attempt`
     - SQLAlchemy models and one Alembic revision as in design, "Data Models" (unique `(provider, subject)`, unique `(account_id, provider)`, cascade from `account`).
     - `demo-purge` removes the attempts of demo Accounts (cascade) and those that stopped at the Role choice for a demo address. identity-service has no reconciler, so attempts older than one hour are deleted by the attempt store when a new attempt starts (task 2.2).
@@ -49,7 +49,7 @@ Conventions for every task:
   - [x] 2.2 Add the attempt store
     - `app/services/google/attempts.py`: `start` (random `state`, `nonce`, verifier, binding; stores hashes of `state` and binding; deletes attempts older than one hour), `claim` (row lock by `state_hash`; refuses a binding mismatch, a used or an expired attempt; marks it used), clearing of the verifier and nonce when the attempt ends, and the one-time role ticket.
     - _Requirements: 6.1, 6.2, 6.3_
-  - [ ] 2.3 Test the tables and the store
+  - [x] 2.3 Test the tables and the store
     - Migration test for the new revision; binding mismatch, replay, expiry, cleared secrets, ticket used once; cascade on Account deletion; `demo-purge` removes attempts.
     - _Requirements: 5.6, 6.1, 6.2, 6.3, 10.4_
 
