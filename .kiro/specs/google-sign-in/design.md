@@ -357,7 +357,7 @@ Backend (identity-service, pytest; database tests marked as today):
    no Account ever gets Role HL_Admin through these endpoints, and at most one Account exists
    per normalized email (3.4, 10.2).
 5. **API**: `/start` sets the cookie and refuses HL_Admin; `/complete` returns the same token
-   shape as `/login`; `DELETE /link` with and without a password; `AccountRead` flags.
+   shape as `/login`; `DELETE /link` with and without a password; `GET /auth/sign-in-methods`.
 6. **Password**: a Google-only Account cannot sign in with any password; after a reset it can;
    after linking to an Unverified Account the old password fails (4.1, 4.2, 10.3).
 7. **No secrets kept**: after `complete`, the attempt row has no verifier or nonce, no table has
