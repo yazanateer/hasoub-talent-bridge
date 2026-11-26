@@ -71,7 +71,8 @@ start without making up and remembering another password.
 1. WHERE Google_Sign_In is enabled by configuration, THE Frontend SHALL show a "Sign in with
    Google" control on the sign-in page.
 2. WHERE Google_Sign_In is enabled by configuration, THE Frontend SHALL show a "Sign up with
-   Google" control on the Candidate sign-up page and on the Referrer sign-up page.
+   Google" control on the sign-up page, for both the Candidate and the Referrer Role.
+   (Reworded during design: the Platform has one sign-up page with a Role field.)
 3. WHERE Google_Sign_In is not enabled, THE Frontend SHALL not show any Google control.
 4. WHERE Google_Sign_In is not enabled, THE Platform SHALL keep email-and-password sign-up and
    sign-in working as before.
