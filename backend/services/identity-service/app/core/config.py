@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from shared.email.settings import EmailSettings
 
@@ -43,6 +44,22 @@ class Settings(BaseSettings, EmailSettings):
     # Shared secret other services present as X-Internal-Api-Key on `/internal`
     # (one-on-one-scheduling). `/internal` must never be routed publicly.
     identity_internal_api_key: str = DEV_INTERNAL_API_KEY
+
+    # Google_Sign_In (google-sign-in). Off by default; `fake` is the local
+    # stand-in for Google and is refused outside dev. Validated at startup by
+    # build_google_provider.
+    google_sign_in_enabled: bool = False
+    google_provider: str = "fake"
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    # Defaults to EMAIL_LINK_BASE_URL + /auth/google/callback.
+    google_redirect_uri: str | None = None
+    google_attempt_ttl_seconds: int = Field(default=600, ge=60, le=3600)
+    google_http_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    # Open Question defaults: link to an Active Account with the same verified
+    # email, and let an existing HL_Admin use Google.
+    google_auto_link: bool = True
+    google_admin_allowed: bool = True
 
     # Seed admin credentials, read only by `python -m app.cli seed-admin`.
     seed_admin_email: str | None = None

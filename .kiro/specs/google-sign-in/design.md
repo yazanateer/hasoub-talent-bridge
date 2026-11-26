@@ -65,7 +65,12 @@ automatically on step 4.
 
 ### identity-service
 
-#### `GoogleIdentityProvider` (`app/services/google/provider.py`)
+#### `GoogleIdentityProvider` (`app/services/auth_provider/google.py`)
+
+The interface and its providers live in the existing `auth_provider` package, the one place
+identity-service may import provider SDKs such as PyJWT (a boundary test from `auth-and-roles`
+enforces it). The attempt store and the decision service below have no SDK imports and live in
+`app/services/google/`.
 
 ```python
 @dataclass(frozen=True)
@@ -86,15 +91,15 @@ class GoogleIdentityProvider(Protocol):
         """Exchange the code and return the verified identity, or raise GoogleRefused."""
 ```
 
-- **`FakeGoogleProvider`** (`fake.py`, `GOOGLE_PROVIDER=fake`): the authorization URL points to
+- **`FakeGoogleProvider`** (`google_fake.py`, `GOOGLE_PROVIDER=fake`): the authorization URL points to
   `GET /auth/google/fake/authorize` on identity-service, a small HTML form (email, name,
   "email verified" checkbox) that redirects to the callback with a `code` that is a short-lived
   token signed with the service's JWT secret and carrying the identity, the nonce and the code
   challenge. `exchange` checks the signature, expiry, nonce and that `code_verifier` matches the
   challenge, exactly as Google would. Tests skip the form and mint codes directly. The fake
-  routes exist only while `GOOGLE_PROVIDER=fake`; startup refuses `fake` when
-  `ENVIRONMENT=production` (9.3).
-- **`OidcGoogleProvider`** (`oidc.py`, `GOOGLE_PROVIDER=google`): Google's published endpoints;
+  routes exist only while `GOOGLE_PROVIDER=fake`; startup refuses `fake` unless
+  `APP_ENV=dev`, the service's existing environment switch (9.3).
+- **`OidcGoogleProvider`** (`google_oidc.py`, `GOOGLE_PROVIDER=google`): Google's published endpoints;
   `exchange` posts the code and verifier to the token endpoint with `httpx`, then verifies the
   ID token with `PyJWT` against Google's JWKS (`PyJWKClient`, cached): issuer
   `https://accounts.google.com`, audience `GOOGLE_CLIENT_ID`, expiry, and nonce. Scopes are
@@ -227,8 +232,9 @@ subject in `after` (3.8, 3.9, 5.7). Application log lines name the attempt id on
 | `GOOGLE_AUTO_LINK`             | `true`                                    | Open Question 1                           |
 | `GOOGLE_ADMIN_ALLOWED`         | `true`                                    | Open Question 3                           |
 
-Startup fails when the feature is enabled with `google` and no client id or secret, and when
-`fake` is configured with `ENVIRONMENT=production` (9.1 to 9.5). The demo script turns the
+Startup fails when the feature is enabled with `google` and no client id or secret (the
+`replace-with-` placeholders of `.env.example` count as missing), and when `fake` is configured
+outside `APP_ENV=dev` (9.1 to 9.5). The demo script turns the
 feature on with the fake provider.
 
 ### Frontend
