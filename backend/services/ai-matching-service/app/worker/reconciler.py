@@ -42,6 +42,7 @@ from app.models.candidate_snapshot import CandidateSnapshot
 from app.models.job_snapshot import JobSnapshot
 from app.models.match_result import MatchResult
 from app.models.matching_enums import MatchTaskKind
+from app.services.assistant.gate import purge_old_usage
 from app.services.snapshot import DECLINED
 from app.services.tasks import MatchTaskService
 
@@ -61,6 +62,7 @@ class ReconcileReport:
     jobs_scheduled: int = 0
     candidates_scheduled: int = 0
     pairs_scheduled: int = 0
+    usage_purged: int = 0
 
 
 class Reconciler:
@@ -120,6 +122,8 @@ class Reconciler:
                     )
                     is not None
                 )
+            # The Assistant's daily counts are kept a week (ai-help-assistant 1.2).
+            usage_purged = await purge_old_usage(db, now=started)
         # Only a pass that finished moves the mark; a failed one is repeated.
         self._last_run = started
         self._passes += 1
@@ -129,6 +133,7 @@ class Reconciler:
             jobs_scheduled=jobs_scheduled,
             candidates_scheduled=candidates_scheduled,
             pairs_scheduled=pairs_scheduled,
+            usage_purged=usage_purged,
         )
 
     async def _changed_candidates(

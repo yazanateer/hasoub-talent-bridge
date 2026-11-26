@@ -53,7 +53,7 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0004_matching"
+    assert version == "0005_assistant_usage"
 
 
 @pytest.mark.integration
@@ -175,11 +175,27 @@ def _migration_sql() -> str:
     return result.stdout
 
 
-def test_matching_revision_is_the_single_head_after_erased_cv_versions() -> None:
+def test_assistant_usage_revision_is_the_single_head_after_matching() -> None:
     result = _alembic("heads", env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL})
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "0004_matching (head)"
+    assert result.stdout.strip() == "0005_assistant_usage (head)"
+
+
+def test_assistant_usage_revision_stores_counts_only() -> None:
+    # ai-help-assistant 6.4: the usage table holds an account, a day and a count;
+    # no Question or Answer text can ever land in it.
+    result = _alembic(
+        "upgrade",
+        "0004_matching:0005_assistant_usage",
+        "--sql",
+        env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL},
+    )
+    assert result.returncode == 0, result.stderr
+    sql = result.stdout
+    assert "CREATE TABLE assistant_usage" in sql
+    for word in ("question", "answer", "text"):
+        assert word not in sql.lower().split("create table assistant_usage", 1)[1].split(");")[0]
 
 
 def test_matching_revision_creates_no_extension() -> None:

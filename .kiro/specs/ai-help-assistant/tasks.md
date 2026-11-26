@@ -32,7 +32,7 @@ Conventions for every task:
     - `app/core/config.py`: `assistant_enabled`, `assistant_daily_limit` (1 to 500, default 20), `assistant_question_max_chars` (20 to 2000, default 500), `assistant_model_timeout_seconds` (1 to 60, default 20), `assistant_source_timeout_seconds` (default 5), `assistant_keep_conversations` (default false; a validator refuses `true` until task 6.1), `assistant_retention_days` (1 to 365, default 30), `application_service_base_url` (default `http://localhost:8004`). Document every key in `.env.example`.
     - New router `app/api/assistant.py` with `GET /assistant/status` returning `enabled`, `daily_limit`, `question_max_chars`, `remaining_today` for the signed-in caller; register it in `app/api/router.py`.
     - _Requirements: 5.2, 5.4, 5.5, 6.1_
-  - [ ] 1.2 Add the usage table and the QuestionGate
+  - [x] 1.2 Add the usage table and the QuestionGate
     - Model `app/models/assistant_usage.py` (`account_id`, `day`, `count`; primary key on both) and one Alembic revision.
     - `app/services/assistant/gate.py`: trim, reject empty and over-length Questions, count per account per local day (Asia/Jerusalem) in one statement, refuse past the limit with the next local midnight as `retry_after`.
     - Extend the reconciler to delete usage rows older than 7 days.
