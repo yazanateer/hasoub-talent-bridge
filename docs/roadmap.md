@@ -41,6 +41,7 @@ below.
 | 10a | `ui-integration-and-demo-readiness` | frontend (+ candidate-service admin list endpoint; per-service `demo-purge`; `backend/demo/` tool) | Connects specs 1–10 into one product before spec 11: sign-up, email verification and password-reset screens, session renewal, role-aware app shell and navigation, shared page patterns (EN/AR/HE, RTL), new-registrations and candidate directory, scheduling overview, page audit, local demo seed/purge and docs. No new domain behaviour. | 1–10 | done |
 | 10b | `brand-theme` | frontend | Look and feel only, no PRD feature. Aligns the Frontend with the Hasoub brand: navy and coral palette as tokens (coral for text kept at AA contrast), heading typeface, official mark and favicon, flat brand band on each role's home page. Re-proves contrast, RTL and touch targets. No new behaviour, route or API. | 10a | requirements |
 | 11b | `ai-help-assistant` | ai-matching-service (reads other services through their contracts) + frontend | Not in PRD v0.2; accepted by the product owner (2026-11-26). An in-app assistant where each role asks plain-language questions and gets short answers built only from data that role may already see, plus help text, with a link to the source page. EN/AR/HE. Explains, never acts. Human-only notes never reach it. Local model stub first, cloud model in `infra-baseline`. | 6, 10, 10a | tasks |
+| 11e | `google-sign-in` | identity-service (+ frontend) | Not in PRD v0.2; accepted by the product owner (2026-11-26). Sign in and sign up with a Google account next to email and password. Google proves the email; the Role, the candidate review and the referrer approval stay as they are. Only the identity scopes, no Gmail or other Google data. Local fake provider first; the Cognito Google federation is wired in `infra-baseline`. | 1, 10a | requirements |
 | 11 | `admin-dashboard-and-analytics` | frontend + APIs from the relevant domain services (no dashboard microservice by default) | §12. Home queues, needs-attention rules, today, pipeline board/table, minimal analytics, CSV export. | 2, 5, 7, 8 | requirements |
 | 12 | `infra-baseline` | infrastructure / all services | §15 reliability; tech-stack AWS section. Provisioned only after the core V1 application (specs 0–11) is functional locally. Terraform: RDS + pgvector, ECS services for the independently deployable FastAPI services (+ worker tasks where needed), S3 + CloudFront for SPA, one Cognito user pool, S3 bucket for CVs, SQS queue(s), SSM params, CloudWatch, GitHub Actions deploy, and the public ingress decision (ALB path routing vs API gateway). Wires the cloud implementations of the auth, email, object-storage, queue and model-client interfaces built in specs 1–11, then supports deployment and production integration testing. Dev environment only. | 0–11 | requirements |
 
@@ -283,6 +284,30 @@ in this PR and the PRD gains a short addendum.
 - Open questions: these change PRD decisions (D-1 companies are not users,
   "referrers never see the candidate pool", no candidate-referrer threads), so
   each needs a PRD addendum agreed with Kabajah and HL first.
+
+**`external-job-feed`** (proposed slice 11f; depends on 7, 10, 12)
+
+- What: HasoubLabs keeps a list of companies; a worker reads their open jobs
+  once a day from sources published for reading (public applicant-tracking
+  job-board APIs such as Greenhouse, Lever, Ashby and Workable, and career pages
+  that publish structured job data). AI normalises each job (title, skills,
+  location, seniority, the original link), duplicates and expired jobs are
+  removed, and an HL_Admin approves a job before it appears. Approved jobs are
+  HL-posted jobs with the company's own link, so matching runs on them as on any
+  job.
+- Where: job-service owns the company list, the review queue and the jobs; the
+  reading worker belongs to job-service; normalisation runs in
+  ai-matching-service behind the model-client interface. No new microservice.
+- Filters it must keep: applications stay on the company's site; no source whose
+  terms forbid automated reading (no LinkedIn or Indeed scraping); nothing is
+  published without an HL_Admin; the AI never invents a requirement the source
+  does not state; every source link is kept.
+- Out of this slice: scraping sites that forbid it, applying on anyone's behalf,
+  company accounts.
+- Open questions: it changes PRD decision D-10 (scraping is Phase 2 after a
+  legal check), so it needs that legal check and a PRD addendum agreed with
+  Kabajah and HL; which companies first; how often to read; who reviews the
+  queue. It needs a scheduled worker, so it follows `infra-baseline`.
 
 Build order if accepted: 11b first (no PRD conflict, uses data that already
 exists), then 11a, then 11c and 11d, which depend on HL's answers above.
