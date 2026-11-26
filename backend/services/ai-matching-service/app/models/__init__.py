@@ -1,5 +1,6 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
+from app.models.assistant_usage import AssistantUsage
 from app.models.candidate_snapshot import CandidateSnapshot
 from app.models.cv_guidance import CvGuidance
 from app.models.erased_cv_version import ErasedCvVersion
@@ -20,6 +21,7 @@ from app.models.structured_extraction import ExtractedField, StructuredExtractio
 
 __all__ = [
     "EMBEDDING_COLUMN_DIMENSION",
+    "AssistantUsage",
     "Band",
     "CandidateSnapshot",
     "CvGuidance",
