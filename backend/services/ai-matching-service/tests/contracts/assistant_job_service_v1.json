@@ -1,0 +1,609 @@
+{
+  "components": {
+    "AnchorType": {
+      "enum": [
+        "referral_job",
+        "referrer_account"
+      ],
+      "title": "AnchorType",
+      "type": "string"
+    },
+    "EmploymentType": {
+      "enum": [
+        "Full_Time",
+        "Part_Time",
+        "Contract",
+        "Internship"
+      ],
+      "title": "EmploymentType",
+      "type": "string"
+    },
+    "JobAdminListItem": {
+      "properties": {
+        "company_name": {
+          "title": "Company Name",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "expiry_date": {
+          "format": "date",
+          "title": "Expiry Date",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_open": {
+          "title": "Is Open",
+          "type": "boolean"
+        },
+        "posted_by": {
+          "format": "uuid",
+          "title": "Posted By",
+          "type": "string"
+        },
+        "referrer": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ReferrerSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/components/schemas/JobSource"
+        },
+        "status": {
+          "$ref": "#/components/schemas/JobStatus"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "company_name",
+        "source",
+        "status",
+        "is_open",
+        "posted_by",
+        "expiry_date",
+        "created_at",
+        "revision",
+        "referrer"
+      ],
+      "title": "JobAdminListItem",
+      "type": "object"
+    },
+    "JobCandidateRead": {
+      "properties": {
+        "application_link": {
+          "title": "Application Link",
+          "type": "string"
+        },
+        "company_name": {
+          "title": "Company Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "employment_type": {
+          "$ref": "#/components/schemas/EmploymentType"
+        },
+        "expiry_date": {
+          "format": "date",
+          "title": "Expiry Date",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_remote": {
+          "title": "Is Remote",
+          "type": "boolean"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "nice_to_have_skills": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Nice To Have Skills",
+          "type": "array"
+        },
+        "referral_available": {
+          "title": "Referral Available",
+          "type": "boolean"
+        },
+        "required_skills": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Skills",
+          "type": "array"
+        },
+        "salary": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SalaryRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seniority": {
+          "$ref": "#/components/schemas/Seniority"
+        },
+        "source": {
+          "$ref": "#/components/schemas/JobSource"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "company_name",
+        "location",
+        "is_remote",
+        "employment_type",
+        "seniority",
+        "description",
+        "required_skills",
+        "nice_to_have_skills",
+        "salary",
+        "application_link",
+        "source",
+        "expiry_date",
+        "referral_available"
+      ],
+      "title": "JobCandidateRead",
+      "type": "object"
+    },
+    "JobReferrerRead": {
+      "properties": {
+        "allowed_transitions": {
+          "items": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "title": "Allowed Transitions",
+          "type": "array"
+        },
+        "application_link": {
+          "title": "Application Link",
+          "type": "string"
+        },
+        "company_name": {
+          "title": "Company Name",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "employment_type": {
+          "$ref": "#/components/schemas/EmploymentType"
+        },
+        "expiry_date": {
+          "format": "date",
+          "title": "Expiry Date",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_open": {
+          "title": "Is Open",
+          "type": "boolean"
+        },
+        "is_remote": {
+          "title": "Is Remote",
+          "type": "boolean"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "nice_to_have_skills": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Nice To Have Skills",
+          "type": "array"
+        },
+        "posted_by": {
+          "format": "uuid",
+          "title": "Posted By",
+          "type": "string"
+        },
+        "referral_count": {
+          "$ref": "#/components/schemas/ReferralCountRead"
+        },
+        "required_skills": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Skills",
+          "type": "array"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "salary": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SalaryRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seniority": {
+          "$ref": "#/components/schemas/Seniority"
+        },
+        "source": {
+          "$ref": "#/components/schemas/JobSource"
+        },
+        "status": {
+          "$ref": "#/components/schemas/JobStatus"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "company_name",
+        "location",
+        "is_remote",
+        "employment_type",
+        "seniority",
+        "description",
+        "required_skills",
+        "nice_to_have_skills",
+        "salary",
+        "application_link",
+        "source",
+        "posted_by",
+        "expiry_date",
+        "status",
+        "is_open",
+        "revision",
+        "created_at",
+        "updated_at",
+        "allowed_transitions",
+        "referral_count"
+      ],
+      "title": "JobReferrerRead",
+      "type": "object"
+    },
+    "JobSource": {
+      "enum": [
+        "HL_Posted",
+        "Referral"
+      ],
+      "title": "JobSource",
+      "type": "string"
+    },
+    "JobStatus": {
+      "enum": [
+        "Open",
+        "Paused",
+        "Closed"
+      ],
+      "title": "JobStatus",
+      "type": "string"
+    },
+    "Page_JobAdminListItem_": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/JobAdminListItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "title": "Page[JobAdminListItem]",
+      "type": "object"
+    },
+    "Page_JobCandidateRead_": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/JobCandidateRead"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "title": "Page[JobCandidateRead]",
+      "type": "object"
+    },
+    "Page_JobReferrerRead_": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/JobReferrerRead"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "title": "Page[JobReferrerRead]",
+      "type": "object"
+    },
+    "ReferralCountRead": {
+      "description": "The Referral_Count slot: ``count`` is null exactly when ``available`` is false.",
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Count"
+        }
+      },
+      "required": [
+        "available",
+        "count"
+      ],
+      "title": "ReferralCountRead",
+      "type": "object"
+    },
+    "ReferrerSummary": {
+      "description": "The posting Referrer's display name and employer, resolved through identity.",
+      "properties": {
+        "company_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Company Name"
+        },
+        "full_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Full Name"
+        }
+      },
+      "required": [
+        "full_name",
+        "company_name"
+      ],
+      "title": "ReferrerSummary",
+      "type": "object"
+    },
+    "SalaryRange": {
+      "additionalProperties": false,
+      "description": "Annual salary range. Bounds (non-negative, min <= max, ``^[A-Z]{3}$``) are\nchecked by ``validate_job_fields`` so every offending field is reported together.",
+      "properties": {
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "maximum": {
+          "title": "Maximum",
+          "type": "integer"
+        },
+        "minimum": {
+          "title": "Minimum",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum",
+        "currency"
+      ],
+      "title": "SalaryRange",
+      "type": "object"
+    },
+    "Seniority": {
+      "enum": [
+        "Junior",
+        "Mid",
+        "Senior",
+        "Lead"
+      ],
+      "title": "Seniority",
+      "type": "string"
+    },
+    "ThreadPageReferrer": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ThreadSummaryReferrer"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_page_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Page Token"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ThreadPageReferrer",
+      "type": "object"
+    },
+    "ThreadSummaryReferrer": {
+      "properties": {
+        "anchor_type": {
+          "$ref": "#/components/schemas/AnchorType"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_message_at": {
+          "format": "date-time",
+          "title": "Last Message At",
+          "type": "string"
+        },
+        "message_count": {
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "referral_job_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Referral Job Id"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "created_at",
+        "last_message_at",
+        "message_count",
+        "anchor_type",
+        "referral_job_id"
+      ],
+      "title": "ThreadSummaryReferrer",
+      "type": "object"
+    }
+  },
+  "responses": {
+    "/admin/jobs": {
+      "$ref": "#/components/schemas/Page_JobAdminListItem_"
+    },
+    "/candidate/jobs": {
+      "$ref": "#/components/schemas/Page_JobCandidateRead_"
+    },
+    "/referrer/jobs": {
+      "$ref": "#/components/schemas/Page_JobReferrerRead_"
+    },
+    "/referrer/threads": {
+      "$ref": "#/components/schemas/ThreadPageReferrer"
+    }
+  }
+}

@@ -1,0 +1,1467 @@
+{
+  "components": {
+    "AdminNoteOut": {
+      "properties": {
+        "author_identifier": {
+          "title": "Author Identifier",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "record_id": {
+          "format": "uuid",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "tier": {
+          "$ref": "#/components/schemas/NoteTier"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "record_id",
+        "tier",
+        "body",
+        "author_identifier",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "AdminNoteOut",
+      "type": "object"
+    },
+    "CandidateFileAdmin": {
+      "properties": {
+        "cv": {
+          "$ref": "#/components/schemas/CandidateFileCvAdmin"
+        },
+        "deletion_request": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/DeletionRequestAdmin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/components/schemas/AdminNoteOut"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "record": {
+          "$ref": "#/components/schemas/CandidateRecordAdmin"
+        },
+        "threads": {
+          "items": {
+            "$ref": "#/components/schemas/FileThreadSummaryAdmin"
+          },
+          "title": "Threads",
+          "type": "array"
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/components/schemas/TimelineEntryAdmin"
+          },
+          "title": "Timeline",
+          "type": "array"
+        }
+      },
+      "required": [
+        "record",
+        "cv",
+        "notes",
+        "timeline",
+        "deletion_request",
+        "threads"
+      ],
+      "title": "CandidateFileAdmin",
+      "type": "object"
+    },
+    "CandidateFileCvAdmin": {
+      "description": "CV information; empty versions and null facts when no CV was uploaded.",
+      "properties": {
+        "current_facts": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Facts"
+        },
+        "current_facts_version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Facts Version Id"
+        },
+        "current_version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Version Id"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/components/schemas/CandidateFileCvVersionAdmin"
+          },
+          "title": "Versions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "current_version_id",
+        "current_facts",
+        "current_facts_version_id",
+        "versions"
+      ],
+      "title": "CandidateFileCvAdmin",
+      "type": "object"
+    },
+    "CandidateFileCvVersionAdmin": {
+      "properties": {
+        "attempt": {
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed At"
+        },
+        "confirmed_facts": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed Facts"
+        },
+        "corrections": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Corrections"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "detected_file_type": {
+          "title": "Detected File Type",
+          "type": "string"
+        },
+        "document_id": {
+          "format": "uuid",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "file_available": {
+          "title": "File Available",
+          "type": "boolean"
+        },
+        "file_size_bytes": {
+          "title": "File Size Bytes",
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_current": {
+          "title": "Is Current",
+          "type": "boolean"
+        },
+        "original_file_name": {
+          "title": "Original File Name",
+          "type": "string"
+        },
+        "parse_status": {
+          "$ref": "#/components/schemas/ParseStatus"
+        },
+        "uploaded_at": {
+          "format": "date-time",
+          "title": "Uploaded At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parse_status",
+        "original_file_name",
+        "detected_file_type",
+        "file_size_bytes",
+        "uploaded_at",
+        "is_current",
+        "corrections",
+        "confirmed_facts",
+        "confirmed_at",
+        "document_id",
+        "attempt",
+        "created_at",
+        "file_available"
+      ],
+      "title": "CandidateFileCvVersionAdmin",
+      "type": "object"
+    },
+    "CandidatePageAdmin": {
+      "description": "One page of the HL_Admin candidate list (ui-integration-and-demo-readiness 6.1).\n\n``total`` counts every record matching the filter and search, ignoring the\ncursor; ``next_cursor`` is null on the last page.",
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/CandidateRecordAdmin"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor",
+        "total"
+      ],
+      "title": "CandidatePageAdmin",
+      "type": "object"
+    },
+    "CandidateRecordAdmin": {
+      "description": "Everything an HL_Admin may see for the record.",
+      "properties": {
+        "account_identifier": {
+          "title": "Account Identifier",
+          "type": "string"
+        },
+        "contact_email": {
+          "title": "Contact Email",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decline_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decline Message"
+        },
+        "declined_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Declined At"
+        },
+        "desired_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Desired Title"
+        },
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_current": {
+          "title": "Is Current",
+          "type": "boolean"
+        },
+        "key_skills": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Key Skills"
+        },
+        "lifecycle_state": {
+          "$ref": "#/components/schemas/LifecycleState"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "phone_number": {
+          "title": "Phone Number",
+          "type": "string"
+        },
+        "preferred_languages": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Preferred Languages"
+        },
+        "profile_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile Url"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Summary"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "years_experience": {
+          "title": "Years Experience",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "lifecycle_state",
+        "full_name",
+        "contact_email",
+        "phone_number",
+        "location",
+        "years_experience",
+        "desired_title",
+        "key_skills",
+        "preferred_languages",
+        "profile_url",
+        "summary",
+        "decline_message",
+        "created_at",
+        "updated_at",
+        "account_identifier",
+        "is_current",
+        "declined_at"
+      ],
+      "title": "CandidateRecordAdmin",
+      "type": "object"
+    },
+    "CandidateRecordSelf": {
+      "description": "The candidate's own view. No internal review rationale field exists on it (2.7).",
+      "properties": {
+        "contact_email": {
+          "title": "Contact Email",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decline_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decline Message"
+        },
+        "desired_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Desired Title"
+        },
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "key_skills": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Key Skills"
+        },
+        "lifecycle_state": {
+          "$ref": "#/components/schemas/LifecycleState"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "phone_number": {
+          "title": "Phone Number",
+          "type": "string"
+        },
+        "preferred_languages": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Preferred Languages"
+        },
+        "profile_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile Url"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Summary"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "years_experience": {
+          "title": "Years Experience",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "lifecycle_state",
+        "full_name",
+        "contact_email",
+        "phone_number",
+        "location",
+        "years_experience",
+        "desired_title",
+        "key_skills",
+        "preferred_languages",
+        "profile_url",
+        "summary",
+        "decline_message",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "CandidateRecordSelf",
+      "type": "object"
+    },
+    "CvDocumentSelf": {
+      "properties": {
+        "current_facts": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Facts"
+        },
+        "current_version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Version Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/components/schemas/CvVersionSelf"
+          },
+          "title": "Versions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "current_version_id",
+        "current_facts",
+        "versions"
+      ],
+      "title": "CvDocumentSelf",
+      "type": "object"
+    },
+    "CvVersionSelf": {
+      "description": "The candidate's view of one of their own CV versions.",
+      "properties": {
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed At"
+        },
+        "confirmed_facts": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed Facts"
+        },
+        "corrections": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Corrections"
+        },
+        "detected_file_type": {
+          "title": "Detected File Type",
+          "type": "string"
+        },
+        "file_size_bytes": {
+          "title": "File Size Bytes",
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_current": {
+          "title": "Is Current",
+          "type": "boolean"
+        },
+        "original_file_name": {
+          "title": "Original File Name",
+          "type": "string"
+        },
+        "parse_status": {
+          "$ref": "#/components/schemas/ParseStatus"
+        },
+        "uploaded_at": {
+          "format": "date-time",
+          "title": "Uploaded At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parse_status",
+        "original_file_name",
+        "detected_file_type",
+        "file_size_bytes",
+        "uploaded_at",
+        "is_current",
+        "corrections",
+        "confirmed_facts",
+        "confirmed_at"
+      ],
+      "title": "CvVersionSelf",
+      "type": "object"
+    },
+    "DeletionRequestAdmin": {
+      "properties": {
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "fulfilled_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fulfilled By"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Error Code"
+        },
+        "record_id": {
+          "format": "uuid",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/DeletionStatus"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "record_id",
+        "status",
+        "requested_at",
+        "updated_at",
+        "fulfilled_by",
+        "completed_at",
+        "last_error_code"
+      ],
+      "title": "DeletionRequestAdmin",
+      "type": "object"
+    },
+    "DeletionStatus": {
+      "enum": [
+        "Requested",
+        "Erasing",
+        "Completed",
+        "Completed_Pending_Downstream",
+        "Cancelled"
+      ],
+      "title": "DeletionStatus",
+      "type": "string"
+    },
+    "FileThreadSummaryAdmin": {
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_message_at": {
+          "format": "date-time",
+          "title": "Last Message At",
+          "type": "string"
+        },
+        "message_count": {
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "last_message_at",
+        "message_count"
+      ],
+      "title": "FileThreadSummaryAdmin",
+      "type": "object"
+    },
+    "LifecycleState": {
+      "description": "The six candidate lifecycle states (Requirement 3.1).",
+      "enum": [
+        "Registered",
+        "Under_Review",
+        "One_on_One_Scheduled",
+        "Approved_Active",
+        "Placed",
+        "Declined"
+      ],
+      "title": "LifecycleState",
+      "type": "string"
+    },
+    "MeetingAdmin": {
+      "properties": {
+        "cancel_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancel Reason"
+        },
+        "cancelled_by_role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled By Role"
+        },
+        "duration_minutes": {
+          "title": "Duration Minutes",
+          "type": "integer"
+        },
+        "format": {
+          "$ref": "#/components/schemas/MeetingFormatAdmin"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MeetingOutcomeAdmin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner_admin_account_id": {
+          "title": "Owner Admin Account Id",
+          "type": "string"
+        },
+        "record_id": {
+          "format": "uuid",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "reschedule_requests": {
+          "items": {
+            "$ref": "#/components/schemas/RescheduleRequestAdmin"
+          },
+          "title": "Reschedule Requests",
+          "type": "array"
+        },
+        "start": {
+          "title": "Start",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/MeetingStatus"
+        }
+      },
+      "required": [
+        "id",
+        "record_id",
+        "status",
+        "start",
+        "duration_minutes",
+        "format",
+        "owner_admin_account_id",
+        "cancel_reason",
+        "cancelled_by_role",
+        "reschedule_requests",
+        "outcome"
+      ],
+      "title": "MeetingAdmin",
+      "type": "object"
+    },
+    "MeetingFormat": {
+      "enum": [
+        "video",
+        "phone",
+        "in_person"
+      ],
+      "title": "MeetingFormat",
+      "type": "string"
+    },
+    "MeetingFormatAdmin": {
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/MeetingFormat"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "title": "MeetingFormatAdmin",
+      "type": "object"
+    },
+    "MeetingFormatSelf": {
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/MeetingFormat"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "title": "MeetingFormatSelf",
+      "type": "object"
+    },
+    "MeetingOutcomeAdmin": {
+      "properties": {
+        "decision": {
+          "$ref": "#/components/schemas/OutcomeDecision"
+        },
+        "recorded_at": {
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "recorded_by_account_id": {
+          "title": "Recorded By Account Id",
+          "type": "string"
+        },
+        "write_up": {
+          "title": "Write Up",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "write_up",
+        "recorded_by_account_id",
+        "recorded_at"
+      ],
+      "title": "MeetingOutcomeAdmin",
+      "type": "object"
+    },
+    "MeetingSelf": {
+      "properties": {
+        "cancel_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancel Reason"
+        },
+        "duration_minutes": {
+          "title": "Duration Minutes",
+          "type": "integer"
+        },
+        "format": {
+          "$ref": "#/components/schemas/MeetingFormatSelf"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "start": {
+          "title": "Start",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/MeetingStatus"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "start",
+        "duration_minutes",
+        "format",
+        "cancel_reason"
+      ],
+      "title": "MeetingSelf",
+      "type": "object"
+    },
+    "MeetingStatus": {
+      "enum": [
+        "Confirmed",
+        "Cancelled",
+        "Completed"
+      ],
+      "title": "MeetingStatus",
+      "type": "string"
+    },
+    "NoteTier": {
+      "description": "The tier of an Admin_Note: which of the two note tables holds it.",
+      "enum": [
+        "AI_Usable",
+        "Human_Only"
+      ],
+      "title": "NoteTier",
+      "type": "string"
+    },
+    "OutcomeDecision": {
+      "enum": [
+        "approve",
+        "decline"
+      ],
+      "title": "OutcomeDecision",
+      "type": "string"
+    },
+    "ParseStatus": {
+      "description": "The observable processing state of a CV_Version (cv-upload-and-parsing 6.1).",
+      "enum": [
+        "Uploaded",
+        "Parsing",
+        "Parsed",
+        "Confirmed",
+        "Failed"
+      ],
+      "title": "ParseStatus",
+      "type": "string"
+    },
+    "RescheduleRequestAdmin": {
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "requested_at": {
+          "title": "Requested At",
+          "type": "string"
+        },
+        "requested_by_account_id": {
+          "title": "Requested By Account Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "requested_by_account_id",
+        "reason",
+        "requested_at"
+      ],
+      "title": "RescheduleRequestAdmin",
+      "type": "object"
+    },
+    "SchedulingRequestSelf": {
+      "properties": {
+        "counter_slots": {
+          "items": {
+            "$ref": "#/components/schemas/SlotSelf"
+          },
+          "title": "Counter Slots",
+          "type": "array"
+        },
+        "format": {
+          "$ref": "#/components/schemas/MeetingFormatSelf"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "meeting": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MeetingSelf"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replaces_meeting": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MeetingSelf"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slots": {
+          "items": {
+            "$ref": "#/components/schemas/SlotSelf"
+          },
+          "title": "Slots",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/components/schemas/SchedulingRequestStatus"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "slots",
+        "counter_slots",
+        "format",
+        "meeting",
+        "replaces_meeting"
+      ],
+      "title": "SchedulingRequestSelf",
+      "type": "object"
+    },
+    "SchedulingRequestStatus": {
+      "description": "One attempt to agree a one-on-one time (one-on-one-scheduling glossary).",
+      "enum": [
+        "Proposed",
+        "Countered",
+        "Confirmed",
+        "Withdrawn",
+        "Cancelled",
+        "Unresolved"
+      ],
+      "title": "SchedulingRequestStatus",
+      "type": "string"
+    },
+    "SlotSelf": {
+      "properties": {
+        "duration_minutes": {
+          "title": "Duration Minutes",
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "start": {
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "duration_minutes"
+      ],
+      "title": "SlotSelf",
+      "type": "object"
+    },
+    "ThreadPageCandidate": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ThreadSummaryCandidate"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_page_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Page Token"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ThreadPageCandidate",
+      "type": "object"
+    },
+    "ThreadSummaryCandidate": {
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_message_at": {
+          "format": "date-time",
+          "title": "Last Message At",
+          "type": "string"
+        },
+        "message_count": {
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "created_at",
+        "last_message_at",
+        "message_count"
+      ],
+      "title": "ThreadSummaryCandidate",
+      "type": "object"
+    },
+    "TimelineEntryAdmin": {
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detail"
+        },
+        "event_type": {
+          "$ref": "#/components/schemas/TimelineEventType"
+        },
+        "from_parse_status": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ParseStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "from_state": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "record_id": {
+          "format": "uuid",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "to_parse_status": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ParseStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to_state": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_type",
+        "from_state",
+        "to_state",
+        "created_at",
+        "id",
+        "seq",
+        "record_id",
+        "actor_id"
+      ],
+      "title": "TimelineEntryAdmin",
+      "type": "object"
+    },
+    "TimelineEventType": {
+      "enum": [
+        "registered",
+        "re_registered",
+        "moved_to_review",
+        "scheduled_one_on_one",
+        "approved",
+        "declined",
+        "placed",
+        "cv_uploaded",
+        "cv_reuploaded",
+        "cv_parsing",
+        "cv_parsed",
+        "cv_parse_failed",
+        "cv_confirmed",
+        "slot_proposed",
+        "proposal_withdrawn",
+        "slot_accepted",
+        "counter_proposed",
+        "counter_accepted",
+        "counter_rejected",
+        "reschedule_requested",
+        "meeting_rescheduled",
+        "meeting_cancelled",
+        "meeting_outcome_recorded",
+        "note_created",
+        "note_edited",
+        "note_deleted",
+        "deletion_requested",
+        "deletion_cancelled",
+        "deletion_erasing",
+        "deletion_completed",
+        "deletion_completed_pending_downstream",
+        "match_override_recommended",
+        "Thread_Started",
+        "Thread_Message_Posted"
+      ],
+      "title": "TimelineEventType",
+      "type": "string"
+    }
+  },
+  "responses": {
+    "/admin/candidates": {
+      "$ref": "#/components/schemas/CandidatePageAdmin"
+    },
+    "/admin/candidates/{record_id}/file": {
+      "$ref": "#/components/schemas/CandidateFileAdmin"
+    },
+    "/admin/meetings": {
+      "items": {
+        "$ref": "#/components/schemas/MeetingAdmin"
+      },
+      "title": "Response Meetings On Day Admin Meetings Get",
+      "type": "array"
+    },
+    "/admin/meetings/pending-outcome": {
+      "items": {
+        "$ref": "#/components/schemas/MeetingAdmin"
+      },
+      "title": "Response Pending Outcome Admin Meetings Pending Outcome Get",
+      "type": "array"
+    },
+    "/admin/review-queue": {
+      "items": {
+        "$ref": "#/components/schemas/CandidateRecordAdmin"
+      },
+      "title": "Response Review Queue Admin Review Queue Get",
+      "type": "array"
+    },
+    "/candidates/me": {
+      "$ref": "#/components/schemas/CandidateRecordSelf"
+    },
+    "/candidates/me/cv": {
+      "$ref": "#/components/schemas/CvDocumentSelf"
+    },
+    "/candidates/me/scheduling-request": {
+      "$ref": "#/components/schemas/SchedulingRequestSelf"
+    },
+    "/candidates/me/threads": {
+      "$ref": "#/components/schemas/ThreadPageCandidate"
+    }
+  }
+}
