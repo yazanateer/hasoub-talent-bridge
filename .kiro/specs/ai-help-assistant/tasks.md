@@ -64,7 +64,7 @@ Conventions for every task:
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 9.1, 9.2_
 
 - [ ] 3. Help, model client and grounding
-  - [ ] 3.1 Add the help library
+  - [x] 3.1 Add the help library
     - `app/data/help/en.json`, `ar.json`, `he.json`: one short entry per Topic and per action intent, plus roles, lifecycle stages, bands, the external application flow, threads and one-on-one; the "don't know" and refusal texts. `app/services/assistant/help.py` loads and caches them.
     - Parity test: every key in all three languages, none empty.
     - _Requirements: 3.2, 2.8, 4.3, 7.3_
