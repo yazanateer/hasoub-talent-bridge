@@ -148,6 +148,11 @@ Rules for these interfaces:
   in RTL. A final `localisation-qa` spec may be added before launch.
 - **Timeline** — introduced in spec 2; every later spec adds its own entries.
 - **Audit and logging** — same; each spec logs its transitions with actor.
+- **Responsive layout**: every page works on a phone (from 360 px), a
+  tablet and a desktop, in LTR and RTL, with no horizontal scrolling and touch
+  targets of at least 44 px. Layout comes from fluid widths and Tailwind
+  breakpoints, never fixed widths, so it adapts to the device by itself. Each
+  spec that adds a page checks it at 375 px; the V1 sweep is issue #89.
 - **Observability** (CloudWatch, Sentry) — application-level logging and error
   hooks are added by each feature spec against a local logging sink during
   phase 2; the CloudWatch/Sentry destinations are wired in `infra-baseline`
@@ -362,11 +367,29 @@ mentor meeting, 2026-11-26)
 - Where: ai-matching-service decides, the transactional email capability sends.
 - Open questions: frequency; WhatsApp needs an approved business number.
 
+**`mobile-app`** (proposed slice 11k; after V1; depends on 10a, 11e, 12)
+
+- What: an iOS and Android app built with React Native (Expo) for Candidates
+  first: browse jobs, see matches, track applications, get notifications.
+  Raised by the product owner (2026-11-27) as the next step once the web
+  product is finished.
+- Where: a new `mobile/` folder next to `frontend/`. It uses the same public
+  API and the same EN/AR/HE strings and RTL rules; no backend service changes
+  beyond what the web app already uses. Push notifications pair with
+  `job-alerts` (11j).
+- Before it: the responsive web app (cross-cutting rule above) can be made
+  installable on a phone's home screen (a web app manifest), which gives an
+  app-like start without app-store work.
+- Open questions: which roles get the app first; app-store accounts (Apple and
+  Google) are HasoubLabs' to open; native mobile is out of V1 in the PRD, so
+  this needs the PRD to list it for V2.
+
 ### Plan to 15 December 2026 (deadline from the mentor meeting, 2026-11-26)
 
 1. By 3 December: finish `google-sign-in` (task groups 2 to 6).
 2. By 4 December: a clickable mockup of the open landing page with CV upload,
-   referral requests, skill-gap insights and the admin dashboard.
+   referral requests, skill-gap insights and the admin dashboard. Done
+   (2026-11-27), see "Clickable prototype" in the README.
 3. 4 to 12 December: specs and implementation of `referral-requests` (11h),
    `admin-dashboard-and-analytics` (11) and `skill-gap-insights` (11g).
 4. 13 to 15 December: a mobile check of the main screens, demo preparation and
@@ -374,7 +397,8 @@ mentor meeting, 2026-11-26)
 
 After 15 December: `public-job-board` (11i), `job-alerts` (11j), the rest of
 `ai-help-assistant` (task groups 4 to 7) and `external-job-feed` (11f). A native
-mobile app stays out of V1 (PRD); the web app stays responsive.
+mobile app stays out of V1 (PRD) and is proposed as `mobile-app` (11k) after
+V1; until then the web app stays responsive on every device.
 
 Build order if accepted: 11b first (no PRD conflict, uses data that already
 exists), then 11a, then 11c and 11d, which depend on HL's answers above.
