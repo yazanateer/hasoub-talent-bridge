@@ -126,7 +126,8 @@ permissive licence), which RS256 verification of Google's ID tokens needs.
   `used_at` in the same transaction.
 - After `complete` the verifier and nonce are cleared. A `choose_role` outcome keeps only the
   Google subject, email and name on the attempt until the Role is chosen or the attempt
-  expires. The existing reconciler deletes attempts older than one hour.
+  expires. identity-service has no reconciler, so `start` deletes attempts older than one hour
+  (indexed on `created_at`) before it creates a new one.
 
 #### `GoogleSignInService` (`app/services/google/sign_in.py`)
 
@@ -309,8 +310,8 @@ CREATE TABLE google_attempt (
   existing erasure path deletes the Account row.
 - `linked_identity` stores the subject, the Account and the time only (5.4). No photo, no
   Google token anywhere (5.3, 5.5).
-- `demo-purge` deletes the Linked_Identity of demo Accounts with them (cascade) and all
-  `google_attempt` rows.
+- `demo-purge` deletes the Linked_Identity and the attempts of demo Accounts with them (cascade),
+  and the attempts that stopped at the Role choice for a demo address.
 
 ## Error Handling
 

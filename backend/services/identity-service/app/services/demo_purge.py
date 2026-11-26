@@ -68,6 +68,9 @@ SPEC = PurgeSpec(
             exports=(("id", "accounts"),),
         ),
         Root("audit_log", ("actor_account_id", "target_account_id"), "accounts"),
+        # Google attempts of demo Accounts go with the Account (foreign key);
+        # these are attempts that stopped at the Role choice for a demo address.
+        Root("google_attempt", ("pending_email",), f"like:{DEMO_EMAIL_PATTERN}"),
     ),
     ignored={"email_delivery": "hashed delivery log for deduplication; no address or content"},
 )
