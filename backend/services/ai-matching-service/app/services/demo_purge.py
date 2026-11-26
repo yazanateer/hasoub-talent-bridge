@@ -77,7 +77,11 @@ SPEC = PurgeSpec(
         ),
         *(Root(table, ("cv_version_id",), "cv_versions") for table in _BY_CV_VERSION),
     ),
-    ignored={"model_invocation": "operational latency and outcome log; ids only, no content"},
+    ignored={
+        "model_invocation": "operational latency and outcome log; ids only, no content",
+        "assistant_usage": "Assistant question counts per account and day; no content, "
+        "deleted after 7 days by the reconciler",
+    },
 )
 
 
