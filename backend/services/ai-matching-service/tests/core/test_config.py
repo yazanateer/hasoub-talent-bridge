@@ -280,3 +280,43 @@ def test_env_example_documents_the_notes_credential() -> None:
     example = (Path(__file__).resolve().parents[2] / ".env.example").read_text()
 
     assert "\nINTERNAL_AI_NOTES_TOKEN=" in example
+
+
+# --- ai-help-assistant (task 1.1, tested in 1.3) ----------------------------------
+
+ASSISTANT_DB = "postgresql+asyncpg://dummy:dummy@localhost:5432/dummy"
+
+
+def test_assistant_defaults() -> None:
+    settings = Settings(database_url=ASSISTANT_DB)
+
+    assert settings.assistant_enabled is True
+    assert settings.assistant_daily_limit == 20
+    assert settings.assistant_question_max_chars == 500
+    assert settings.assistant_keep_conversations is False
+    assert settings.application_service_base_url == "http://localhost:8004"
+
+
+def test_keeping_conversations_is_refused_until_it_is_built() -> None:
+    with pytest.raises(ValidationError, match="task group 6"):
+        Settings.model_validate(
+            {"database_url": ASSISTANT_DB, "assistant_keep_conversations": True}
+        )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("assistant_daily_limit", 0),
+        ("assistant_daily_limit", 501),
+        ("assistant_question_max_chars", 19),
+        ("assistant_question_max_chars", 2001),
+        ("assistant_model_timeout_seconds", 0.5),
+        ("assistant_model_timeout_seconds", 61),
+        ("assistant_retention_days", 0),
+        ("assistant_retention_days", 366),
+    ],
+)
+def test_assistant_bounds_are_enforced(field: str, value: float) -> None:
+    with pytest.raises(ValidationError):
+        Settings.model_validate({"database_url": ASSISTANT_DB, field: value})
