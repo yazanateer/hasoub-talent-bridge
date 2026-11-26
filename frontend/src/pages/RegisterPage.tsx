@@ -7,6 +7,8 @@ import { z } from "zod";
 
 import { AuthLink } from "@/components/auth/AuthLink";
 import { fieldMessages } from "@/components/auth/fieldMessages";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { OrDivider } from "@/components/auth/OrDivider";
 import { ResendVerification } from "@/components/auth/ResendVerification";
 import { AuthCard } from "@/components/layout/AuthCard";
 import {
@@ -22,6 +24,7 @@ import {
   type RegisterInput,
   type SelfServiceRole,
 } from "@/lib/auth/authApi";
+import { useAuthOptions } from "@/lib/auth/authOptions";
 import { SIGN_IN_PATH } from "@/lib/auth/navigation";
 import {
   emailSchema,
@@ -53,11 +56,14 @@ export function RegisterPage() {
   const mutation = useMutation({
     mutationFn: (input: RegisterInput) => registerAccount(input),
   });
+  const options = useAuthOptions();
   const {
     register,
     handleSubmit,
     setError,
     resetField,
+    getValues,
+    trigger,
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -103,6 +109,15 @@ export function RegisterPage() {
   });
 
   const ruleParams = { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH };
+
+  // Google uses the Role chosen above; with none chosen, the field shows its
+  // own error and nothing starts (google-sign-in 1.2, 3.1).
+  const chosenRole = (): SelfServiceRole | undefined => {
+    const role = getValues("role");
+    if (role) return role;
+    void trigger("role", { shouldFocus: true });
+    return undefined;
+  };
 
   if (registered) {
     return (
@@ -176,6 +191,12 @@ export function RegisterPage() {
             </p>
           )}
         </fieldset>
+        {options.google && (
+          <>
+            <GoogleSignInButton intent="sign_up" role={chosenRole} />
+            <OrDivider />
+          </>
+        )}
         <FormField
           id="register-email"
           label={t("auth.email")}
