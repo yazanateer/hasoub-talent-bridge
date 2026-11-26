@@ -22,7 +22,7 @@ Conventions for every task:
 - No text promises acceptance, an interview, a referral or a hire.
 
 - [ ] 1. Pure building blocks
-  - [ ] 1.1 Make the scorer's requirement rule public and add the threshold setting
+  - [x] 1.1 Make the scorer's requirement rule public and add the threshold setting
     - Rename `_requirements` in `app/services/scorer.py` to `requirement_pairs` with no behaviour change; the existing scorer tests stay green.
     - Add `INSIGHTS_SMALL_GROUP_THRESHOLD` (default 5, at least 1) to `app/core/config.py` and `.env.example`.
     - _Requirements: 2.3, 4.4_

@@ -231,10 +231,14 @@ def _find_unknown(
     return found
 
 
-def _requirements(
+def requirement_pairs(
     required: Sequence[str], nice: Sequence[str]
 ) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-    """``(label, canonical)`` pairs, each skill once; a skill in both lists is required."""
+    """``(label, canonical)`` pairs, each skill once; a skill in both lists is required.
+
+    Public so skill-gap-insights counts a Job's requirements exactly as the score does
+    (skill-gap-insights 2.3).
+    """
     seen: set[str] = set()
 
     def unique(skills: Sequence[str]) -> list[tuple[str, str]]:
@@ -257,7 +261,7 @@ def score(
     Reads only the snapshot's profile and confirmed facts, the job's structured
     requirements and embedding, and the AI-usable notes (1.3). Writes nothing.
     """
-    required, nice = _requirements(job.required_skills or [], job.nice_to_have_skills or [])
+    required, nice = requirement_pairs(job.required_skills or [], job.nice_to_have_skills or [])
     by_skill: dict[str, list[_Found]] = {}
     for item in _collect(candidate, notes):
         by_skill.setdefault(item.skill, []).append(item)

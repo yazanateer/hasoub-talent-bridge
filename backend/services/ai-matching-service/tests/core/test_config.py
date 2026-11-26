@@ -53,6 +53,7 @@ MATCHING_KEYS = (
     "MATCH_MAX_ATTEMPTS",
     "SEARCH_MIN_SIMILARITY",
     "SEARCH_PAGE_SIZE_MAX",
+    "INSIGHTS_SMALL_GROUP_THRESHOLD",
 )
 
 
@@ -106,6 +107,7 @@ def test_every_matching_key_is_read_from_the_environment(bare_env: pytest.Monkey
         "MATCH_MAX_ATTEMPTS": "5",
         "SEARCH_MIN_SIMILARITY": "0.4",
         "SEARCH_PAGE_SIZE_MAX": "50",
+        "INSIGHTS_SMALL_GROUP_THRESHOLD": "10",
     }
     assert set(values) == set(MATCHING_KEYS)
     for key, value in values.items():
@@ -127,6 +129,7 @@ def test_every_matching_key_is_read_from_the_environment(bare_env: pytest.Monkey
     assert settings.match_max_attempts == 5
     assert settings.search_min_similarity == 0.4
     assert settings.search_page_size_max == 50
+    assert settings.insights_small_group_threshold == 10
 
 
 @pytest.mark.parametrize(
@@ -202,6 +205,8 @@ def test_band_thresholds_reject_everything_else(recommended: int, possible: int)
         ("SEARCH_MIN_SIMILARITY", "1.5"),
         ("SEARCH_MIN_SIMILARITY", "-0.1"),
         ("SEARCH_PAGE_SIZE_MAX", "0"),
+        ("INSIGHTS_SMALL_GROUP_THRESHOLD", "0"),
+        ("INSIGHTS_SMALL_GROUP_THRESHOLD", "101"),
     ],
 )
 def test_out_of_range_numbers_stop_startup(
@@ -320,3 +325,8 @@ def test_keeping_conversations_is_refused_until_it_is_built() -> None:
 def test_assistant_bounds_are_enforced(field: str, value: float) -> None:
     with pytest.raises(ValidationError):
         Settings.model_validate({"database_url": ASSISTANT_DB, field: value})
+
+
+def test_small_group_threshold_defaults_to_five(bare_env: pytest.MonkeyPatch) -> None:
+    """skill-gap-insights 4.4: counts below five Candidates are hidden by default."""
+    assert Settings().insights_small_group_threshold == 5
