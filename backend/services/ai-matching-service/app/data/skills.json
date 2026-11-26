@@ -1,5 +1,5 @@
 {
-  "_comment": "Canonical skill token -> aliases per language. Extending the vocabulary is a data change (matching-and-scoring 2.6). Tokens in 'ambiguous' are everyday words or single letters: their bare name counts only in a field that lists skills, never in free text; their aliases count everywhere.",
+  "_comment": "Canonical skill token -> aliases per language. Extending the vocabulary is a data change (matching-and-scoring 2.6). Tokens in 'ambiguous' are everyday words or single letters: their bare name counts only in a field that lists skills, never in free text; their aliases count everywhere. 'labels' holds display names only (skill-gap-insights 3.3): a language without a name shows the English one; a skill without labels shows its token. Product names stay in Latin letters in every language, as job posts write them.",
   "ambiguous": [
     "go",
     "c",
@@ -510,6 +510,204 @@
       ],
       "ar": [],
       "he": []
+    }
+  },
+  "labels": {
+    "python": {
+      "en": "Python"
+    },
+    "java": {
+      "en": "Java"
+    },
+    "javascript": {
+      "en": "JavaScript"
+    },
+    "typescript": {
+      "en": "TypeScript"
+    },
+    "react": {
+      "en": "React"
+    },
+    "react native": {
+      "en": "React Native"
+    },
+    "node.js": {
+      "en": "Node.js"
+    },
+    "angular": {
+      "en": "Angular"
+    },
+    "vue": {
+      "en": "Vue"
+    },
+    "html": {
+      "en": "HTML"
+    },
+    "css": {
+      "en": "CSS"
+    },
+    "tailwind css": {
+      "en": "Tailwind CSS"
+    },
+    "sql": {
+      "en": "SQL"
+    },
+    "postgresql": {
+      "en": "PostgreSQL"
+    },
+    "mysql": {
+      "en": "MySQL"
+    },
+    "mongodb": {
+      "en": "MongoDB"
+    },
+    "redis": {
+      "en": "Redis"
+    },
+    "docker": {
+      "en": "Docker"
+    },
+    "kubernetes": {
+      "en": "Kubernetes"
+    },
+    "terraform": {
+      "en": "Terraform"
+    },
+    "aws": {
+      "en": "AWS"
+    },
+    "azure": {
+      "en": "Azure"
+    },
+    "gcp": {
+      "en": "Google Cloud"
+    },
+    "linux": {
+      "en": "Linux"
+    },
+    "git": {
+      "en": "Git"
+    },
+    "ci/cd": {
+      "en": "CI/CD"
+    },
+    "prometheus": {
+      "en": "Prometheus"
+    },
+    "fastapi": {
+      "en": "FastAPI"
+    },
+    "django": {
+      "en": "Django"
+    },
+    "flask": {
+      "en": "Flask"
+    },
+    "rest api": {
+      "en": "REST APIs"
+    },
+    "graphql": {
+      "en": "GraphQL"
+    },
+    "go": {
+      "en": "Go"
+    },
+    "c": {
+      "en": "C"
+    },
+    "c++": {
+      "en": "C++"
+    },
+    "c#": {
+      "en": "C#"
+    },
+    ".net": {
+      "en": ".NET"
+    },
+    "r": {
+      "en": "R"
+    },
+    "kotlin": {
+      "en": "Kotlin"
+    },
+    "swift": {
+      "en": "Swift"
+    },
+    "firebase": {
+      "en": "Firebase"
+    },
+    "etl": {
+      "en": "ETL"
+    },
+    "airflow": {
+      "en": "Airflow"
+    },
+    "spark": {
+      "en": "Spark"
+    },
+    "dbt": {
+      "en": "dbt"
+    },
+    "pandas": {
+      "en": "pandas"
+    },
+    "numpy": {
+      "en": "NumPy"
+    },
+    "machine learning": {
+      "en": "Machine learning",
+      "ar": "تعلم الآلة",
+      "he": "למידת מכונה"
+    },
+    "deep learning": {
+      "en": "Deep learning",
+      "ar": "التعلم العميق",
+      "he": "למידה עמוקה"
+    },
+    "data analysis": {
+      "en": "Data analysis",
+      "ar": "تحليل البيانات",
+      "he": "ניתוח נתונים"
+    },
+    "data visualization": {
+      "en": "Data visualization",
+      "ar": "تصوير البيانات",
+      "he": "ויזואליזציה של נתונים"
+    },
+    "excel": {
+      "en": "Excel"
+    },
+    "tableau": {
+      "en": "Tableau"
+    },
+    "power bi": {
+      "en": "Power BI"
+    },
+    "selenium": {
+      "en": "Selenium"
+    },
+    "playwright": {
+      "en": "Playwright"
+    },
+    "api testing": {
+      "en": "API testing"
+    },
+    "testing library": {
+      "en": "Testing Library"
+    },
+    "pytest": {
+      "en": "pytest"
+    },
+    "accessibility": {
+      "en": "Accessibility",
+      "ar": "إمكانية الوصول",
+      "he": "נגישות"
+    },
+    "figma": {
+      "en": "Figma"
+    },
+    "agile": {
+      "en": "Agile"
     }
   }
 }

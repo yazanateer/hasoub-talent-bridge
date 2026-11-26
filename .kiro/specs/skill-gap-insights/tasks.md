@@ -31,7 +31,7 @@ Conventions for every task:
     - Unit tests: required and nice-to-have deltas, clamping at 100, each Band edge, `None` for a missing component or a zero count.
     - Property test: for random scorer inputs, adding the Gap skill in practice and re-running `score()` gives the same Band as `lifted_band`, except within 0.02 points of a rounding edge.
     - _Requirements: 2.1, 2.3, 2.4_
-  - [ ] 1.3 Add skill display labels
+  - [x] 1.3 Add skill display labels
     - Optional `labels` block in `app/data/skills.json` with English, Arabic and Hebrew names for the existing canonical skills; `skills.label(token, lang)` falls back to the token.
     - Tests: each language, fallback for an unknown token, matching ignores labels (scorer tests unchanged), an unknown name is never merged with another skill.
     - _Requirements: 3.3, 3.4, 3.5_
