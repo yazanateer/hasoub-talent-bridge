@@ -1,4 +1,4 @@
-"""Delivery of verification and password-reset tokens.
+"""Delivery of verification and password-reset tokens, and the Google sign-in notice.
 
 Two implementations of ``TokenNotifier``, selected by TOKEN_NOTIFIER:
 
@@ -6,16 +6,29 @@ Two implementations of ``TokenNotifier``, selected by TOKEN_NOTIFIER:
   the flows work end to end without any email infrastructure.
 - ``EmailTokenNotifier`` sends it through the shared Email_Capability
   (transactional-email).
+
+Both also send the "Google sign-in was added" notice (google-sign-in 2.5) through
+``send_sign_in_method_added``; neither ever writes the address to a log line for
+it (5.7).
 """
 
 import hashlib
 import logging
+from datetime import datetime
 from typing import Protocol
+from zoneinfo import ZoneInfo
 
 from shared.email.engine import DeliveryEngine
 from shared.email.messages import PreparedMessage
 
 logger = logging.getLogger(__name__)
+
+# The notice states the time the way HasoubLabs and its users read it.
+NOTICE_TZ = ZoneInfo("Asia/Jerusalem")
+
+
+def notice_time(moment: datetime) -> str:
+    return moment.astimezone(NOTICE_TZ).strftime("%Y-%m-%d %H:%M")
 
 
 class TokenNotifier(Protocol):
@@ -33,6 +46,12 @@ class LoggingTokenNotifier:
 
     async def send_password_reset(self, *, email: str, token: str) -> None:
         self._log("password-reset", email, token)
+
+    async def send_sign_in_method_added(self, *, email: str, added_at: datetime) -> None:
+        logger.info(
+            "google sign-in notice at %s (delivery needs TOKEN_NOTIFIER=email)",
+            notice_time(added_at),
+        )
 
     def _log(self, kind: str, email: str, token: str) -> None:
         if self._reveal:
@@ -80,6 +99,23 @@ class EmailTokenNotifier:
                 locale=None,
                 idempotency_key=f"reset:{token}",
                 correlation_ref=f"reset:{_token_ref(token)}",
+            )
+        )
+
+    async def send_sign_in_method_added(self, *, email: str, added_at: datetime) -> None:
+        key = f"google-linked:{email.lower()}:{added_at.isoformat()}"
+        await self._submit(
+            PreparedMessage(
+                recipient_email=email,
+                template_id="sign_in_method_added",
+                data={
+                    "added_at": notice_time(added_at),
+                    "reset_url": f"{self._base}/forgot-password",
+                },
+                locale=None,
+                # One notice per link, however often a send is retried.
+                idempotency_key=key,
+                correlation_ref=f"google-linked:{_token_ref(key)}",
             )
         )
 
