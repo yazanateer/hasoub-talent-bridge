@@ -111,6 +111,23 @@ class Settings(BaseSettings):
     search_min_similarity: float = Field(default=0.25, ge=0, le=1)
     search_page_size_max: int = Field(default=100, ge=1)
 
+    # --- ai-help-assistant ------------------------------------------------------
+    # The Assistant answers a signed-in user's Questions from data that user may
+    # already see (ai-help-assistant design). `false` hides it and rejects Questions.
+    assistant_enabled: bool = True
+    # Questions per account per local day (Asia/Jerusalem), and per Question length.
+    assistant_daily_limit: int = Field(default=20, ge=1, le=500)
+    assistant_question_max_chars: int = Field(default=500, ge=20, le=2000)
+    # Bounds per model call and per source call made for one Question.
+    assistant_model_timeout_seconds: float = Field(default=20.0, ge=1, le=60)
+    assistant_source_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    # Keeping conversations is not built yet (optional task group 6); until then the
+    # setting must stay false so no Question or Answer is ever stored.
+    assistant_keep_conversations: bool = False
+    assistant_retention_days: int = Field(default=30, ge=1, le=365)
+    # application-service public contract read by the Assistant's sources.
+    application_service_base_url: str = "http://localhost:8004"
+
     @field_validator("job_source_kind")
     @classmethod
     def _known_job_source(cls, value: str) -> str:
@@ -131,6 +148,16 @@ class Settings(BaseSettings):
         if self.notes_source_kind == "http" and not self.internal_ai_notes_token:
             raise ValueError("NOTES_SOURCE_KIND 'http' requires INTERNAL_AI_NOTES_TOKEN")
         return self
+
+    @field_validator("assistant_keep_conversations")
+    @classmethod
+    def _keeping_not_built(cls, value: bool) -> bool:
+        if value:
+            raise ValueError(
+                "ASSISTANT_KEEP_CONVERSATIONS=true is not supported yet: keeping "
+                "conversations is ai-help-assistant task group 6"
+            )
+        return value
 
     @model_validator(mode="after")
     def _valid_band_thresholds(self) -> Self:

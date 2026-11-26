@@ -1,6 +1,6 @@
 # Implementation Plan
 
-**Status:** draft
+**Status:** approved (2026-11-26)
 
 ## Overview
 
@@ -28,7 +28,7 @@ Conventions for every task:
 ## Tasks
 
 - [ ] 1. Settings, status and the question gate
-  - [ ] 1.1 Add the Assistant settings and the status endpoint
+  - [x] 1.1 Add the Assistant settings and the status endpoint
     - `app/core/config.py`: `assistant_enabled`, `assistant_daily_limit` (1 to 500, default 20), `assistant_question_max_chars` (20 to 2000, default 500), `assistant_model_timeout_seconds` (1 to 60, default 20), `assistant_source_timeout_seconds` (default 5), `assistant_keep_conversations` (default false; a validator refuses `true` until task 6.1), `assistant_retention_days` (1 to 365, default 30), `application_service_base_url` (default `http://localhost:8004`). Document every key in `.env.example`.
     - New router `app/api/assistant.py` with `GET /assistant/status` returning `enabled`, `daily_limit`, `question_max_chars`, `remaining_today` for the signed-in caller; register it in `app/api/router.py`.
     - _Requirements: 5.2, 5.4, 5.5, 6.1_
