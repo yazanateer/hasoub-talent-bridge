@@ -206,3 +206,38 @@ describe("colour contrast of the theme tokens (requirements 10.2, 10.3)", () => 
     ).toBeGreaterThanOrEqual(0.08);
   });
 });
+
+// --- colour literals live only in the Token_File (brand-theme 1.2, 1.6) -------
+
+describe("colour literals (brand-theme requirements 1.2, 1.6)", () => {
+  // Every colour comes from a token in src/index.css. Tests and test helpers
+  // may hold literals; the brand mark and favicon are assets, not source.
+  const LITERAL = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/;
+
+  function sources(dir: string): string[] {
+    return readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) {
+        return path === join(SRC, "test") ? [] : sources(path);
+      }
+      return /\.(ts|tsx|css)$/.test(name) && !/\.test\.tsx?$/.test(name)
+        ? [path]
+        : [];
+    });
+  }
+
+  it("finds no colour literal outside src/index.css", () => {
+    const offenders = sources(SRC)
+      .filter((file) => file !== join(SRC, "index.css"))
+      .flatMap((file) =>
+        readFileSync(file, "utf8")
+          .split("\n")
+          .flatMap((line, index) =>
+            LITERAL.test(line)
+              ? [`${relative(ROOT, file)}:${index + 1}: ${line.trim()}`]
+              : [],
+          ),
+      );
+    expect(offenders).toEqual([]);
+  });
+});

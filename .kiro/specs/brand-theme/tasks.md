@@ -34,7 +34,7 @@ Conventions for every task:
     - Add a check that the oklch lightness of `--destructive` and `--brand` differ by at least 0.08.
     - Confirm the test fails if `--brand` is set back to `#DE3E4D` (check once locally, do not commit that value).
     - _Requirements: 1.5, 2.1, 2.4, 2.6_
-  - [ ] 1.4 Add the colour-literal scan
+  - [x] 1.4 Add the colour-literal scan
     - In `src/test/static.test.ts` add a test that fails if any `.ts`, `.tsx` or `.css` file under `src`, other than `src/index.css`, test files and the mark and favicon assets, contains a hex colour, `rgb(`, `hsl(` or `oklch(`. Tailwind named colours such as `text-white` are allowed.
     - If the scan finds an existing literal, move it to a token in `src/index.css` in this task.
     - _Requirements: 1.2, 1.6_
