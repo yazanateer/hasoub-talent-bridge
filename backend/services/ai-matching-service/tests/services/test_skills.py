@@ -13,6 +13,7 @@ from app.services.skills import (
     canonical_skills,
     find_skills,
     fold,
+    label,
     normalize,
     normalize_location,
 )
@@ -94,7 +95,8 @@ def test_vocabulary_files_are_well_formed() -> None:
     skills = json.loads((DATA / "skills.json").read_text(encoding="utf-8"))
     cities = json.loads((DATA / "cities.json").read_text(encoding="utf-8"))
 
-    assert set(skills) == {"_comment", "ambiguous", "skills"}
+    assert set(skills) == {"_comment", "ambiguous", "skills", "labels"}
+    assert all(names and set(names) <= {"en", "ar", "he"} for names in skills["labels"].values())
     assert all(set(by_language) == {"en", "ar", "he"} for by_language in skills["skills"].values())
     assert set(skills["ambiguous"]) <= set(skills["skills"])
     assert all(isinstance(aliases, list) for aliases in cities["cities"].values())
@@ -243,3 +245,72 @@ def test_locations_normalise_across_scripts(text: str, city: str) -> None:
 @pytest.mark.parametrize("text", [None, "", "Mars", "Remote", "Haifaa"])
 def test_unknown_locations_are_none(text: str | None) -> None:
     assert normalize_location(text) is None
+
+
+# --- display labels (skill-gap-insights task 1.3; requirements 3.3, 3.4, 3.5) -------
+
+
+def _labels_data() -> dict[str, dict[str, str]]:
+    labels: dict[str, dict[str, str]] = json.loads(
+        (DATA / "skills.json").read_text(encoding="utf-8")
+    )["labels"]
+    return labels
+
+
+def test_every_canonical_skill_has_an_english_label() -> None:
+    labels = _labels_data()
+
+    assert {fold(token) for token in labels} == set(canonical_skills())
+    assert all(names.get("en") for names in labels.values())
+
+
+@pytest.mark.parametrize(
+    ("token", "lang", "expected"),
+    [
+        ("python", "en", "Python"),
+        ("postgresql", "ar", "PostgreSQL"),  # product names stay in Latin letters
+        ("kubernetes", "he", "Kubernetes"),
+        ("machine learning", "ar", "تعلم الآلة"),
+        ("machine learning", "he", "למידת מכונה"),
+        ("data analysis", "en", "Data analysis"),
+        ("gcp", "en", "Google Cloud"),
+    ],
+)
+def test_label_in_each_language(token: str, lang: str, expected: str) -> None:
+    assert label(token, lang) == expected
+
+
+def test_a_language_without_a_name_falls_back_to_english() -> None:
+    assert label("docker", "ar") == "Docker"
+    assert label("docker", "fr") == "Docker"
+
+
+@pytest.mark.parametrize("name", ["salesforce", "SAP S/4HANA", "تسويق رقمي", ""])
+def test_an_unknown_skill_is_shown_exactly_as_written(name: str) -> None:
+    for lang in ("en", "ar", "he"):
+        assert label(name, lang) == name
+
+
+def test_every_label_names_its_own_skill_and_no_other() -> None:
+    # A label read back as a skill name points to the same canonical skill, so a
+    # display name can never be mistaken for a different skill.
+    for token, names in _labels_data().items():
+        for name in names.values():
+            assert normalize(name) == fold(token), (token, name)
+
+
+def test_labels_are_not_matching_aliases() -> None:
+    # Matching reads only "skills" and "ambiguous"; adding labels changed no alias.
+    raw = json.loads((DATA / "skills.json").read_text(encoding="utf-8"))
+    aliases = {fold(token) for token in raw["skills"]} | {
+        fold(name)
+        for by_language in raw["skills"].values()
+        for names in by_language.values()
+        for name in names
+    }
+    label_only = {
+        fold(name) for names in raw["labels"].values() for name in names.values()
+    } - aliases
+    for name in label_only:
+        # A label that is not an alias resolves only because it folds to its token.
+        assert name in canonical_skills(), name

@@ -168,6 +168,28 @@ def canonical_skills() -> frozenset[str]:
     return frozenset(_skills().canonical_by_alias.values())
 
 
+@lru_cache
+def _labels() -> Mapping[str, Mapping[str, str]]:
+    raw = json.loads((_DATA_DIR / "skills.json").read_text(encoding="utf-8"))
+    labels: dict[str, dict[str, str]] = {}
+    for token, by_language in raw.get("labels", {}).items():
+        labels[fold(token)] = {lang: name for lang, name in by_language.items() if name}
+    return labels
+
+
+def label(token: str, lang: str) -> str:
+    """The display name of a skill token in ``lang`` (skill-gap-insights 3.3).
+
+    Falls back to the English name, then to the token exactly as given, so a skill
+    the vocabulary does not know is shown as the Job wrote it and never renamed or
+    merged with another (3.4). Display only: matching never reads labels.
+    """
+    names = _labels().get(fold(token))
+    if not names:
+        return token
+    return names.get(lang) or names.get("en") or token
+
+
 def normalize(term: str) -> str | None:
     """The canonical token of a skill name or alias in any of the three languages.
 
