@@ -42,7 +42,7 @@ Conventions for every task:
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 6.1, 9.4_
 
 - [ ] 2. Topics, projections and sources
-  - [ ] 2.1 Add the Topic catalog
+  - [x] 2.1 Add the Topic catalog
     - `app/services/assistant/topics.py`: the Topic ids per Role from the design table, the action intents (apply, withdraw, approve, decline, schedule, post, close) with their help entry and Frontend route, and a filter that drops any Topic outside the Asker's Role.
     - _Requirements: 2.1, 2.3, 2.5, 2.6, 4.3_
   - [ ] 2.2 Add the candidate-service sources and projections
