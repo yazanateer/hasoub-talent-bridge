@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlencode
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
     get_current_session,
@@ -26,6 +27,8 @@ from app.api.deps import (
     get_optional_session,
 )
 from app.core.config import Settings, get_settings
+from app.db.session import get_session
+from app.models.account import Account
 from app.schemas.auth import TokenResponse
 from app.schemas.errors import ErrorResponse
 from app.schemas.google_auth import (
@@ -35,6 +38,7 @@ from app.schemas.google_auth import (
     GoogleRoleRequest,
     GoogleStartRequest,
     GoogleStartResponse,
+    SignInMethods,
 )
 from app.services.auth import IssuedSession
 from app.services.auth_provider.google import (
@@ -44,6 +48,7 @@ from app.services.auth_provider.google import (
 )
 from app.services.auth_provider.google_fake import FakeGoogleProvider
 from app.services.errors import AuthenticationRequired, GoogleSignInDisabled
+from app.services.google.links import has_google_link
 from app.services.google.sign_in import ChooseRole, GoogleSignInService, Linked, Outcome, SignedIn
 from app.services.session import Session
 
@@ -99,6 +104,18 @@ async def options(
     google: GoogleIdentityProvider | None = Depends(get_google_provider),  # noqa: B008
 ) -> AuthOptions:
     return AuthOptions(google=google is not None)
+
+
+@router.get("/sign-in-methods", response_model=SignInMethods, responses=_errors)
+async def sign_in_methods(
+    session: Session = Depends(get_current_session),  # noqa: B008
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+) -> SignInMethods:
+    """For the account page; answers whether or not Google_Sign_In is switched on."""
+    account = await db.get(Account, session.account_id)
+    if account is None:
+        raise AuthenticationRequired()
+    return SignInMethods(email=account.has_password, google=await has_google_link(db, account.id))
 
 
 @router.post("/google/start", response_model=GoogleStartResponse, responses=_errors)

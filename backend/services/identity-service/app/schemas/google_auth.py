@@ -14,6 +14,13 @@ class AuthOptions(BaseModel):
     google: bool
 
 
+class SignInMethods(BaseModel):
+    """How the signed-in Account can sign in (4.3): email and password, Google, or both."""
+
+    email: bool
+    google: bool
+
+
 class GoogleStartRequest(BaseModel):
     intent: Literal["sign_in", "sign_up", "link"]
     role: Role | None = None

@@ -71,7 +71,7 @@ Conventions for every task:
 - [ ] 4. API
   - [x] 4.1 Add the endpoints
     - `app/api/google_auth.py`: `GET /auth/options`, `POST /auth/google/start` (binding cookie, Role check before any attempt, `return_to` sanitized), `POST /auth/google/complete` (same token shape as `/login`), `POST /auth/google/role`, `DELETE /auth/google/link`, and `GET /auth/google/fake/authorize` only with the fake provider. Error codes as in design, "Error Handling"; every refusal from requirement 6 is the same `google_sign_in_failed`.
-    - `AccountRead` gains `has_password` and `google_linked`.
+    - `GET /auth/sign-in-methods` returns `{ email, google }` for the account page; `AccountRead` and `/auth/me` stay unchanged (published contract).
     - _Requirements: 1.1, 1.3, 1.4, 2.2, 3.2, 3.3, 4.3, 4.5, 6.1, 7.2, 7.3, 7.5_
   - [ ] 4.2 Test the API and that nothing secret is kept
     - Cookie attributes; HL_Admin and unknown Roles refused on `/start` and `/role`; the `complete` token works on a protected endpoint; refusals do not differ by whether an Account exists; `DELETE /link` with and without a password; after `complete` the attempt has no verifier or nonce, no Google token is stored, and captured log records contain no email, subject or code.
@@ -88,7 +88,7 @@ Conventions for every task:
     - `GoogleCallbackPage` at `/auth/google/callback` (removes `code` from history first; session, choose-role, linked, cancelled and failure branches) and `GoogleRolePage` at `/auth/google/role` (Candidate and Referrer only); both public routes. The Google display name prefills the Candidate registration form.
     - _Requirements: 3.2, 3.5, 3.7, 7.1, 7.2, 7.3, 7.4_
   - [ ] 5.4 Add the sign-in methods section
-    - `AccountPage`: whether a password is set and whether Google is linked; "Link Google" (`intent: link`) and "Remove Google", disabled with an explanation when there is no password.
+    - `AccountPage`: whether a password is set and whether Google is linked (from `GET /auth/sign-in-methods`); "Link Google" (`intent: link`) and "Remove Google", disabled with an explanation when there is no password.
     - _Requirements: 4.3, 4.4, 4.5_
   - [ ] 5.5 Test the Frontend
     - Buttons only when enabled; keyboard and accessible name; right-to-left rendering; every callback branch; the Role page offers no HL_Admin; the account page section including the disabled remove action.
