@@ -29,7 +29,7 @@ Conventions for every task:
     - In the `:root` block of `src/index.css` set the values in the palette table of `design.md`: background, foreground (and card, popover, sidebar foreground), primary (and sidebar primary), secondary, muted, accent (and sidebar accent), muted-foreground, border (and sidebar border), brand, brand-soft, brand-soft-foreground, ring (and sidebar ring) and destructive. Leave `.dark`, `--radius`, chart tokens, `--input` and the narrow-viewport base rule as they are.
     - Run the whole Frontend suite; it must pass with no test edits.
     - _Requirements: 1.1, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.5, 6.2_
-  - [ ] 1.3 Extend the Contrast_Test
+  - [x] 1.3 Extend the Contrast_Test
     - In `src/test/static.test.ts` add the text pairs: brand on muted, brand on brand-soft, brand-foreground on brand at 90% opacity over card (using the file's `over` helper), destructive on muted.
     - Add a check that the oklch lightness of `--destructive` and `--brand` differ by at least 0.08.
     - Confirm the test fails if `--brand` is set back to `#DE3E4D` (check once locally, do not commit that value).
