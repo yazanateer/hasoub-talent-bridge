@@ -191,6 +191,11 @@ midnight, Asia/Jerusalem), `assistant_unavailable` 503 (model failure or timeout
   template for the language with a link to the most related page or to the Asker's threads
   (3.2). Sentences describing an action as done ("I have applied", "approved") are removed
   by a short per-language list of past-tense action patterns (4.2).
+  Sentences that treat a score or band as a gate ("you cannot apply") are removed by a
+  second list (3.5, 4.4). Both lists live in `templates/{lang}.json` under `assistant` and
+  apply in every language at once. It returns a `GroundedAnswer` (`text`, cited `fact_ids`
+  and `help_ids`, `grounded`, `route`); the caller passes the "don't know" help entry and
+  the fallback route.
 - **Action questions** (4.3): the Topic catalog marks action-like intents (apply, withdraw,
   approve, decline, schedule, post, close). For these the Answer is the help entry for that
   action plus a Source_Link to the page where it is done.
