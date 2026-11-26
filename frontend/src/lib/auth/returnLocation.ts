@@ -2,6 +2,8 @@ import type { Role } from "@/lib/auth/authApi";
 import { SIGN_IN_PATH } from "@/lib/auth/navigation";
 import {
   FORGOT_PASSWORD_PATH,
+  GOOGLE_CALLBACK_PATH,
+  GOOGLE_ROLE_PATH,
   REGISTER_PATH,
   RESET_PASSWORD_PATH,
   VERIFY_EMAIL_PATH,
@@ -16,6 +18,8 @@ const AUTH_SCREENS = new Set([
   VERIFY_EMAIL_PATH,
   FORGOT_PASSWORD_PATH,
   RESET_PASSWORD_PATH,
+  GOOGLE_CALLBACK_PATH,
+  GOOGLE_ROLE_PATH,
 ]);
 
 /**

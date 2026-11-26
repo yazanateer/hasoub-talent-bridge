@@ -885,6 +885,8 @@ or `redirect`.
 | `/verify-email` | public | missing page | public | R2 (email link) |
 | `/forgot-password` | public | missing page | public | R3.1 |
 | `/reset-password` | public | missing page | public | R3.5-3.12 (email link) |
+| `/auth/google/callback` | public | missing page | public | google-sign-in 5.3: Google sends the browser back here |
+| `/auth/google/role` | public | missing page | public | google-sign-in 5.3: Role choice after a first Google sign-in |
 | `*` | public, any | missing page | public | Not-found page (R5.15) |
 | `/account` | any | layout alignment required | menu:account | Remove role links (R8.11); email via `BidiText` |
 | `/not-authorized` | any | layout alignment required | redirect | Render inside the shell with the user's nav |

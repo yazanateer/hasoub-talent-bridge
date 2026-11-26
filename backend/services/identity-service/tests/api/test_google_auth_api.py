@@ -430,6 +430,8 @@ async def test_the_fake_page_escapes_its_values_and_only_returns_home(h: Harness
     )
 
     assert page.status_code == 200 and "<script>x</script>" not in page.text
+    # Cancel must work with the email field still empty.
+    assert re.search(r'value="cancel"[^>]*formnovalidate', page.text)
     assert foreign.status_code == 404
     assert parse_qs(urlsplit(cancel.headers["location"]).query)["error"] == ["access_denied"]
 

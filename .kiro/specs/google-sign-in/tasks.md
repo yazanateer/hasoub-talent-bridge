@@ -84,7 +84,7 @@ Conventions for every task:
   - [x] 5.2 Add the Google button to sign-in and sign-up
     - `components/auth/GoogleSignInButton.tsx` following Google's button guidelines (static "G" mark asset, i18n label, accessible name, pending state); on `SignInPage` above the form with an "or" divider; on `RegisterPage` using the selected Role, showing the existing Role error when none is selected. Hidden when `google` is false.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 3.1, 8.2_
-  - [ ] 5.3 Add the callback and the Role choice
+  - [x] 5.3 Add the callback and the Role choice
     - `GoogleCallbackPage` at `/auth/google/callback` (removes `code` from history first; session, choose-role, linked, cancelled and failure branches) and `GoogleRolePage` at `/auth/google/role` (Candidate and Referrer only); both public routes. The Google display name prefills the Candidate registration form.
     - _Requirements: 3.2, 3.5, 3.7, 7.1, 7.2, 7.3, 7.4_
   - [ ] 5.4 Add the sign-in methods section

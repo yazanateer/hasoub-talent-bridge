@@ -7,6 +7,8 @@ import type { Role } from "@/lib/auth/authApi";
 import { NOT_AUTHORIZED_PATH, SIGN_IN_PATH } from "@/lib/auth/navigation";
 import {
   FORGOT_PASSWORD_PATH,
+  GOOGLE_CALLBACK_PATH,
+  GOOGLE_ROLE_PATH,
   REGISTER_PATH,
   RESET_PASSWORD_PATH,
   VERIFY_EMAIL_PATH,
@@ -103,6 +105,16 @@ export const ROUTES: readonly AppRoute[] = [
     path: RESET_PASSWORD_PATH,
     access: "public",
     titleKey: "pageTitles.resetPassword",
+  },
+  {
+    path: GOOGLE_CALLBACK_PATH,
+    access: "public",
+    titleKey: "pageTitles.googleCallback",
+  },
+  {
+    path: GOOGLE_ROLE_PATH,
+    access: "public",
+    titleKey: "pageTitles.googleRole",
   },
   { path: ACCOUNT_PATH, access: "any", titleKey: "pageTitles.account" },
   {
