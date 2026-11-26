@@ -14,7 +14,7 @@
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
   --font-sans:
     "Noto Sans Variable", "Noto Sans Arabic Variable",
     "Noto Sans Hebrew Variable", system-ui, sans-serif;
