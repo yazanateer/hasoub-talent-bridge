@@ -309,6 +309,73 @@ in this PR and the PRD gains a short addendum.
   Kabajah and HL; which companies first; how often to read; who reviews the
   queue. It needs a scheduled worker, so it follows `infra-baseline`.
 
+**`skill-gap-insights`** (proposed slice 11g; depends on 10, 7; raised in the
+mentor meeting, 2026-11-26)
+
+- What: for a Candidate, the skills that open jobs ask for and their confirmed
+  profile does not show, ranked by how many jobs ask for them, with how many jobs
+  would move up a band if the skill were shown, each count linking to the jobs.
+  For HL_Admin, the same across all Candidates and jobs, without names, as input
+  for which HasoubLabs courses and workshops to run; a skill can link to a
+  HasoubLabs course.
+- Where: ai-matching-service, from the gaps the scorer already computes; no new
+  model call is needed for the counts.
+- Filters it must keep: bands are a guide, never a gate, so the wording is "these
+  jobs would move to a higher band", never "you would be accepted"; a Candidate
+  sees only their own gaps; HL sees aggregates only; the AI never suggests
+  claiming a skill.
+- Open questions: which HasoubLabs courses exist and where they are listed.
+
+**`referral-requests`** (proposed slice 11h; depends on 7, 8, 9; raised in the
+mentor meeting, 2026-11-26)
+
+- What: an approved Candidate asks for a referral on a referral job; HL reviews
+  the request and forwards it to the Referrer; the Candidate and HL see its
+  status (requested, with HL, sent to the referrer, referred, declined), and every
+  change is on the timeline.
+- Where: application-service (the request is part of the application journey),
+  with threads for the conversation.
+- Filters it must keep: Referrers never see the candidate pool, only the requests
+  HL forwards; no candidate-referrer thread (PRD); the application itself stays on
+  the company's site.
+- Open questions: does the Referrer answer in the platform or by email; how many
+  open requests a Candidate may have.
+
+**`public-job-board`** (proposed slice 11i; depends on 7, 10, 11e)
+
+- What: the public landing page lists open jobs without sign-in (title, company,
+  location, seniority, closing date, whether a referral is available; never the
+  referrer or the referral link). A visitor can upload a CV to see matches; to
+  see them, apply or ask for a referral they sign in, with Google or email.
+- Where: job-service (a public read of open jobs), ai-matching-service (matches
+  for a newly confirmed CV), frontend.
+- Filters it must keep: it changes the rule that only Approved_Active Candidates
+  browse jobs (referrers-and-jobs), so it needs a PRD addendum; applying still
+  needs HasoubLabs' approval; scores stay a guide.
+- Open questions: do referral jobs appear publicly; may a not-yet-approved
+  Candidate see their matches (proposed: yes).
+
+**`job-alerts`** (proposed slice 11j; depends on 3, 10)
+
+- What: an email to a Candidate when a new job matches them in the Recommended
+  band, at most daily, with an opt-out; WhatsApp later.
+- Where: ai-matching-service decides, the transactional email capability sends.
+- Open questions: frequency; WhatsApp needs an approved business number.
+
+### Plan to 15 December 2026 (deadline from the mentor meeting, 2026-11-26)
+
+1. By 3 December: finish `google-sign-in` (task groups 2 to 6).
+2. By 4 December: a clickable mockup of the open landing page with CV upload,
+   referral requests, skill-gap insights and the admin dashboard.
+3. 4 to 12 December: specs and implementation of `referral-requests` (11h),
+   `admin-dashboard-and-analytics` (11) and `skill-gap-insights` (11g).
+4. 13 to 15 December: a mobile check of the main screens, demo preparation and
+   buffer.
+
+After 15 December: `public-job-board` (11i), `job-alerts` (11j), the rest of
+`ai-help-assistant` (task groups 4 to 7) and `external-job-feed` (11f). A native
+mobile app stays out of V1 (PRD); the web app stays responsive.
+
 Build order if accepted: 11b first (no PRD conflict, uses data that already
 exists), then 11a, then 11c and 11d, which depend on HL's answers above.
 
