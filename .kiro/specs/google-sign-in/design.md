@@ -163,8 +163,10 @@ resolve(identity, attempt) -> Outcome
 
 - The Role is never read from Google; the only Role inputs are the stored `attempt.role` and the
   Role choice in step 5, both limited to `Candidate`/`Referrer` (2.9, 3.3, 3.4).
-- `choose_role(ticket, role)`: the ticket is the attempt id plus a one-time secret returned only
-  in the `choose_role` outcome; it is valid until the attempt's expiry and once. Creates the
+- `choose_role(ticket, role)`: the ticket is a random one-time secret, stored only as a hash on
+  the attempt and returned only in the `choose_role` outcome; it is valid until the attempt's
+  expiry and once. Every refusal of the store is `GoogleSignInFailed` with a reason kept for the
+  Audit_Log only. Creates the
   Account as above.
 - `unlink(account)`: refuses with `password_required` when the Account has no usable password
   (4.5); otherwise deletes the Linked_Identity and audits `GOOGLE_UNLINKED` (4.4, 3.9).
