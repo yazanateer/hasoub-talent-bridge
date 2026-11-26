@@ -33,9 +33,9 @@ Conventions for every task:
     - `app/services/auth_provider/google.py`: `GoogleIdentity`, `GoogleIdentityProvider`, `GoogleRefused`, `GoogleUnavailable`, and a factory selected by `GOOGLE_PROVIDER`.
     - `app/services/auth_provider/google_fake.py`: `FakeGoogleProvider` with signed short-lived codes that carry the identity, nonce and code challenge.
     - _Requirements: 9.1, 9.2, 9.3, 9.5, 5.1, 5.2_
-  - [ ] 1.2 Add the Google OpenID Connect provider
-    - `app/services/auth_provider/google_oidc.py`: authorization URL with scopes `openid email profile`, PKCE S256, `state` and `nonce`; `exchange` posts to the token endpoint with `httpx` (timeout from settings) and verifies the ID token with `PyJWT` and a cached `PyJWKClient` (issuer, audience, expiry, nonce). The access token in the response is never read or kept.
-    - Move `httpx` from the dev group to the main dependencies of identity-service.
+  - [x] 1.2 Add the Google OpenID Connect provider
+    - `app/services/auth_provider/google_oidc.py`: authorization URL with scopes `openid email profile`, PKCE S256, `state` and `nonce`; `exchange` posts to the token endpoint with `httpx` (timeout from settings) and verifies the ID token with `PyJWT` against Google's keys, fetched with the same `httpx` client and cached (issuer, audience, expiry, nonce). The access token in the response is never read or kept.
+    - Move `httpx` from the dev group to the main dependencies of identity-service; add PyJWT's `crypto` extra for RS256.
     - _Requirements: 5.1, 5.2, 5.3, 6.4, 7.2, 9.4_
   - [ ] 1.3 Test the provider contract
     - One contract test run against both providers (OIDC through a local JWKS and token endpoint on `httpx.MockTransport`): a good code returns the identity; a wrong verifier, wrong nonce, expired code, foreign audience or foreign issuer raises `GoogleRefused`; a timeout or 5xx raises `GoogleUnavailable`. Settings validation tests for the startup checks.

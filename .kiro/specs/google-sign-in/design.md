@@ -101,7 +101,8 @@ class GoogleIdentityProvider(Protocol):
   `APP_ENV=dev`, the service's existing environment switch (9.3).
 - **`OidcGoogleProvider`** (`google_oidc.py`, `GOOGLE_PROVIDER=google`): Google's published endpoints;
   `exchange` posts the code and verifier to the token endpoint with `httpx`, then verifies the
-  ID token with `PyJWT` against Google's JWKS (`PyJWKClient`, cached): issuer
+  ID token with `PyJWT` against Google's JWKS (fetched with the same `httpx` client, so tests can
+  serve it from `httpx.MockTransport`; cached for an hour, refreshed once for an unknown key id): issuer
   `https://accounts.google.com`, audience `GOOGLE_CLIENT_ID`, expiry, and nonce. Scopes are
   exactly `openid email profile` (5.1, 5.2). The access token in the response is never read or
   stored (5.3). A timeout of `GOOGLE_HTTP_TIMEOUT_SECONDS` applies; a failure raises
@@ -110,8 +111,9 @@ class GoogleIdentityProvider(Protocol):
   Cognito hosted UI with `identity_provider=Google`; the subject comes from the `identities`
   claim. Listed so the interface is checked against it now (9.2).
 
-Both libraries are existing dependencies of identity-service (`pyjwt`, `httpx` moves from the
-dev group to the main dependencies).
+Both libraries are existing dependencies of identity-service: `httpx` moves from the dev group
+to the main dependencies, and `pyjwt` gains its `crypto` extra (the `cryptography` package,
+permissive licence), which RS256 verification of Google's ID tokens needs.
 
 #### `GoogleAttempt` store (`app/services/google/attempts.py`)
 

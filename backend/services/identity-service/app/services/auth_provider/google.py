@@ -3,14 +3,14 @@
 ``GoogleIdentityProvider`` is the only seam through which identity-service talks
 to Google (or to a stand-in). It turns Google's one-time ``code`` into a verified
 ``GoogleIdentity``; every decision about Accounts happens outside it. Like the
-auth provider, it lives in this package so provider SDKs (PyJWT, later httpx for
+auth provider, it lives in this package so provider SDKs (PyJWT, and httpx for
 Google itself) stay inside one boundary.
 
 Implementations, chosen by ``GOOGLE_PROVIDER``:
 
 - ``fake``: ``FakeGoogleProvider``, for local development and every test; refused
   outside ``APP_ENV=dev``.
-- ``google``: Google's OpenID Connect endpoints (google-sign-in task 1.2).
+- ``google``: ``OidcGoogleProvider``, Google's OpenID Connect endpoints.
 - ``cognito``: the Cognito user pool's Google federation, added by
   ``infra-baseline``.
 
@@ -114,8 +114,13 @@ def build_google_provider(settings: Settings) -> GoogleIdentityProvider | None:
         ]
         if missing:
             raise GoogleConfigError(f"GOOGLE_PROVIDER=google needs {', '.join(missing)}")
-        # The OpenID Connect implementation arrives with google-sign-in task 1.2.
-        raise GoogleConfigError("GOOGLE_PROVIDER=google is not available yet")
+        from app.services.auth_provider.google_oidc import OidcGoogleProvider
+
+        return OidcGoogleProvider(
+            client_id=settings.google_client_id.strip(),
+            client_secret=settings.google_client_secret.get_secret_value().strip(),
+            timeout_seconds=settings.google_http_timeout_seconds,
+        )
     raise GoogleConfigError(
         f"GOOGLE_PROVIDER={settings.google_provider!r} is not known; "
         f"expected one of: {', '.join(KNOWN_GOOGLE_PROVIDERS)}"
