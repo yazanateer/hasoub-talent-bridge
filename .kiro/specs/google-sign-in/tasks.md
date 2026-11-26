@@ -98,7 +98,7 @@ Conventions for every task:
   - [x] 6.1 Turn it on in the demo and add the end-to-end test
     - Local demo and README: `GOOGLE_SIGN_IN_ENABLED=true` with the fake provider. `backend/tests/e2e`: sign up as a Candidate with Google, land on the registration form with the name filled, sign out, sign in with Google to the same Account, then replay the callback and see it refused.
     - _Requirements: 9.3, 10.1, 10.4, 10.6_
-  - [ ]* 6.2 Check real Google on localhost (only with a Google OAuth client)
+  - [x]* 6.2 Check real Google on localhost (only with a Google OAuth client)
     - With a client id and secret in the local `.env` (never committed), sign up and sign in with a real Google account on `http://localhost:5173`, and record the result in the pull request.
     - _Requirements: 9.4_
 
