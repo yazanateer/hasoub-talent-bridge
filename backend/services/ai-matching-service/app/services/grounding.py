@@ -14,6 +14,12 @@ A sentence of the reason, and a guidance tip, is dropped when it names something
 the input does not contain: a skill of the vocabulary, a number, or a name-like
 token (a capitalised or all-capitals word, which is how an employer, a degree or
 a product usually appears). The check can only remove text, never add any.
+
+``ground_answer`` applies the same token checks to an Assistant Answer, sentence
+by sentence, against the Facts and help entries each sentence cites (ai-help-
+assistant 3.1, 3.3). It also removes sentences that claim an action was done
+(4.2) or treat a score as a gate (4.4), and puts the band next to a score
+(3.5). The one thing it adds is that band, worded from our own templates.
 """
 
 import re
@@ -26,12 +32,18 @@ from app.services.model_client import (
     LANGUAGES,
     MAX_GUIDANCE_ITEMS,
     MAX_REASON_SENTENCES,
+    AnswerDraft,
+    AnswerFact,
+    AnswerHelp,
+    AnswerSentence,
     DraftItem,
     ExplanationDraft,
     GuidanceDraft,
     GuidanceKind,
+    Lang,
     ProfileFacts,
     load_templates,
+    word_facts,
 )
 from app.services.scorer import (
     EvidenceRef,
@@ -371,3 +383,152 @@ def ground_guidance(
             )
         )
     return items
+
+
+# --- the Assistant ----------------------------------------------------------------
+
+_SCORE_LABELS = frozenset({"match.score", "ranking.score"})
+
+
+@dataclass(frozen=True)
+class GroundedAnswer:
+    """An Answer that may be shown: each sentence traced to this request's context.
+
+    ``fact_ids`` are the Facts the kept sentences cite, for the Source_Links (3.4).
+    ``grounded`` is False when nothing survived and the Answer is the "don't know"
+    text; ``route`` then names where the Asker can find out (3.2).
+    """
+
+    text: str
+    fact_ids: tuple[str, ...] = ()
+    help_ids: tuple[str, ...] = ()
+    grounded: bool = True
+    route: str | None = None
+    dropped: int = 0
+
+
+@lru_cache
+def _phrases(key: str) -> tuple[str, ...]:
+    """A phrase list of every language, folded: a model may answer in a mix."""
+    return tuple(
+        dict.fromkeys(
+            fold(phrase)
+            for language in LANGUAGES
+            for phrase in load_templates(language)["assistant"][key]
+        )
+    )
+
+
+def _has_phrase(folded: str, phrases: Iterable[str]) -> bool:
+    for phrase in phrases:
+        if phrase.isascii():
+            if re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", folded):
+                return True
+        elif phrase in folded:
+            return True
+    return False
+
+
+def _admits_sentence(
+    text: str, facts: Sequence[AnswerFact], help_entries: Sequence[AnswerHelp]
+) -> bool:
+    folded = fold(text)
+    # Our own help text, quoted as it stands, is grounded by definition.
+    if help_entries and any(folded in fold(entry.text) for entry in help_entries):
+        return True
+    # A cited value may itself hold such words ("I applied" as a thread subject);
+    # only the words around the data count.
+    around = folded
+    for fact in facts:
+        if value := fold(fact.value):
+            around = around.replace(value, " ")
+    if _has_phrase(around, _phrases("done_phrases")):
+        return False
+    if _has_phrase(around, _phrases("gate_phrases")):
+        return False
+    allowed = _allowed([*(fact.value for fact in facts), *(entry.text for entry in help_entries)])
+    return all(allowed.admits(part) for part in split_sentences(text))
+
+
+def _bands_for_scores(
+    facts: Sequence[AnswerFact], by_id: dict[str, AnswerFact], language: Lang
+) -> tuple[bool, AnswerSentence | None]:
+    """Whether a sentence may stay, and the band sentence it needs next to it.
+
+    A score is shown only with its band (3.5): the band of the same entry is
+    added when the sentence does not cite it; with no band to add, the sentence
+    goes.
+    """
+    cited = {fact.id for fact in facts}
+    missing: list[AnswerFact] = []
+    for fact in facts:
+        if fact.label not in _SCORE_LABELS:
+            continue
+        band_id = f"{fact.id.rpartition('.')[0]}.band"
+        if band_id in cited:
+            continue
+        band = by_id.get(band_id)
+        if band is None:
+            return False, None
+        missing.append(band)
+    return True, word_facts(missing, language) if missing else None
+
+
+def ground_answer(
+    draft: AnswerDraft,
+    *,
+    facts: Sequence[AnswerFact],
+    help: Sequence[AnswerHelp],
+    language: Lang,
+    dont_know: AnswerHelp,
+    fallback_route: str | None = None,
+) -> GroundedAnswer:
+    """The Answer that may be shown for ``draft``, given this request's context.
+
+    A sentence is kept only when it cites at least one Fact or help entry of
+    this request and names no skill, number or name-like token absent from what
+    it cites; sentences that claim an action was done or treat a score as a
+    gate are removed. When nothing is left, the Answer is ``dont_know`` with
+    ``fallback_route`` (3.2).
+    """
+    fact_by_id = {fact.id: fact for fact in facts}
+    help_by_id = {entry.id: entry for entry in help}
+    kept: list[AnswerSentence] = []
+    dropped = 0
+    for sentence in draft.sentences:
+        text = sentence.text.strip()
+        cited_facts = [fact_by_id[i] for i in dict.fromkeys(sentence.fact_ids) if i in fact_by_id]
+        cited_help = [help_by_id[i] for i in dict.fromkeys(sentence.help_ids) if i in help_by_id]
+        if not text or not (cited_facts or cited_help):
+            dropped += 1
+            continue
+        if not _admits_sentence(text, cited_facts, cited_help):
+            dropped += 1
+            continue
+        keep, band = _bands_for_scores(cited_facts, fact_by_id, language)
+        if not keep:
+            dropped += 1
+            continue
+        kept.append(
+            AnswerSentence(
+                text=text,
+                fact_ids=tuple(fact.id for fact in cited_facts),
+                help_ids=tuple(entry.id for entry in cited_help),
+            )
+        )
+        if band is not None:
+            kept.append(band)
+    if not kept:
+        return GroundedAnswer(
+            text=dont_know.text,
+            help_ids=(dont_know.id,),
+            grounded=False,
+            route=fallback_route,
+            dropped=dropped,
+        )
+    return GroundedAnswer(
+        text=" ".join(sentence.text for sentence in kept),
+        fact_ids=tuple(dict.fromkeys(i for sentence in kept for i in sentence.fact_ids)),
+        help_ids=tuple(dict.fromkeys(i for sentence in kept for i in sentence.help_ids)),
+        dropped=dropped,
+    )

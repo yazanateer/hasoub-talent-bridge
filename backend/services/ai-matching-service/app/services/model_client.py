@@ -445,6 +445,15 @@ def _fact_sentence(
     return AnswerSentence(text=text, fact_ids=ids)
 
 
+def word_facts(members: Sequence[AnswerFact], language: Lang) -> AnswerSentence:
+    """One sentence for Facts that belong together, worded by our own templates.
+
+    Grounding uses it to add a band next to a score (ai-help-assistant 3.5).
+    """
+    templates = load_templates(language)
+    return _fact_sentence(members, templates["assistant"], templates["bands"])
+
+
 class StubModelClient:
     """Deterministic, offline implementation for local development and tests.
 

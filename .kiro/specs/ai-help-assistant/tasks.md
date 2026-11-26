@@ -72,7 +72,7 @@ Conventions for every task:
     - Add `route_question` and `answer` to the `ModelClient` Protocol with their draft types (`RouteDraft`, `AnswerDraft` with sentences citing fact and help ids).
     - Implement both in `StubModelClient`: keyword routing per language and templated sentences from `app/data/templates/{lang}.json` filled with Fact values; answers kept within the panel length.
     - _Requirements: 1.2, 1.3, 3.6, 7.1, 8.3, 8.4_
-  - [ ] 3.3 Ground the answer
+  - [x] 3.3 Ground the answer
     - `ground_answer` in `app/services/grounding.py`: keep a sentence only if it cites a Fact or help id present in this request and every number, skill and name-like token appears in what it cites; add the band to any score sentence; remove past-tense action sentences by a per-language list; fall back to the "don't know" text with a link when nothing survives.
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 4.2, 4.4_
   - [ ] 3.4 Test grounding and the stub
