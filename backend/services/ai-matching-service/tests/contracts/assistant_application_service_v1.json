@@ -1,0 +1,293 @@
+{
+  "components": {
+    "AdminApplicationPage": {
+      "properties": {
+        "active_count": {
+          "title": "Active Count",
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ApplicationAdminListItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor",
+        "active_count"
+      ],
+      "title": "AdminApplicationPage",
+      "type": "object"
+    },
+    "ApplicationAdminListItem": {
+      "properties": {
+        "candidate": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CandidateSummaryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate_account_id": {
+          "format": "uuid",
+          "title": "Candidate Account Id",
+          "type": "string"
+        },
+        "candidate_details_available": {
+          "title": "Candidate Details Available",
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "job": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/JobSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "job_details_available": {
+          "title": "Job Details Available",
+          "type": "boolean"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "needs_attention": {
+          "title": "Needs Attention",
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "#/components/schemas/ApplicationStatus"
+        },
+        "status_changed_at": {
+          "format": "date-time",
+          "title": "Status Changed At",
+          "type": "string"
+        },
+        "submission_marker_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Submission Marker At"
+        }
+      },
+      "required": [
+        "id",
+        "job_id",
+        "candidate_account_id",
+        "status",
+        "needs_attention",
+        "created_at",
+        "status_changed_at",
+        "submission_marker_at",
+        "job",
+        "job_details_available",
+        "candidate",
+        "candidate_details_available"
+      ],
+      "title": "ApplicationAdminListItem",
+      "type": "object"
+    },
+    "ApplicationCandidateRead": {
+      "properties": {
+        "allowed_statuses": {
+          "items": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "title": "Allowed Statuses",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "job": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/JobSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "job_details_available": {
+          "title": "Job Details Available",
+          "type": "boolean"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/ApplicationStatus"
+        },
+        "status_changed_at": {
+          "format": "date-time",
+          "title": "Status Changed At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "job_id",
+        "status",
+        "created_at",
+        "status_changed_at",
+        "allowed_statuses",
+        "job",
+        "job_details_available"
+      ],
+      "title": "ApplicationCandidateRead",
+      "type": "object"
+    },
+    "ApplicationStatus": {
+      "enum": [
+        "Interested",
+        "Submitted",
+        "Interviewing",
+        "Offer",
+        "Hired",
+        "Rejected",
+        "Withdrawn",
+        "Declined_By_Candidate",
+        "Stale"
+      ],
+      "title": "ApplicationStatus",
+      "type": "string"
+    },
+    "CandidateSummaryRead": {
+      "properties": {
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "lifecycle_state": {
+          "title": "Lifecycle State",
+          "type": "string"
+        },
+        "record_id": {
+          "format": "uuid",
+          "title": "Record Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "full_name",
+        "lifecycle_state"
+      ],
+      "title": "CandidateSummaryRead",
+      "type": "object"
+    },
+    "JobSummary": {
+      "description": "The Job fields shown next to an Application, read from the Job_Read_Contract\nper request and never stored (13.2).",
+      "properties": {
+        "application_link": {
+          "title": "Application Link",
+          "type": "string"
+        },
+        "company_name": {
+          "title": "Company Name",
+          "type": "string"
+        },
+        "is_open": {
+          "title": "Is Open",
+          "type": "boolean"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "company_name",
+        "is_open",
+        "application_link"
+      ],
+      "title": "JobSummary",
+      "type": "object"
+    },
+    "Page_ApplicationCandidateRead_": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ApplicationCandidateRead"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "title": "Page[ApplicationCandidateRead]",
+      "type": "object"
+    }
+  },
+  "responses": {
+    "/admin/applications": {
+      "$ref": "#/components/schemas/AdminApplicationPage"
+    },
+    "/candidate/applications": {
+      "$ref": "#/components/schemas/Page_ApplicationCandidateRead_"
+    }
+  }
+}

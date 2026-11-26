@@ -1,0 +1,184 @@
+{
+  "components": {
+    "ApprovalState": {
+      "description": "Referrer_Profile approval state (referrers-and-jobs). Carried only here, never as a Role.",
+      "enum": [
+        "Pending_Approval",
+        "Approved",
+        "Declined"
+      ],
+      "title": "ApprovalState",
+      "type": "string"
+    },
+    "ReferrerProfileAdmin": {
+      "description": "HL_Admin view. ``email`` is the Account's email, joined, never stored on the profile.",
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "title": "Account Id",
+          "type": "string"
+        },
+        "approval_state": {
+          "$ref": "#/components/schemas/ApprovalState"
+        },
+        "company_name": {
+          "title": "Company Name",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decided At"
+        },
+        "decided_by": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decided By"
+        },
+        "decline_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decline Message"
+        },
+        "email": {
+          "title": "Email",
+          "type": "string"
+        },
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "job_title": {
+          "title": "Job Title",
+          "type": "string"
+        },
+        "profile_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile Url"
+        }
+      },
+      "required": [
+        "account_id",
+        "email",
+        "full_name",
+        "company_name",
+        "job_title",
+        "profile_url",
+        "approval_state",
+        "decline_message",
+        "created_at",
+        "decided_at",
+        "decided_by"
+      ],
+      "title": "ReferrerProfileAdmin",
+      "type": "object"
+    },
+    "ReferrerProfileSelf": {
+      "description": "The Referrer's own view. ``decline_message`` is set only when Declined.",
+      "properties": {
+        "approval_state": {
+          "$ref": "#/components/schemas/ApprovalState"
+        },
+        "company_name": {
+          "title": "Company Name",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decline_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decline Message"
+        },
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "job_title": {
+          "title": "Job Title",
+          "type": "string"
+        },
+        "profile_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile Url"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "full_name",
+        "company_name",
+        "job_title",
+        "profile_url",
+        "approval_state",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ReferrerProfileSelf",
+      "type": "object"
+    }
+  },
+  "responses": {
+    "/admin/referrers/queue": {
+      "items": {
+        "$ref": "#/components/schemas/ReferrerProfileAdmin"
+      },
+      "title": "Response Approval Queue Admin Referrers Queue Get",
+      "type": "array"
+    },
+    "/referrers/me/profile": {
+      "$ref": "#/components/schemas/ReferrerProfileSelf"
+    }
+  }
+}

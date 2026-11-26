@@ -41,7 +41,7 @@ Conventions for every task:
     - Counting per day across midnight, refusal at the limit with `retry_after`, length limits, `remaining_today`, the switched-off service (status shows disabled; the Question refusal is tested in 4.2, where the route exists), the validator refusing `assistant_keep_conversations=true`.
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 6.1, 9.4_
 
-- [ ] 2. Topics, projections and sources
+- [x] 2. Topics, projections and sources
   - [x] 2.1 Add the Topic catalog
     - `app/services/assistant/topics.py`: the Topic ids per Role from the design table, the action intents (apply, withdraw, approve, decline, schedule, post, close) with their help entry and Frontend route, and a filter that drops any Topic outside the Asker's Role.
     - _Requirements: 2.1, 2.3, 2.5, 2.6, 4.3_
@@ -56,7 +56,7 @@ Conventions for every task:
     - `app/services/assistant/context.py`: for each chosen Topic, call its source (or, for `my_matches`, `my_guidance`, `job_ranking`, `candidate_matches`, the existing `MatchService` and `GuidanceService` with the Session) and turn the projection into Facts (`id`, `topic`, `label`, `value`, `route`) with routes from a fixed map of Frontend paths.
     - Resolve entity mentions only against lists the Asker can read; an unresolved mention yields no entity. A failed or timed-out source yields no Facts and a marker that this part is unavailable.
     - _Requirements: 2.1, 2.3, 2.5, 2.6, 2.8, 3.4, 8.2_
-  - [ ] 2.5 Test scope, projections and source contracts
+  - [x] 2.5 Test scope, projections and source contracts
     - Projections: every declared field is in an allowlist; `CandidateFileForAssistant` has no field whose name contains `note`, `assessment`, `outcome`, `write_up` or `deletion`.
     - Scope per Role with fake sources that record calls: each Role reaches only its own sources with its own token.
     - A fake admin file containing a human-only note with a unique marker: the marker is absent from every Fact.
