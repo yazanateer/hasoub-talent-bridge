@@ -28,13 +28,13 @@ Conventions for every task:
 ## Tasks
 
 - [ ] 1. Settings and the Google provider
-  - [ ] 1.1 Add the settings, the interface and the fake provider
+  - [x] 1.1 Add the settings, the interface and the fake provider
     - `app/core/config.py` and `.env.example`: `GOOGLE_SIGN_IN_ENABLED`, `GOOGLE_PROVIDER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_ATTEMPT_TTL_SECONDS`, `GOOGLE_HTTP_TIMEOUT_SECONDS`, `GOOGLE_AUTO_LINK`, `GOOGLE_ADMIN_ALLOWED` with the design's defaults; startup refuses `google` without a client id or secret and `fake` in production.
-    - `app/services/google/provider.py`: `GoogleIdentity`, `GoogleIdentityProvider`, `GoogleRefused`, `GoogleUnavailable`, and a factory selected by `GOOGLE_PROVIDER`.
-    - `app/services/google/fake.py`: `FakeGoogleProvider` with signed short-lived codes that carry the identity, nonce and code challenge.
+    - `app/services/auth_provider/google.py`: `GoogleIdentity`, `GoogleIdentityProvider`, `GoogleRefused`, `GoogleUnavailable`, and a factory selected by `GOOGLE_PROVIDER`.
+    - `app/services/auth_provider/google_fake.py`: `FakeGoogleProvider` with signed short-lived codes that carry the identity, nonce and code challenge.
     - _Requirements: 9.1, 9.2, 9.3, 9.5, 5.1, 5.2_
   - [ ] 1.2 Add the Google OpenID Connect provider
-    - `app/services/google/oidc.py`: authorization URL with scopes `openid email profile`, PKCE S256, `state` and `nonce`; `exchange` posts to the token endpoint with `httpx` (timeout from settings) and verifies the ID token with `PyJWT` and a cached `PyJWKClient` (issuer, audience, expiry, nonce). The access token in the response is never read or kept.
+    - `app/services/auth_provider/google_oidc.py`: authorization URL with scopes `openid email profile`, PKCE S256, `state` and `nonce`; `exchange` posts to the token endpoint with `httpx` (timeout from settings) and verifies the ID token with `PyJWT` and a cached `PyJWKClient` (issuer, audience, expiry, nonce). The access token in the response is never read or kept.
     - Move `httpx` from the dev group to the main dependencies of identity-service.
     - _Requirements: 5.1, 5.2, 5.3, 6.4, 7.2, 9.4_
   - [ ] 1.3 Test the provider contract

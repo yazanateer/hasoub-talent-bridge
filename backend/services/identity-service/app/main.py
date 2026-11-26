@@ -11,6 +11,7 @@ from app.api.router import api_router
 from app.core.config import Settings, check_internal_api_key, get_settings
 from app.db.session import get_sessionmaker
 from app.services.auth_provider import build_auth_provider
+from app.services.auth_provider.google import build_google_provider
 from app.services.email_delivery import SqlDeliveryStore
 from app.services.notifications import EmailTokenNotifier, LoggingTokenNotifier, TokenNotifier
 from app.services.referrer_notifications import (
@@ -75,6 +76,8 @@ def create_app() -> FastAPI:
         debug=settings.app_env == "dev",
     )
     application.state.auth_provider = auth_provider
+    # None while GOOGLE_SIGN_IN_ENABLED is false; a bad Google setting fails startup.
+    application.state.google_provider = build_google_provider(settings)
     # Resolved once per process; an unknown TOKEN_NOTIFIER or EMAIL_SENDER fails startup.
     token_notifier, referrer_notifier = build_notifiers(settings)
     application.state.token_notifier = token_notifier
