@@ -42,5 +42,299 @@
         "why": "أي دور استُخدمت فيه المهارات، مدفوعًا أو تطوعيًا، يُظهرها عمليًا."
       }
     }
+  },
+  "assistant": {
+    "keywords": {
+      "my_status": [
+        "وضعي",
+        "حالتي",
+        "حالة تسجيلي",
+        "وين وصلت",
+        "انقبلت",
+        "مقبول"
+      ],
+      "my_next_step": [
+        "الخطوة الجاية",
+        "الخطوة التالية",
+        "شو لازم اعمل",
+        "شو بعمل",
+        "ماذا علي"
+      ],
+      "my_profile": [
+        "ملفي الشخصي",
+        "الملف الشخصي",
+        "بروفايل",
+        "تفاصيلي"
+      ],
+      "my_cv": [
+        "سيرتي",
+        "السيرة الذاتية",
+        "سيرة ذاتية",
+        "السي في"
+      ],
+      "my_applications": [
+        "طلباتي",
+        "طلبي",
+        "تقديماتي",
+        "قدمت"
+      ],
+      "my_matches": [
+        "ملاءمة",
+        "مناسب",
+        "مناسبة",
+        "تناسبني",
+        "تطابق",
+        "علامة",
+        "درجة"
+      ],
+      "my_guidance": [
+        "نصائح",
+        "نصيحة",
+        "تحسين",
+        "احسن"
+      ],
+      "my_meeting": [
+        "لقاء",
+        "اللقاء الفردي",
+        "موعد",
+        "مواعيد"
+      ],
+      "open_jobs": [
+        "وظائف",
+        "وظيفة",
+        "شغل"
+      ],
+      "my_threads": [
+        "رسائل",
+        "رسالة",
+        "محادثة"
+      ],
+      "my_referrer_status": [
+        "حسابي",
+        "حالتي",
+        "وضعي",
+        "تمت الموافقة"
+      ],
+      "my_referral_jobs": [
+        "وظائفي",
+        "وظيفة",
+        "وظائف"
+      ],
+      "my_referral_counts": [
+        "كم واحد",
+        "كم مرشح",
+        "عدد",
+        "احالات"
+      ],
+      "queues": [
+        "ينتظر",
+        "بانتظار",
+        "قائمة الانتظار",
+        "اليوم"
+      ],
+      "new_registrations": [
+        "تسجيلات جديدة",
+        "سجلوا",
+        "مسجلين جدد"
+      ],
+      "review_queue": [
+        "مراجعة",
+        "قيد المراجعة"
+      ],
+      "referrers_pending": [
+        "محيل",
+        "محيلين"
+      ],
+      "meetings": [
+        "لقاء",
+        "لقاءات",
+        "مواعيد"
+      ],
+      "pending_write_ups": [
+        "ملخص اللقاء",
+        "تلخيص",
+        "نتيجة اللقاء"
+      ],
+      "jobs": [
+        "وظائف",
+        "وظيفة"
+      ],
+      "job_ranking": [
+        "ترتيب",
+        "افضل المرشحين",
+        "انسب",
+        "مين انسب"
+      ],
+      "applications": [
+        "طلبات",
+        "تقديمات",
+        "مقابلات"
+      ],
+      "candidate_summary": [
+        "احكيلي عن",
+        "ملخص عن",
+        "ملف المرشح"
+      ],
+      "candidate_matches": [
+        "وظائف مناسبة",
+        "تطابق"
+      ],
+      "how_it_works": [
+        "كيف",
+        "شو يعني",
+        "ما هو",
+        "ما هي",
+        "اشرح"
+      ]
+    },
+    "action_keywords": {
+      "apply": [
+        "قدملي",
+        "قدم عني",
+        "قدم لي"
+      ],
+      "withdraw": [
+        "اسحب طلبي",
+        "الغي طلبي",
+        "الغاء الطلب"
+      ],
+      "approve": [
+        "وافق على",
+        "اقبل",
+        "اعتمد"
+      ],
+      "decline": [
+        "ارفض",
+        "ارفضه",
+        "ارفضها"
+      ],
+      "schedule": [
+        "احجز",
+        "حدد موعد",
+        "رتب موعد"
+      ],
+      "post": [
+        "انشر",
+        "اضف وظيفة"
+      ],
+      "close": [
+        "اغلق الوظيفة",
+        "سكر الوظيفة"
+      ]
+    },
+    "detail_words": [
+      "تفاصيل",
+      "بالتفصيل",
+      "كلهم",
+      "القائمة كاملة"
+    ],
+    "labels": {
+      "application.candidate": "المرشح",
+      "application.changed_on": "آخر تغيير",
+      "application.company": "الشركة",
+      "application.job": "الوظيفة",
+      "application.status": "الحالة",
+      "applications.active_count": "الطلبات النشطة",
+      "applications.count": "طلباتك",
+      "applications.needs_attention_count": "طلبات تحتاج متابعة",
+      "candidate.name": "المرشح",
+      "candidate.next_step": "الحالة",
+      "candidate.not_found": "المرشح",
+      "candidate.registered_on": "تاريخ التسجيل",
+      "candidate.state": "الحالة",
+      "cv.confirmed_on": "تأكيد السيرة الذاتية",
+      "cv.fact": "من السيرة الذاتية",
+      "cv.status": "حالة السيرة الذاتية",
+      "guidance.cv_not_confirmed": "نصائح السيرة الذاتية",
+      "guidance.job": "نصائح للوظيفة",
+      "guidance.tip": "نصيحة",
+      "guidance.why": "السبب",
+      "job.company": "الشركة",
+      "job.expiry": "مفتوحة حتى",
+      "job.location": "الموقع",
+      "job.referral_available": "إحالة متاحة",
+      "job.referred_count": "مرشحون تمت إحالتهم",
+      "job.seniority": "مستوى الخبرة",
+      "job.source": "المصدر",
+      "job.status": "الحالة",
+      "job.title": "الوظيفة",
+      "jobs.count": "الوظائف",
+      "jobs.open_count": "وظائف مفتوحة",
+      "match.band": "الفئة",
+      "match.count": "التطابقات",
+      "match.cv_not_confirmed": "التطابقات",
+      "match.job": "الوظيفة",
+      "match.reason": "السبب",
+      "match.score": "العلامة",
+      "meeting.candidate_page": "المرشح",
+      "meeting.duration_minutes": "المدة بالدقائق",
+      "meeting.format": "الشكل",
+      "meeting.proposed_slot": "موعد مقترح",
+      "meeting.request_status": "حالة الجدولة",
+      "meeting.start": "موعد اللقاء",
+      "meeting.status": "حالة اللقاء",
+      "meetings.count": "اللقاءات",
+      "new_registrations.count": "تسجيلات جديدة",
+      "profile.desired_title": "الدور المطلوب",
+      "profile.full_name": "الاسم",
+      "profile.key_skills": "المهارات الأساسية",
+      "profile.location": "الموقع",
+      "profile.preferred_languages": "اللغات",
+      "profile.years_experience": "سنوات الخبرة",
+      "queue.new_registrations": "تسجيلات جديدة",
+      "queue.referrers_pending": "محيلون بانتظار الموافقة",
+      "queue.review": "مرشحون قيد المراجعة",
+      "queue.write_ups_pending": "ملخصات لقاءات بانتظار الإكمال",
+      "ranking.band": "الفئة",
+      "ranking.count": "مرشحون في الترتيب",
+      "ranking.job_not_found": "الوظيفة",
+      "ranking.name": "المرشح",
+      "ranking.score": "العلامة",
+      "referral_jobs.count": "وظائف الإحالة الخاصة بك",
+      "referrer.company": "الشركة",
+      "referrer.name": "المحيل",
+      "referrer.state": "حالة المحيل",
+      "referrer.submitted_on": "تاريخ الطلب",
+      "referrers_pending.count": "محيلون بانتظار الموافقة",
+      "review_queue.count": "مرشحون قيد المراجعة",
+      "thread.last_message_on": "آخر رسالة",
+      "thread.subject": "المحادثة",
+      "threads.count": "المحادثات",
+      "timeline.event": "حدث",
+      "timeline.on": "التاريخ"
+    },
+    "sentences": {
+      "candidate.next_step": "حالتك: {value}. خطوتك التالية في الصفحة المرفقة.",
+      "candidate.not_found": "لم أجد هذا المرشح في قائمة المرشحين.",
+      "guidance.cv_not_confirmed": "سيرتك الذاتية غير مؤكدة بعد، لذلك لا توجد نصائح لها.",
+      "match.cv_not_confirmed": "سيرتك الذاتية غير مؤكدة بعد، لذلك لا توجد علامات ملاءمة.",
+      "ranking.job_not_found": "لم أجد هذه الوظيفة في قائمة الوظائف."
+    },
+    "values": {
+      "Registered": "مسجّل",
+      "Under_Review": "قيد المراجعة",
+      "One_on_One_Scheduled": "تمت جدولة لقاء فردي",
+      "Approved_Active": "مقبول",
+      "Placed": "تم التوظيف",
+      "Declined": "مرفوض",
+      "Interested": "مهتم",
+      "Submitted": "تم التقديم",
+      "Interviewing": "في المقابلات",
+      "Offer": "عرض عمل",
+      "Hired": "تم التوظيف",
+      "Rejected": "مرفوض",
+      "Withdrawn": "تم السحب",
+      "Declined_By_Candidate": "رُفض العرض",
+      "Stale": "بدون تحديث منذ فترة طويلة",
+      "not_registered": "غير مسجّل بعد",
+      "none_uploaded": "لم تُرفع سيرة ذاتية بعد",
+      "none": "لا يوجد بعد",
+      "no_profile": "لا يوجد ملف محيل بعد",
+      "true": "نعم",
+      "false": "لا"
+    },
+    "item_separator": "؛ ",
+    "pair": "{label}: {value}",
+    "sentence_end": "."
   }
 }

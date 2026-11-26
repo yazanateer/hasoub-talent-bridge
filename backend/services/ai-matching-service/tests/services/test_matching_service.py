@@ -13,6 +13,7 @@ from app.clients.notes import AiUsableNote
 from app.core.config import BandThresholds
 from app.models import Band, CandidateSnapshot, JobSnapshot, MatchResult, MatchTaskKind
 from app.schemas.matching import MatchAdmin, MatchSelf, is_self_safe
+from app.services.assistant.topics import Topic
 from app.services.errors import Forbidden, NotFound
 from app.services.invocations import LoggedModelClient
 from app.services.matching import (
@@ -24,6 +25,9 @@ from app.services.matching import (
 )
 from app.services.model_client import (
     LANGUAGES,
+    AnswerDraft,
+    AnswerFact,
+    AnswerHelp,
     ExplanationDraft,
     ExtractedFieldDraft,
     GuidanceDraft,
@@ -31,6 +35,7 @@ from app.services.model_client import (
     Lang,
     ProfileFacts,
     QueryIntent,
+    RouteDraft,
     StubModelClient,
 )
 from app.services.scorer import Gap, ScoreBreakdown
@@ -73,6 +78,25 @@ class CountingModel:
     async def parse_query(self, *, query: str, jobs: Sequence[JobRef] = ()) -> QueryIntent:
         self.calls += 1
         return await self._stub.parse_query(query=query, jobs=jobs)
+
+    async def route_question(
+        self, *, question: str, role: Role, topics: Sequence[Topic], language: Lang
+    ) -> RouteDraft:
+        self.calls += 1
+        return await self._stub.route_question(
+            question=question, role=role, topics=topics, language=language
+        )
+
+    async def answer(
+        self,
+        *,
+        question: str,
+        language: Lang,
+        facts: Sequence[AnswerFact],
+        help: Sequence[AnswerHelp],
+    ) -> AnswerDraft:
+        self.calls += 1
+        return await self._stub.answer(question=question, language=language, facts=facts, help=help)
 
 
 class _NullSink:

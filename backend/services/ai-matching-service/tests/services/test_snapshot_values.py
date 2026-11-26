@@ -14,8 +14,12 @@ from app.clients.jobs import JobRead
 from app.clients.notes import AiUsableNote, NotesRead, notes_fingerprint
 from app.core.config import BandThresholds
 from app.models import CandidateSnapshot, JobSnapshot
+from app.services.assistant.topics import Topic
 from app.services.invocations import LoggedModelClient
 from app.services.model_client import (
+    AnswerDraft,
+    AnswerFact,
+    AnswerHelp,
     ExplanationDraft,
     ExtractedFieldDraft,
     GuidanceDraft,
@@ -23,9 +27,11 @@ from app.services.model_client import (
     Lang,
     ProfileFacts,
     QueryIntent,
+    RouteDraft,
     StubModelClient,
 )
 from app.services.scorer import Gap, ScoreBreakdown, score
+from app.services.session import Role
 from app.services.snapshot import build_candidate, build_job, matching_facts
 from tests.fakes import FakeCandidateWorld, RecordingEmbeddings
 
@@ -277,6 +283,25 @@ class RecordingModel:
     async def parse_query(self, *, query: str, jobs: Sequence[JobRef] = ()) -> QueryIntent:
         self.inputs.append(repr((query, list(jobs))))
         return await self._stub.parse_query(query=query, jobs=jobs)
+
+    async def route_question(
+        self, *, question: str, role: Role, topics: Sequence[Topic], language: Lang
+    ) -> RouteDraft:
+        self.inputs.append(repr((question, role, list(topics))))
+        return await self._stub.route_question(
+            question=question, role=role, topics=topics, language=language
+        )
+
+    async def answer(
+        self,
+        *,
+        question: str,
+        language: Lang,
+        facts: Sequence[AnswerFact],
+        help: Sequence[AnswerHelp],
+    ) -> AnswerDraft:
+        self.inputs.append(repr((question, list(facts), list(help))))
+        return await self._stub.answer(question=question, language=language, facts=facts, help=help)
 
 
 class _NullSink:

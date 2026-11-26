@@ -42,5 +42,309 @@
         "why": "כל תפקיד שבו נעשה שימוש במיומנויות, בשכר או בהתנדבות, מציג אותן בפועל."
       }
     }
+  },
+  "assistant": {
+    "keywords": {
+      "my_status": [
+        "סטטוס",
+        "המצב שלי",
+        "איפה אני עומד",
+        "איפה אני עומדת",
+        "אושרתי",
+        "התקבלתי"
+      ],
+      "my_next_step": [
+        "הצעד הבא",
+        "השלב הבא",
+        "מה עליי לעשות",
+        "מה אני צריך לעשות",
+        "מה אני צריכה לעשות",
+        "מה עכשיו"
+      ],
+      "my_profile": [
+        "פרופיל",
+        "הפרטים שלי"
+      ],
+      "my_cv": [
+        "קורות חיים",
+        "קו\"ח",
+        "קוח"
+      ],
+      "my_applications": [
+        "מועמדויות",
+        "המועמדות שלי",
+        "הגשות",
+        "הגשתי"
+      ],
+      "my_matches": [
+        "התאמה",
+        "התאמות",
+        "מתאים",
+        "מתאימה",
+        "מתאימות",
+        "מתאימים",
+        "ציון"
+      ],
+      "my_guidance": [
+        "טיפים",
+        "טיפ",
+        "לשפר",
+        "שיפור",
+        "עצות"
+      ],
+      "my_meeting": [
+        "פגישה",
+        "פגישה אישית",
+        "מועד",
+        "מועדים"
+      ],
+      "open_jobs": [
+        "משרות",
+        "משרה",
+        "עבודה"
+      ],
+      "my_threads": [
+        "הודעות",
+        "הודעה",
+        "שרשור",
+        "שיחה"
+      ],
+      "my_referrer_status": [
+        "סטטוס",
+        "החשבון שלי",
+        "אושרתי",
+        "אישור"
+      ],
+      "my_referral_jobs": [
+        "המשרות שלי",
+        "משרה",
+        "משרות"
+      ],
+      "my_referral_counts": [
+        "כמה",
+        "מספר",
+        "הפניות",
+        "הופנו"
+      ],
+      "queues": [
+        "ממתין",
+        "ממתינים",
+        "ממתינות",
+        "תור",
+        "היום"
+      ],
+      "new_registrations": [
+        "נרשמו",
+        "הרשמות",
+        "הרשמה חדשה",
+        "מועמדים חדשים"
+      ],
+      "review_queue": [
+        "בבדיקה",
+        "סקירה",
+        "לבדיקה"
+      ],
+      "referrers_pending": [
+        "ממליץ",
+        "ממליצים",
+        "ממליצה"
+      ],
+      "meetings": [
+        "פגישה",
+        "פגישות"
+      ],
+      "pending_write_ups": [
+        "סיכום פגישה",
+        "סיכומי",
+        "תוצאת הפגישה"
+      ],
+      "jobs": [
+        "משרות",
+        "משרה"
+      ],
+      "job_ranking": [
+        "דירוג",
+        "הכי מתאימים",
+        "הכי מתאים",
+        "מי מתאים",
+        "מתאים למשרה",
+        "מתאימים למשרה",
+        "המועמדים הטובים"
+      ],
+      "applications": [
+        "מועמדויות",
+        "הגשות",
+        "ראיונות"
+      ],
+      "candidate_summary": [
+        "ספר לי על",
+        "ספרי לי על",
+        "סיכום על",
+        "תיק של"
+      ],
+      "candidate_matches": [
+        "התאמות של",
+        "משרות מתאימות"
+      ],
+      "how_it_works": [
+        "איך",
+        "מה זה",
+        "מה הם",
+        "תסביר",
+        "הסבר"
+      ]
+    },
+    "action_keywords": {
+      "apply": [
+        "תגיש בשבילי",
+        "תגישי בשבילי",
+        "תגיש לי",
+        "להגיש בשבילי"
+      ],
+      "withdraw": [
+        "תבטל את המועמדות",
+        "למשוך את המועמדות",
+        "בטל את המועמדות"
+      ],
+      "approve": [
+        "תאשר",
+        "לאשר",
+        "תאשרי"
+      ],
+      "decline": [
+        "תדחה",
+        "לדחות",
+        "תדחי"
+      ],
+      "schedule": [
+        "תקבע",
+        "לקבוע",
+        "תקבעי"
+      ],
+      "post": [
+        "תפרסם",
+        "לפרסם",
+        "תפרסמי"
+      ],
+      "close": [
+        "תסגור את המשרה",
+        "לסגור את המשרה",
+        "תסגרי את המשרה"
+      ]
+    },
+    "detail_words": [
+      "פרטים",
+      "בפירוט",
+      "כולם",
+      "הרשימה המלאה"
+    ],
+    "labels": {
+      "application.candidate": "מועמד/ת",
+      "application.changed_on": "שינוי אחרון",
+      "application.company": "חברה",
+      "application.job": "משרה",
+      "application.status": "סטטוס",
+      "applications.active_count": "מועמדויות פעילות",
+      "applications.count": "המועמדויות שלך",
+      "applications.needs_attention_count": "מועמדויות שדורשות טיפול",
+      "candidate.name": "מועמד/ת",
+      "candidate.next_step": "סטטוס",
+      "candidate.not_found": "מועמד/ת",
+      "candidate.registered_on": "נרשם/ה ב-",
+      "candidate.state": "סטטוס",
+      "cv.confirmed_on": "קורות החיים אושרו ב-",
+      "cv.fact": "מקורות החיים",
+      "cv.status": "סטטוס קורות החיים",
+      "guidance.cv_not_confirmed": "טיפים לקורות החיים",
+      "guidance.job": "טיפים למשרה",
+      "guidance.tip": "טיפ",
+      "guidance.why": "למה",
+      "job.company": "חברה",
+      "job.expiry": "פתוחה עד",
+      "job.location": "מיקום",
+      "job.referral_available": "יש הפניה",
+      "job.referred_count": "מועמדים שהופנו",
+      "job.seniority": "בכירות",
+      "job.source": "מקור",
+      "job.status": "סטטוס",
+      "job.title": "משרה",
+      "jobs.count": "משרות",
+      "jobs.open_count": "משרות פתוחות",
+      "match.band": "קבוצה",
+      "match.count": "התאמות",
+      "match.cv_not_confirmed": "התאמות",
+      "match.job": "משרה",
+      "match.reason": "למה",
+      "match.score": "ציון",
+      "meeting.candidate_page": "מועמד/ת",
+      "meeting.duration_minutes": "משך בדקות",
+      "meeting.format": "אופן",
+      "meeting.proposed_slot": "מועד מוצע",
+      "meeting.request_status": "תיאום",
+      "meeting.start": "מועד הפגישה",
+      "meeting.status": "סטטוס הפגישה",
+      "meetings.count": "פגישות",
+      "new_registrations.count": "הרשמות חדשות",
+      "profile.desired_title": "תפקיד מבוקש",
+      "profile.full_name": "שם",
+      "profile.key_skills": "כישורים עיקריים",
+      "profile.location": "מיקום",
+      "profile.preferred_languages": "שפות",
+      "profile.years_experience": "שנות ניסיון",
+      "queue.new_registrations": "הרשמות חדשות",
+      "queue.referrers_pending": "ממליצים שממתינים לאישור",
+      "queue.review": "מועמדים בבדיקה",
+      "queue.write_ups_pending": "סיכומי פגישות להשלמה",
+      "ranking.band": "קבוצה",
+      "ranking.count": "מועמדים בדירוג",
+      "ranking.job_not_found": "משרה",
+      "ranking.name": "מועמד/ת",
+      "ranking.score": "ציון",
+      "referral_jobs.count": "משרות ההפניה שלך",
+      "referrer.company": "חברה",
+      "referrer.name": "ממליץ/ה",
+      "referrer.state": "סטטוס ממליץ/ה",
+      "referrer.submitted_on": "הוגש ב-",
+      "referrers_pending.count": "ממליצים שממתינים לאישור",
+      "review_queue.count": "מועמדים בבדיקה",
+      "thread.last_message_on": "הודעה אחרונה",
+      "thread.subject": "שרשור",
+      "threads.count": "שרשורים",
+      "timeline.event": "אירוע",
+      "timeline.on": "תאריך"
+    },
+    "sentences": {
+      "candidate.next_step": "הסטטוס שלך: {value}. הצעד הבא שלך נמצא בעמוד המקושר.",
+      "candidate.not_found": "לא מצאתי את המועמד/ת ברשימת המועמדים.",
+      "guidance.cv_not_confirmed": "קורות החיים שלך עוד לא אושרו, ולכן אין עדיין טיפים.",
+      "match.cv_not_confirmed": "קורות החיים שלך עוד לא אושרו, ולכן אין עדיין ציוני התאמה.",
+      "ranking.job_not_found": "לא מצאתי את המשרה ברשימת המשרות."
+    },
+    "values": {
+      "Registered": "רשום/ה",
+      "Under_Review": "בבדיקה",
+      "One_on_One_Scheduled": "נקבעה פגישה אישית",
+      "Approved_Active": "אושר/ה",
+      "Placed": "הושמ/ה",
+      "Declined": "נדחה/תה",
+      "Interested": "מתעניין/ת",
+      "Submitted": "הוגש",
+      "Interviewing": "בראיונות",
+      "Offer": "הצעת עבודה",
+      "Hired": "התקבל/ה לעבודה",
+      "Rejected": "נדחה",
+      "Withdrawn": "בוטל",
+      "Declined_By_Candidate": "ההצעה נדחתה",
+      "Stale": "ללא עדכון זמן רב",
+      "not_registered": "עוד לא נרשמת",
+      "none_uploaded": "עוד לא הועלו קורות חיים",
+      "none": "אין עדיין",
+      "no_profile": "אין עדיין פרופיל ממליץ/ה",
+      "true": "כן",
+      "false": "לא"
+    },
+    "item_separator": "; ",
+    "pair": "{label}: {value}",
+    "sentence_end": "."
   }
 }
