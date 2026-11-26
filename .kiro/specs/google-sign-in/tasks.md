@@ -27,7 +27,7 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. Settings and the Google provider
+- [x] 1. Settings and the Google provider
   - [x] 1.1 Add the settings, the interface and the fake provider
     - `app/core/config.py` and `.env.example`: `GOOGLE_SIGN_IN_ENABLED`, `GOOGLE_PROVIDER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_ATTEMPT_TTL_SECONDS`, `GOOGLE_HTTP_TIMEOUT_SECONDS`, `GOOGLE_AUTO_LINK`, `GOOGLE_ADMIN_ALLOWED` with the design's defaults; startup refuses `google` without a client id or secret and `fake` in production.
     - `app/services/auth_provider/google.py`: `GoogleIdentity`, `GoogleIdentityProvider`, `GoogleRefused`, `GoogleUnavailable`, and a factory selected by `GOOGLE_PROVIDER`.
@@ -37,7 +37,7 @@ Conventions for every task:
     - `app/services/auth_provider/google_oidc.py`: authorization URL with scopes `openid email profile`, PKCE S256, `state` and `nonce`; `exchange` posts to the token endpoint with `httpx` (timeout from settings) and verifies the ID token with `PyJWT` against Google's keys, fetched with the same `httpx` client and cached (issuer, audience, expiry, nonce). The access token in the response is never read or kept.
     - Move `httpx` from the dev group to the main dependencies of identity-service; add PyJWT's `crypto` extra for RS256.
     - _Requirements: 5.1, 5.2, 5.3, 6.4, 7.2, 9.4_
-  - [ ] 1.3 Test the provider contract
+  - [x] 1.3 Test the provider contract
     - One contract test run against both providers (OIDC through a local JWKS and token endpoint on `httpx.MockTransport`): a good code returns the identity; a wrong verifier, wrong nonce, expired code, foreign audience or foreign issuer raises `GoogleRefused`; a timeout or 5xx raises `GoogleUnavailable`. Settings validation tests for the startup checks.
     - _Requirements: 6.4, 7.2, 9.3, 9.5, 10.4_
 
