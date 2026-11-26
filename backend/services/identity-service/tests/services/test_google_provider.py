@@ -162,7 +162,10 @@ def test_every_google_setting_is_documented_with_placeholders_for_secrets() -> N
     assert [name for name in google if name not in entries] == []
     assert entries["GOOGLE_CLIENT_ID"].startswith("replace-with-")
     assert entries["GOOGLE_CLIENT_SECRET"].startswith("replace-with-")
-    assert entries["GOOGLE_SIGN_IN_ENABLED"] == "false"
+    # The local demo value; the code default stays off (test above) and the fake
+    # provider is refused outside APP_ENV=dev.
+    assert entries["GOOGLE_SIGN_IN_ENABLED"] == "true"
+    assert entries["GOOGLE_PROVIDER"] == "fake"
 
 
 # --- the fake provider ------------------------------------------------------------
@@ -235,10 +238,17 @@ async def test_a_tampered_or_foreign_code_is_refused(fake: FakeGoogleProvider) -
             await _exchange(fake, code)
 
 
-def test_the_app_holds_no_provider_while_switched_off() -> None:
+def test_the_app_holds_no_provider_while_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import get_settings
     from app.main import create_app
 
-    assert create_app().state.google_provider is None
+    # Independent of a developer's own .env, which may turn the demo value on.
+    monkeypatch.setenv("GOOGLE_SIGN_IN_ENABLED", "false")
+    get_settings.cache_clear()
+    try:
+        assert create_app().state.google_provider is None
+    finally:
+        get_settings.cache_clear()
 
 
 def test_a_fake_code_is_never_an_access_token() -> None:

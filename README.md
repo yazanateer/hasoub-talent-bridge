@@ -89,6 +89,14 @@ default) and restart the services; the mail is at http://localhost:8025. Open th
 `http://localhost:5173/verify-email?token=…` or `/reset-password?token=…` link
 from the message in the browser where the Frontend runs.
 
+**Sign in with Google in the demo.** identity-service's `.env.example` turns
+Google sign-in on with the fake provider (`GOOGLE_SIGN_IN_ENABLED=true`,
+`GOOGLE_PROVIDER=fake`): the "Sign in with Google" button opens a small local
+form instead of Google, where you type any email and name. Use a
+`demo.*@example.org` address so `demo purge` removes it. Nothing reaches Google.
+If your `.env` predates this, add those two keys. To try real Google on
+localhost, see `.kiro/specs/google-sign-in/tasks.md`, task 6.2.
+
 **Removing the demo data.** From `backend/demo`: `uv run python -m demo purge`.
 It finds the demo accounts (`demo.*@example.org`) and their records through the
 public APIs, then runs each service's own `uv run python -m app.cli demo-purge`
