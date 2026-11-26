@@ -111,6 +111,11 @@ class Settings(BaseSettings):
     search_min_similarity: float = Field(default=0.25, ge=0, le=1)
     search_page_size_max: int = Field(default=100, ge=1)
 
+    # --- skill-gap-insights -----------------------------------------------------
+    # Smallest Candidate count Community_Insights shows exactly; a count from 1 up
+    # to one below it leaves the service only as "below threshold" (4.4).
+    insights_small_group_threshold: int = Field(default=5, ge=1, le=100)
+
     # --- ai-help-assistant ------------------------------------------------------
     # The Assistant answers a signed-in user's Questions from data that user may
     # already see (ai-help-assistant design). `false` hides it and rejects Questions.
