@@ -53,7 +53,7 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0004_matching"
+    assert version == "0005_assistant_usage"
 
 
 @pytest.mark.integration
