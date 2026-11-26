@@ -40,7 +40,7 @@ Conventions for every task:
     - _Requirements: 1.2, 1.6_
 
 - [ ] 2. Brand mark and favicon
-  - [ ] 2.1 Update BrandMark and replace the favicon
+  - [x] 2.1 Update BrandMark and replace the favicon
     - `src/components/layout/BrandMark.tsx`: keep the props (`{ to: string }`); render the product name in the display face; make the mark element decorative (empty text alternative) with the name adjacent; hide the image if it fails to load so the name text always shows. Keep the current generic icon in a navy square for now.
     - Replace `public/favicon.svg` with a neutral navy square carrying the same glyph, drawn for this project. It must not be the Vite logo or any third-party mark.
     - _Requirements: 3.1, 4.1, 4.3, 4.4, 4.5, 4.6, 4.7_
