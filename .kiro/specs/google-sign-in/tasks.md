@@ -57,7 +57,7 @@ Conventions for every task:
   - [x] 3.1 Support Accounts without a usable password
     - `UNUSABLE_PASSWORD = "!"` and `has_password`; `AuthService.authenticate` refuses it like a wrong password and still spends a dummy hash; the existing reset replaces it.
     - _Requirements: 4.1, 4.2, 2.7_
-  - [ ] 3.2 Add `GoogleSignInService`
+  - [x] 3.2 Add `GoogleSignInService`
     - `app/services/google/sign_in.py`: `resolve` (linked subject, automatic link to an `Active` Account, activation of an `Unverified` Account with the old password invalidated and refresh tokens revoked, Disabled, admin setting, unverified email, sign-up for Candidate or Referrer only, choose-role outcome, `GOOGLE_AUTO_LINK=false`, link intent and a subject linked elsewhere), `choose_role`, `unlink`.
     - Audit actions `GOOGLE_LINKED`, `GOOGLE_UNLINKED`, `PASSWORD_INVALIDATED`; `method: "google"` on `ACCOUNT_CREATED` and `ACCOUNT_VERIFIED`; `LOGIN_FAILED` reasons without email or subject.
     - _Requirements: 2.1, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 3.1, 3.3, 3.4, 3.6, 3.8, 3.9, 4.4, 4.5, 4.6, 6.5, 6.6_

@@ -45,6 +45,18 @@ def _dummy_hash(provider: AuthProvider) -> str:
     return _DUMMY_HASHES[key]
 
 
+def issue_session(
+    provider: AuthProvider, settings: Settings, account: Account, refresh_token: str | None
+) -> IssuedSession:
+    """The Session every sign-in method returns: same token, Role and lifetime (2.2)."""
+    return IssuedSession(
+        account=account,
+        access_token=provider.issue_access_token(account_id=str(account.id), role=account.role),
+        refresh_token=refresh_token,
+        expires_in=settings.auth_access_token_ttl_seconds,
+    )
+
+
 async def find_account_by_email(db: AsyncSession, email: str) -> Account | None:
     return await db.scalar(
         select(Account).where(Account.email_normalized == normalize_email(email))
@@ -192,14 +204,7 @@ class AuthService:
         await self._db.commit()
 
     def _issue(self, account: Account, refresh_token: str | None) -> IssuedSession:
-        return IssuedSession(
-            account=account,
-            access_token=self._provider.issue_access_token(
-                account_id=str(account.id), role=account.role
-            ),
-            refresh_token=refresh_token,
-            expires_in=self._settings.auth_access_token_ttl_seconds,
-        )
+        return issue_session(self._provider, self._settings, account, refresh_token)
 
     async def _fail_login(self, email: str, source: str | None, *, reason: str) -> None:
         await self._audit.record(
