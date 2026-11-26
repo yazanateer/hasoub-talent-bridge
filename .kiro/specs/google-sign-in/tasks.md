@@ -87,7 +87,7 @@ Conventions for every task:
   - [x] 5.3 Add the callback and the Role choice
     - `GoogleCallbackPage` at `/auth/google/callback` (removes `code` from history first; session, choose-role, linked, cancelled and failure branches) and `GoogleRolePage` at `/auth/google/role` (Candidate and Referrer only); both public routes. The Google display name prefills the Candidate registration form.
     - _Requirements: 3.2, 3.5, 3.7, 7.1, 7.2, 7.3, 7.4_
-  - [ ] 5.4 Add the sign-in methods section
+  - [x] 5.4 Add the sign-in methods section
     - `AccountPage`: whether a password is set and whether Google is linked (from `GET /auth/sign-in-methods`); "Link Google" (`intent: link`) and "Remove Google", disabled with an explanation when there is no password.
     - _Requirements: 4.3, 4.4, 4.5_
   - [ ] 5.5 Test the Frontend

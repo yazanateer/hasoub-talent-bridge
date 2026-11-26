@@ -59,9 +59,10 @@ export function GoogleCallbackPage() {
             state: { ticket: outcome.ticket, name: outcome.name },
           });
         } else if (outcome.outcome === "linked") {
+          // A confirmation, not an error: the account page shows it as a notice.
           void navigate(ACCOUNT_PATH, {
             replace: true,
-            state: { googleMessage: "auth.google.methods.linkedDone" },
+            state: { googleNotice: "auth.google.methods.linkedDone" },
           });
         } else if (outcome.token) {
           const account = await signInWithTokens(outcome.token);

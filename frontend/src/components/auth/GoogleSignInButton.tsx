@@ -8,7 +8,7 @@ import { googleErrorKey, startGoogle } from "@/lib/auth/googleApi";
 import { leaveFor, rememberGoogleStart } from "@/lib/auth/googleFlow";
 
 interface Props {
-  intent: "sign_in" | "sign_up";
+  intent: "sign_in" | "sign_up" | "link";
   /**
    * For a sign-up: the Role chosen on the page. When it returns undefined the
    * page shows its own "choose a Role" error and nothing starts (3.1).
@@ -56,7 +56,11 @@ export function GoogleSignInButton({ intent, role, returnTo }: Props) {
   }
 
   const label =
-    intent === "sign_up" ? t("auth.google.signUp") : t("auth.google.signIn");
+    intent === "sign_up"
+      ? t("auth.google.signUp")
+      : intent === "link"
+        ? t("auth.google.methods.link")
+        : t("auth.google.signIn");
 
   return (
     <div className="flex flex-col gap-2">
