@@ -1,9 +1,10 @@
-"""The Model_Client's Assistant capabilities in the stub (ai-help-assistant task 3.2).
+"""The Model_Client's Assistant capabilities in the stub (ai-help-assistant tasks 3.2, 3.4).
 
 Routing proposes Topics of the given catalog only, an action intent and quoted
 mentions; answering words only the Facts and help it is given, cites their ids
-and keeps to the panel length (1.2, 1.3, 3.6, 7.1, 8.3). Typical Questions per
-language and grounding are covered by task 3.4.
+and keeps to the panel length (1.2, 1.3, 3.6, 7.1, 8.3). Typical Questions are routed
+in all three languages from every interface language; grounding is tested in
+``test_assistant_grounding.py``.
 """
 
 from dataclasses import dataclass
@@ -214,3 +215,115 @@ async def test_the_first_sentence_is_kept_even_when_long(model: StubModelClient)
     draft = await model.answer(question="help", language="en", facts=[], help=[long_help])
 
     assert draft.text == long_help.text
+
+
+# --- typical Questions in three languages (task 3.4) -------------------------------
+
+# (Role, Question, language of the Question, Topics the route must include, mention)
+TYPICAL: list[tuple[Role, str, Lang, set[Topic], str | None]] = [
+    (Role.CANDIDATE, "What is my next step?", "en", {Topic.MY_NEXT_STEP}, None),
+    (Role.CANDIDATE, "شو الخطوة الجاية إلي؟", "ar", {Topic.MY_NEXT_STEP}, None),
+    (Role.CANDIDATE, "מה הצעד הבא שלי?", "he", {Topic.MY_NEXT_STEP}, None),
+    (Role.CANDIDATE, "Is my CV confirmed?", "en", {Topic.MY_CV}, None),
+    (Role.CANDIDATE, "هل سيرتي الذاتية جاهزة؟", "ar", {Topic.MY_CV}, None),
+    (Role.CANDIDATE, "מה עם קורות החיים שלי?", "he", {Topic.MY_CV}, None),
+    (Role.CANDIDATE, "When is my meeting?", "en", {Topic.MY_MEETING}, None),
+    (Role.CANDIDATE, "إيمتى اللقاء الفردي؟", "ar", {Topic.MY_MEETING}, None),
+    (Role.CANDIDATE, "מתי הפגישה שלי?", "he", {Topic.MY_MEETING}, None),
+    (Role.CANDIDATE, "Which open jobs are there?", "en", {Topic.OPEN_JOBS}, None),
+    (Role.CANDIDATE, "شو في وظائف؟", "ar", {Topic.OPEN_JOBS}, None),
+    (Role.CANDIDATE, "אילו משרות פתוחות יש?", "he", {Topic.OPEN_JOBS}, None),
+    (Role.CANDIDATE, "What happened with my applications?", "en", {Topic.MY_APPLICATIONS}, None),
+    (Role.CANDIDATE, "شو صار بطلباتي؟", "ar", {Topic.MY_APPLICATIONS}, None),
+    (Role.CANDIDATE, "מה קורה עם המועמדויות שלי?", "he", {Topic.MY_APPLICATIONS}, None),
+    (Role.CANDIDATE, "How do bands work?", "en", {Topic.HOW_IT_WORKS}, None),
+    (Role.CANDIDATE, "كيف بتشتغل الفئات؟", "ar", {Topic.HOW_IT_WORKS}, None),
+    (Role.CANDIDATE, "איך עובדות הקטגוריות?", "he", {Topic.HOW_IT_WORKS}, None),
+    (
+        Role.REFERRER,
+        "How many candidates were referred to my jobs?",
+        "en",
+        {Topic.MY_REFERRAL_COUNTS},
+        None,
+    ),
+    (Role.REFERRER, "كم واحد انحال على وظائفي؟", "ar", {Topic.MY_REFERRAL_COUNTS}, None),
+    (Role.REFERRER, "כמה מועמדים הופנו למשרות שלי?", "he", {Topic.MY_REFERRAL_COUNTS}, None),
+    (Role.REFERRER, "Is my account approved?", "en", {Topic.MY_REFERRER_STATUS}, None),
+    (Role.REFERRER, "تمت الموافقة على حسابي؟", "ar", {Topic.MY_REFERRER_STATUS}, None),
+    (Role.REFERRER, "החשבון שלי אושר?", "he", {Topic.MY_REFERRER_STATUS}, None),
+    (Role.HL_ADMIN, "What is waiting for me today?", "en", {Topic.QUEUES}, None),
+    (Role.HL_ADMIN, "شو بانتظاري اليوم؟", "ar", {Topic.QUEUES}, None),
+    (Role.HL_ADMIN, "מה ממתין לי היום?", "he", {Topic.QUEUES}, None),
+    (Role.HL_ADMIN, "Which referrers are pending?", "en", {Topic.REFERRERS_PENDING}, None),
+    (Role.HL_ADMIN, "مين المحيلين اللي بستنوا؟", "ar", {Topic.REFERRERS_PENDING}, None),
+    (Role.HL_ADMIN, "אילו ממליצים ממתינים לאישור?", "he", {Topic.REFERRERS_PENDING}, None),
+    (
+        Role.HL_ADMIN,
+        'Who are the best candidates for "Backend Developer"?',
+        "en",
+        {Topic.JOB_RANKING},
+        "Backend Developer",
+    ),
+    (
+        Role.HL_ADMIN,
+        'مين انسب مرشح لوظيفة "Backend Developer"؟',
+        "ar",
+        {Topic.JOB_RANKING},
+        "Backend Developer",
+    ),
+    (
+        Role.HL_ADMIN,
+        'מי הכי מתאים למשרה "Backend Developer"?',
+        "he",
+        {Topic.JOB_RANKING},
+        "Backend Developer",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("role", "question", "written_in", "expected", "mention"),
+    TYPICAL,
+    ids=[f"{role.value}-{written_in}-{i}" for i, (role, _, written_in, _, _) in enumerate(TYPICAL)],
+)
+@pytest.mark.parametrize("interface", LANGUAGES)
+async def test_typical_questions_route_in_every_interface_language(
+    model: StubModelClient,
+    role: Role,
+    question: str,
+    written_in: Lang,
+    expected: set[Topic],
+    mention: str | None,
+    interface: Lang,
+) -> None:
+    # Each Question is also asked from the two interfaces in other languages (1.3).
+    route = await model.route_question(
+        question=question, role=role, topics=_catalog(role), language=interface
+    )
+
+    assert expected <= {Topic(topic) for topic in route.topics}, route
+    assert route.action is None
+    assert [m.text for m in route.mentions] == ([mention] if mention else [])
+
+
+@pytest.mark.parametrize(
+    ("question", "action"),
+    [
+        ("Can you apply for me?", Action.APPLY),
+        ("قدملي على الوظيفة", Action.APPLY),
+        ("תגיש בשבילי למשרה", Action.APPLY),
+        ("Please approve Lina", Action.APPROVE),
+        ("وافق على لينا", Action.APPROVE),
+        ("תאשר את לינה", Action.APPROVE),
+        ("Withdraw my application", Action.WITHDRAW),
+        ("Schedule a meeting with HL", Action.SCHEDULE),
+    ],
+)
+async def test_requests_to_act_are_recognised_in_every_language(
+    model: StubModelClient, question: str, action: Action
+) -> None:
+    route = await model.route_question(
+        question=question, role=Role.HL_ADMIN, topics=_catalog(Role.HL_ADMIN), language="en"
+    )
+
+    assert route.action == action.value
