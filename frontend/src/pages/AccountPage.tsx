@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
+import { SignInMethodsPanel } from "@/components/auth/SignInMethodsPanel";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Panel } from "@/components/patterns/Panel";
@@ -8,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { SIGN_IN_PATH } from "@/lib/auth/navigation";
 import { useSession } from "@/lib/auth/useSession";
 
-/** Email, Role and sign-out only; every other destination is in the nav (8.11). */
+/**
+ * Email, Role and sign-out, and how the Account signs in (google-sign-in 4.3);
+ * every other destination is in the nav (8.11).
+ */
 export function AccountPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -42,6 +46,7 @@ export function AccountPage() {
           {t("account.signOut")}
         </Button>
       </Panel>
+      <SignInMethodsPanel />
     </Page>
   );
 }
