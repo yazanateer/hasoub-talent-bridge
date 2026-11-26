@@ -9,8 +9,8 @@ which keeps only allowlisted fields (2.4, 2.7). Only GET is ever sent (4.1).
 The token is used for one request and never stored or logged. Error messages are
 fixed strings: httpx errors embed request URLs, which are internal addresses.
 
-This module holds the candidate-service part (task 2.2); job-service,
-application-service and identity-service follow in task 2.3.
+One class per service: CandidateSources (task 2.2), JobSources,
+ApplicationSources and IdentitySources (task 2.3).
 """
 
 import uuid
@@ -21,12 +21,24 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.schemas.assistant_context import (
+    AdminApplicationPage,
+    AdminJob,
+    AdminJobPage,
     CandidateFileForAssistant,
     CandidateListItem,
     CandidatePage,
     CandidateSelf,
     CvSelf,
     MeetingAdmin,
+    OpenJob,
+    OpenJobPage,
+    OwnApplication,
+    OwnApplicationPage,
+    ReferrerAwaiting,
+    ReferrerJob,
+    ReferrerJobPage,
+    ReferrerSelf,
+    ReferrerThreadPage,
     SchedulingSelf,
     ThreadPage,
     ThreadSummary,
@@ -183,3 +195,77 @@ class CandidateSources(_Source):
             CandidateFileForAssistant,
             missing_is_none=True,
         )
+
+
+# How many items one list call asks for; the Assistant summarises, it does not page.
+LIST_LIMIT = 50
+
+
+class JobSources(_Source):
+    """job-service: open jobs for a Candidate, own jobs for a Referrer, all jobs for HL."""
+
+    async def open_jobs(self, token: str, *, query: str | None = None) -> list[OpenJob]:
+        params: dict[str, str | int] = {"limit": LIST_LIMIT}
+        if query:
+            params["q"] = query
+        page = await self._get("/candidate/jobs", token, OpenJobPage, params=params)
+        return list(page.items) if page is not None else []
+
+    async def referrer_jobs(self, token: str) -> list[ReferrerJob]:
+        page = await self._get(
+            "/referrer/jobs", token, ReferrerJobPage, params={"limit": LIST_LIMIT}
+        )
+        return list(page.items) if page is not None else []
+
+    async def referrer_threads(self, token: str) -> list[ThreadSummary]:
+        page = await self._get("/referrer/threads", token, ReferrerThreadPage)
+        return list(page.items) if page is not None else []
+
+    async def admin_jobs(
+        self, token: str, *, status: str | None = None, query: str | None = None
+    ) -> list[AdminJob]:
+        params: dict[str, str | int] = {"limit": LIST_LIMIT}
+        if status is not None:
+            params["status"] = status
+        if query:
+            params["q"] = query
+        page = await self._get("/admin/jobs", token, AdminJobPage, params=params)
+        return list(page.items) if page is not None else []
+
+
+class ApplicationSources(_Source):
+    """application-service: own applications for a Candidate, all for HL."""
+
+    async def own_applications(self, token: str) -> list[OwnApplication]:
+        page = await self._get(
+            "/candidate/applications", token, OwnApplicationPage, params={"limit": LIST_LIMIT}
+        )
+        return list(page.items) if page is not None else []
+
+    async def admin_applications(
+        self,
+        token: str,
+        *,
+        needs_attention: bool | None = None,
+        job_id: uuid.UUID | None = None,
+    ) -> AdminApplicationPage:
+        params: dict[str, str | int] = {"limit": LIST_LIMIT}
+        if needs_attention is not None:
+            params["needs_attention"] = "true" if needs_attention else "false"
+        if job_id is not None:
+            params["job_id"] = str(job_id)
+        page = await self._get("/admin/applications", token, AdminApplicationPage, params=params)
+        if page is None:
+            raise SourceUnavailable(_UNAVAILABLE)
+        return page
+
+
+class IdentitySources(_Source):
+    """identity-service: a Referrer's own profile, and the approval queue for HL."""
+
+    async def my_referrer_profile(self, token: str) -> ReferrerSelf | None:
+        """``None`` when the account has no referrer profile yet."""
+        return await self._get("/referrers/me/profile", token, ReferrerSelf, missing_is_none=True)
+
+    async def referrers_awaiting(self, token: str) -> list[ReferrerAwaiting]:
+        return await self._get_list("/admin/referrers/queue", token, ReferrerAwaiting)
