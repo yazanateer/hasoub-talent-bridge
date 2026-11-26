@@ -1,5 +1,7 @@
 # Implementation Plan
 
+**Status:** approved (2026-11-26)
+
 ## Overview
 
 This plan implements candidate registration, the candidate lifecycle, the
