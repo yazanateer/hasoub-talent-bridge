@@ -1,8 +1,10 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_account_service, get_auth_service, get_current_session
+from app.db.session import get_session
 from app.schemas.auth import (
     AcceptedResponse,
     AccountRead,
@@ -17,6 +19,7 @@ from app.schemas.auth import (
 from app.schemas.errors import ErrorResponse
 from app.services.accounts import AccountService
 from app.services.auth import AuthService, IssuedSession
+from app.services.google.links import has_google_link
 from app.services.session import Session
 
 router = APIRouter()
@@ -125,6 +128,9 @@ async def confirm_password_reset(
 async def me(
     session: Session = Depends(get_current_session),  # noqa: B008
     accounts: AccountService = Depends(get_account_service),  # noqa: B008
+    db: AsyncSession = Depends(get_session),  # noqa: B008
 ) -> AccountRead:
     account = await accounts.get_account(actor=session, account_id=session.account_id)
-    return AccountRead.model_validate(account)
+    read = AccountRead.model_validate(account)
+    read.google_linked = await has_google_link(db, account.id)
+    return read

@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.schemas.errors import ErrorBody, ErrorResponse
+from app.services.auth_provider.google import GoogleUnavailable
 from app.services.errors import (
     AuthenticationRequired,
     Conflict,
@@ -101,7 +102,17 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     return error_response(exc.status_code, "http_error", str(exc.detail), headers=headers)
 
 
+async def _google_unavailable(_: Request, exc: Exception) -> JSONResponse:
+    """Google could not be reached; email and password still work (google-sign-in 7.2)."""
+    return error_response(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        "google_unavailable",
+        "Google is not answering right now. Please try again, or sign in with your email.",
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(GoogleUnavailable, _google_unavailable)
     app.add_exception_handler(ServiceError, _service_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)

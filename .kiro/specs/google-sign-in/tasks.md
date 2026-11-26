@@ -69,7 +69,7 @@ Conventions for every task:
     - _Requirements: 2.1, 2.3, 2.5, 2.6, 2.7, 2.8, 3.1, 3.3, 3.4, 4.1, 4.2, 4.6, 6.5, 10.2, 10.3_
 
 - [ ] 4. API
-  - [ ] 4.1 Add the endpoints
+  - [x] 4.1 Add the endpoints
     - `app/api/google_auth.py`: `GET /auth/options`, `POST /auth/google/start` (binding cookie, Role check before any attempt, `return_to` sanitized), `POST /auth/google/complete` (same token shape as `/login`), `POST /auth/google/role`, `DELETE /auth/google/link`, and `GET /auth/google/fake/authorize` only with the fake provider. Error codes as in design, "Error Handling"; every refusal from requirement 6 is the same `google_sign_in_failed`.
     - `AccountRead` gains `has_password` and `google_linked`.
     - _Requirements: 1.1, 1.3, 1.4, 2.2, 3.2, 3.3, 4.3, 4.5, 6.1, 7.2, 7.3, 7.5_

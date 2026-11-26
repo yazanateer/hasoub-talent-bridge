@@ -13,7 +13,9 @@ from app.models.enums import AccountState, Role
 from app.services.accounts import AccountService
 from app.services.auth import AuthService
 from app.services.auth_provider import AuthProvider, InvalidTokenError
-from app.services.errors import AuthenticationRequired, Forbidden
+from app.services.auth_provider.google import GoogleIdentityProvider
+from app.services.errors import AuthenticationRequired, Forbidden, GoogleSignInDisabled
+from app.services.google.sign_in import GoogleSignInService, SignInMethodNotifier
 from app.services.notifications import TokenNotifier
 from app.services.referrer_notifications import ReferrerNotifier
 from app.services.referrers import ReferrerService
@@ -108,3 +110,41 @@ def get_referrer_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> ReferrerService:
     return ReferrerService(db, notifier, clock)
+
+
+# --- google-sign-in -----------------------------------------------------------------
+
+
+def get_google_provider(request: Request) -> GoogleIdentityProvider | None:
+    provider: GoogleIdentityProvider | None = request.app.state.google_provider
+    return provider
+
+
+def get_sign_in_notifier(request: Request) -> SignInMethodNotifier:
+    # Both token notifiers also send the "Google sign-in was added" notice.
+    notifier: SignInMethodNotifier = request.app.state.token_notifier
+    return notifier
+
+
+async def get_optional_session(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),  # noqa: B008
+    provider: AuthProvider = Depends(get_auth_provider),  # noqa: B008
+    lookup: AccountLookup = Depends(get_account_lookup),  # noqa: B008
+) -> Session | None:
+    """The Session when a token is sent (401 if it is invalid), None when none is sent."""
+    if credentials is None or not credentials.credentials:
+        return None
+    return await get_current_session(credentials, provider, lookup)
+
+
+def get_google_sign_in_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    google: GoogleIdentityProvider | None = Depends(get_google_provider),  # noqa: B008
+    provider: AuthProvider = Depends(get_auth_provider),  # noqa: B008
+    notifier: SignInMethodNotifier = Depends(get_sign_in_notifier),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> GoogleSignInService:
+    if google is None:
+        raise GoogleSignInDisabled()
+    return GoogleSignInService(db, settings, google, provider, notifier, clock)

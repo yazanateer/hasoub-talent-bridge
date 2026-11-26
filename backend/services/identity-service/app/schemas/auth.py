@@ -75,6 +75,9 @@ class AccountRead(BaseModel):
     account_state: AccountState
     preferred_locale: Literal["en", "ar", "he"] = "en"
     created_at: datetime
+    # google-sign-in 4.3: which ways of signing in the Account has.
+    has_password: bool = True
+    google_linked: bool = False
 
 
 class AccountContactRead(BaseModel):

@@ -139,3 +139,10 @@ class PasswordRequired(Conflict):
 
     code = "password_required"
     message = "Set a password before you remove Google sign-in."
+
+
+class GoogleSignInDisabled(NotFound):
+    """404: Google_Sign_In is switched off (google-sign-in 1.3, 9.1)."""
+
+    code = "google_disabled"
+    message = "Signing in with Google is not available."
