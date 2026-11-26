@@ -26,7 +26,7 @@ Conventions for every task:
     - Rename `_requirements` in `app/services/scorer.py` to `requirement_pairs` with no behaviour change; the existing scorer tests stay green.
     - Add `INSIGHTS_SMALL_GROUP_THRESHOLD` (default 5, at least 1) to `app/core/config.py` and `.env.example`.
     - _Requirements: 2.3, 4.4_
-  - [ ] 1.2 Add `band_lift` and its tests
+  - [x] 1.2 Add `band_lift` and its tests
     - `app/services/insights/band_lift.py`: `requirement_counts(job)` and `lifted_band(components, severity, counts, bands)` as in the design, using the scorer's `WEIGHT_*`, `band_for` and `requirement_pairs`.
     - Unit tests: required and nice-to-have deltas, clamping at 100, each Band edge, `None` for a missing component or a zero count.
     - Property test: for random scorer inputs, adding the Gap skill in practice and re-running `score()` gives the same Band as `lifted_band`, except within 0.02 points of a rounding edge.
