@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved (2026-11-25)
+**Status:** draft
 
 ## Overview
 
@@ -37,6 +37,26 @@ Three gaps were found and `requirements.md` was amended; none was changed silent
    which requirement 4.5 forbids. Requirement 4.4 ("keep the current favicon") would have
    kept it. It now says "a generic favicon that is not the logo of any third-party
    product".
+
+### Amendment 1: a positive tone (2026-11-26)
+
+The design above was approved on 2026-11-25. After tasks 1.1 and 1.2 merged, Yazan's demo
+walkthrough was compared screen by screen with the same screens on `main`. The comparison
+showed a problem the token change alone created: thirteen status values use the accent
+tone, so good outcomes (Approved, Confirmed, Hired, Recommended, Open) now appear in a soft
+coral tint that reads as a warning. In the old orange they read as warm.
+
+This amendment adds one semantic colour, Positive (a calm green), used only for status
+values that mean a good outcome or something live. Coral stays the single accent for
+actions and for states where something is in motion. It is a state colour like
+`--destructive`, not a second accent, so requirement 1.4 and 9.19 of the 10a spec still
+hold. `requirements.md` does not change. `STATUS_STYLES` changes after all (see "Status
+tone map"), and `tasks.md` needs one appended task for it once this amendment is approved.
+
+The second finding of the comparison, a coral "Edit" link beside a destructive "Close"
+button on referral jobs, is not changed here. The two differ in lightness by 0.10, carry
+different labels, and Close asks for confirmation. If HL still finds them too alike, links
+can move to navy later without touching tokens.
 
 ## Architecture
 
@@ -137,8 +157,38 @@ element, no image, gradient, texture or animation (5.2) and is not a landmark.
 ### Components that need no edit
 
 `Button`, `StatusBadge`, `SideNav`, link components and every page read tokens through
-utilities and are recoloured by the token change. `STATUS_STYLES` keeps its tone, emphasis
-and icon per value, so every badge stays distinct and carries text and an icon (2.5).
+utilities and are recoloured by the token change.
+
+### Status tone map (`lib/status/statusStyles.ts`, amendment 1)
+
+`Tone` gains a fourth value, `positive`, next to `neutral`, `accent` and `danger`. Its
+classes mirror the accent's four emphases with the positive tokens:
+
+| Emphasis | Classes                                                       |
+| -------- | ------------------------------------------------------------- |
+| solid    | `bg-positive text-positive-foreground`                        |
+| soft     | `bg-positive-soft text-positive-soft-foreground`              |
+| outline  | `border-positive bg-card text-positive-soft-foreground`       |
+| dashed   | `border-dashed border-positive text-positive-soft-foreground` |
+
+Eight values move from `accent` to `positive`, keeping their emphasis and icon:
+
+| Kind        | Value       | Emphasis |
+| ----------- | ----------- | -------- |
+| lifecycle   | Placed      | solid    |
+| job         | Open        | soft     |
+| application | Offer       | soft     |
+| application | Hired       | solid    |
+| referrer    | Approved    | soft     |
+| meeting     | Confirmed   | soft     |
+| cv          | Confirmed   | soft     |
+| band        | Recommended | soft     |
+
+Five values stay `accent` because something is still in motion and may need the user:
+Under_Review, One_on_One_Scheduled, Submitted, Interviewing and the CV's Parsed (waiting
+for the candidate to review it). Every other value is unchanged. Within each kind the
+(tone, emphasis, icon) triples stay unique, so every badge stays distinct and carries text
+and an icon (2.5; 9.6 and 10.10 of the 10a spec). No label, icon or translation changes.
 
 ## Data Models
 
@@ -165,8 +215,14 @@ Hex is given for reading; the file stores `oklch()` as it does today.
 | `--brand-soft-foreground`                                   | 0.471 0.163 21.6  | `#A3232F` | text on the soft tint                           |
 | `--ring` (+ sidebar ring)                                   | 0.527 0.179 21.3  | `#BC2D3A` | focus ring                                      |
 | `--destructive`                                             | 0.426 0.15 26.4   | `#8F1D1D` | errors and destructive actions                  |
+| `--positive` (new, amendment 1)                             | 0.474 0.088 163.6 | `#1F6B4E` | solid positive badges                           |
+| `--positive-foreground` (new)                               | white             | `#FFFFFF` | text on solid positive                          |
+| `--positive-soft` (new)                                     | 0.948 0.018 166.4 | `#E3F2EB` | soft positive badges                            |
+| `--positive-soft-foreground` (new)                          | 0.426 0.078 163.9 | `#1A5C43` | text on the positive tint                       |
 
-`--radius`, the chart tokens and the `.dark` block are unchanged.
+`--radius`, the chart tokens and the `.dark` block are unchanged. The four new tokens get
+matching `--color-positive*` entries in the `@theme inline` block, so the classes above
+exist as Tailwind utilities.
 
 ### Why the accent is not the site coral
 
@@ -196,6 +252,8 @@ is where HL can overrule it.
 | Coral_Text on card / background (links)                     | 5.87 / 5.42           | 4.5    |
 | Soft-foreground on soft tint / on card                      | 6.44 / 7.40           | 4.5    |
 | Destructive on card / background; white on destructive      | 8.89 / 8.21; 8.89     | 4.5    |
+| White on Positive; Positive on card / background            | 6.42; 6.42 / 5.93     | 4.5    |
+| Positive soft-foreground on its tint / card / muted         | 6.84 / 7.91 / 6.71    | 4.5    |
 
 The brand button on the navy landing hero is 2.5:1 as a shape; its label is white on coral
 at 5.87:1, so the control stays identifiable by its text. The old orange on slate had the
@@ -222,7 +280,10 @@ build commands.
    at 90% opacity over the card (the button hover state, computed with the file's `over`
    helper); destructive on `muted`. Add a distinctness check that the lightness of
    `--destructive` and `--brand` differ by at least 0.08, so a later edit cannot merge
-   them back (1.5).
+   them back (1.5). Amendment 1 adds: positive-foreground on positive, positive on card
+   and on background, positive-soft-foreground on positive-soft, on card and on muted;
+   and a check that the oklch hue of `--positive` is at least 90 degrees from the hue of
+   `--brand` and of `--destructive`, so the green cannot drift back toward red.
 2. **Colour-literal scan (new test in the same file).** Fails if any `.ts`, `.tsx` or
    `.css` file under `src`, other than `index.css`, tests and the mark assets, contains a
    hex colour, `rgb(`, `hsl(` or `oklch(` (1.2, 1.6). Tailwind named colours such as
@@ -237,7 +298,11 @@ build commands.
 5. **Existing suite.** Passes unchanged, apart from any test that asserts a mark or token
    value (6.3). With the candidate tokens the suite already passes with no edits.
 6. **Locale parity.** Unchanged and passing; no key is added (6.1).
-7. **Manual evidence for the pull request (requirement 7).** Screenshots in English and in
+7. **Status tone map (amendment 1).** Extend the existing `statusStyles` test: the
+   eight values listed under "Status tone map" use `positive`, the five in-motion values
+   use `accent`, triples stay unique per kind, and `statusClasses` returns the positive
+   classes for each emphasis.
+8. **Manual evidence for the pull request (requirement 7).** Screenshots in English and in
    Arabic or Hebrew of: sign-in, the shell with each Role's home page, one table page and
    one form page, plus a narrow viewport; the measured contrast table; and which Open
    Question defaults were used. Headings in Arabic and Hebrew are checked for the body
@@ -249,13 +314,14 @@ There is no backend, contract or integration test: no service is touched.
 
 The design is written so work can start before these are answered.
 
-| #   | Question               | Default used                        | If the answer differs                             |
-| --- | ---------------------- | ----------------------------------- | ------------------------------------------------- |
-| 1   | Official mark file     | Generic mark and favicon stay (4.4) | One task swaps the asset and rebuilds the favicon |
-| 2   | Heading face licence   | Montserrat                          | Swap the package and the one font-family token    |
-| 3   | Match the site exactly | Palette shared, text coral darkened | Revisit `--brand` and `--destructive` together    |
-| 4   | Tagline wording        | Existing strings reused             | Edit three locale values; no code                 |
-| 5   | Dark mode              | Out of scope, `.dark` untouched     | Its own spec                                      |
+| #   | Question                 | Default used                           | If the answer differs                             |
+| --- | ------------------------ | -------------------------------------- | ------------------------------------------------- |
+| 1   | Official mark file       | Generic mark and favicon stay (4.4)    | One task swaps the asset and rebuilds the favicon |
+| 2   | Heading face licence     | Montserrat                             | Swap the package and the one font-family token    |
+| 3   | Match the site exactly   | Palette shared, text coral darkened    | Revisit `--brand` and `--destructive` together    |
+| 4   | Tagline wording          | Existing strings reused                | Edit three locale values; no code                 |
+| 5   | Dark mode                | Out of scope, `.dark` untouched        | Its own spec                                      |
+| 6   | Positive tone (amend. 1) | Calm green `#1F6B4E` for good outcomes | Change four token values; the tone map stays      |
 
 ## Dependencies
 
@@ -270,7 +336,7 @@ requirement 6.4. No other package changes.
 |                           | 1.5           | `--destructive` change; distinctness test                                      |
 | 2 Contrast                | 2.1, 2.2, 2.4 | Measured contrast table; extended Contrast_Test                                |
 |                           | 2.3           | No Coral_Surface used; the band is the accent colour with white text at 5.87:1 |
-|                           | 2.5, 2.6      | Status styles unchanged; Contrast_Test fails on a low pair                     |
+|                           | 2.5, 2.6      | Status tone map with the positive tone; Contrast_Test fails on a low pair      |
 | 3 Heading face            | 3.1, 3.4      | Display-face token scoped by document language                                 |
 |                           | 3.2, 3.3      | Fontsource package, bundled, OFL-1.1                                           |
 |                           | 3.5           | Body faces unchanged; fallback stack per script                                |
