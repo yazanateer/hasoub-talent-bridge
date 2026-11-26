@@ -162,6 +162,15 @@ describe("colour contrast of the theme tokens (requirements 10.2, 10.3)", () => 
       over(c("destructive"), 0.1, c("card")),
     ],
     ["white on destructive", white, c("destructive")],
+    // brand-theme 2.1: the accent on every surface it is placed on.
+    ["brand link on muted", c("brand"), c("muted")],
+    ["brand on brand-soft", c("brand"), c("brand-soft")],
+    [
+      "brand-foreground on brand at 90% (button hover)",
+      c("brand-foreground"),
+      over(c("brand"), 0.9, c("card")),
+    ],
+    ["destructive on muted", c("destructive"), c("muted")],
   ];
 
   it.each(TEXT)("text: %s is at least 4.5:1", (_, fg, bg) => {
@@ -177,5 +186,23 @@ describe("colour contrast of the theme tokens (requirements 10.2, 10.3)", () => 
 
   it.each(BOUNDARIES)("boundary: %s is at least 3:1", (_, fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  // brand-theme 1.5: destructive must not read as the accent. Both are reds,
+  // so they are kept apart by lightness.
+  it("destructive and brand differ in oklch lightness by at least 0.08", () => {
+    const lightness = (name: string): number => {
+      const value = t.get(name);
+      if (!value) throw new Error(`missing token --${name}`);
+      return Number(
+        value
+          .replace(/oklch\(|\)/g, "")
+          .trim()
+          .split(/\s+/)[0],
+      );
+    };
+    expect(
+      Math.abs(lightness("brand") - lightness("destructive")),
+    ).toBeGreaterThanOrEqual(0.08);
   });
 });
