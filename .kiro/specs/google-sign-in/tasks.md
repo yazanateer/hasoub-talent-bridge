@@ -61,7 +61,7 @@ Conventions for every task:
     - `app/services/google/sign_in.py`: `resolve` (linked subject, automatic link to an `Active` Account, activation of an `Unverified` Account with the old password invalidated and refresh tokens revoked, Disabled, admin setting, unverified email, sign-up for Candidate or Referrer only, choose-role outcome, `GOOGLE_AUTO_LINK=false`, link intent and a subject linked elsewhere), `choose_role`, `unlink`.
     - Audit actions `GOOGLE_LINKED`, `GOOGLE_UNLINKED`, `PASSWORD_INVALIDATED`; `method: "google"` on `ACCOUNT_CREATED` and `ACCOUNT_VERIFIED`; `LOGIN_FAILED` reasons without email or subject.
     - _Requirements: 2.1, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 3.1, 3.3, 3.4, 3.6, 3.8, 3.9, 4.4, 4.5, 4.6, 6.5, 6.6_
-  - [ ] 3.3 Add the "sign-in method added" email
+  - [x] 3.3 Add the "sign-in method added" email
     - Template `sign_in_method_added` in English, Arabic and Hebrew in `backend/shared/shared/email/templates/`; `EmailTokenNotifier.send_sign_in_method_added` (and the logging notifier) with the idempotency key from the design; sent after commit whenever a Linked_Identity is created for an existing Account.
     - _Requirements: 2.5_
   - [ ] 3.4 Test the decision and passwords

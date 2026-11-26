@@ -58,12 +58,16 @@ class RecordingNotifier:
     def __init__(self) -> None:
         self.verification: dict[str, list[str]] = {}
         self.reset: dict[str, list[str]] = {}
+        self.sign_in_method_added: list[tuple[str, datetime]] = []
 
     async def send_verification(self, *, email: str, token: str) -> None:
         self.verification.setdefault(email.lower(), []).append(token)
 
     async def send_password_reset(self, *, email: str, token: str) -> None:
         self.reset.setdefault(email.lower(), []).append(token)
+
+    async def send_sign_in_method_added(self, *, email: str, added_at: datetime) -> None:
+        self.sign_in_method_added.append((email.lower(), added_at))
 
     def last_verification(self, email: str) -> str:
         return self.verification[email.lower()][-1]

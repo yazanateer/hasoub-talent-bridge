@@ -1,0 +1,13 @@
+Google sign-in was added to your Hasoub Talent Bridge account
+
+Hello,
+
+Sign-in with Google was added to the Hasoub Talent Bridge account for this email address on ${added_at} (Israel time). From now on you can sign in with your Google account.
+
+If this was you, there is nothing to do.
+
+If this was not you, reset your password now at the link below and contact HasoubLabs:
+
+${reset_url}
+
+HasoubLabs

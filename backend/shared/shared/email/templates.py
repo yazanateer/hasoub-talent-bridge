@@ -30,6 +30,9 @@ TEMPLATE_DIR = Path(__file__).with_name("templates")
 TEMPLATE_IDS = (
     "verification",
     "password_reset",
+    # google-sign-in: Google sign-in was added to an existing Account. No Google
+    # account id; the time and the reset link only.
+    "sign_in_method_added",
     "candidate_decline",
     # one-on-one-scheduling. calendar_event* hold a calendar title and description.
     "slot_proposed",
