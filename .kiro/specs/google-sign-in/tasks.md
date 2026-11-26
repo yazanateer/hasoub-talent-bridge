@@ -77,7 +77,7 @@ Conventions for every task:
     - Cookie attributes; HL_Admin and unknown Roles refused on `/start` and `/role`; the `complete` token works on a protected endpoint; refusals do not differ by whether an Account exists; `DELETE /link` with and without a password; after `complete` the attempt has no verifier or nonce, no Google token is stored, and captured log records contain no email, subject or code.
     - _Requirements: 2.2, 3.3, 4.5, 5.3, 5.7, 7.3, 7.5, 10.5_
 
-- [ ] 5. Frontend
+- [x] 5. Frontend
   - [x] 5.1 Add the API client, options hook and translations
     - `lib/auth/authOptions.ts` (`useAuthOptions`), Google functions and the error mapping to `auth.google.*` in `lib/auth/googleApi.ts`, and the keys in `en.json`, `ar.json`, `he.json`.
     - _Requirements: 1.3, 7.4, 8.1_
@@ -90,7 +90,7 @@ Conventions for every task:
   - [x] 5.4 Add the sign-in methods section
     - `AccountPage`: whether a password is set and whether Google is linked (from `GET /auth/sign-in-methods`); "Link Google" (`intent: link`) and "Remove Google", disabled with an explanation when there is no password.
     - _Requirements: 4.3, 4.4, 4.5_
-  - [ ] 5.5 Test the Frontend
+  - [x] 5.5 Test the Frontend
     - Buttons only when enabled; keyboard and accessible name; right-to-left rendering; every callback branch; the Role page offers no HL_Admin; the account page section including the disabled remove action.
     - _Requirements: 1.1, 1.3, 1.7, 3.2, 4.3, 4.5, 7.1, 7.4, 8.2_
 
