@@ -94,7 +94,7 @@ Conventions for every task:
     - Buttons only when enabled; keyboard and accessible name; right-to-left rendering; every callback branch; the Role page offers no HL_Admin; the account page section including the disabled remove action.
     - _Requirements: 1.1, 1.3, 1.7, 3.2, 4.3, 4.5, 7.1, 7.4, 8.2_
 
-- [ ] 6. Wiring and end to end
+- [x] 6. Wiring and end to end
   - [x] 6.1 Turn it on in the demo and add the end-to-end test
     - Local demo and README: `GOOGLE_SIGN_IN_ENABLED=true` with the fake provider. `backend/tests/e2e`: sign up as a Candidate with Google, land on the registration form with the name filled, sign out, sign in with Google to the same Account, then replay the callback and see it refused.
     - _Requirements: 9.3, 10.1, 10.4, 10.6_
