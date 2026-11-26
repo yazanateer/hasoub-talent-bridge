@@ -104,3 +104,18 @@ class ApprovalTransitionNotPermitted(StateConflict):
 
     code = "approval_transition_not_permitted"
     message = "This approval decision is not permitted in the current approval state."
+
+
+class GoogleSignInFailed(ServiceError):
+    """400: a sign-in with Google is refused (google-sign-in 6, 7.3).
+
+    One code for every reason, so the answer never tells which check failed or
+    whether an Account exists (7.5). ``reason`` is for the Audit_Log only.
+    """
+
+    code = "google_sign_in_failed"
+    message = "Signing in with Google did not work. Please try again."
+
+    def __init__(self, reason: str) -> None:
+        super().__init__()
+        self.reason = reason
