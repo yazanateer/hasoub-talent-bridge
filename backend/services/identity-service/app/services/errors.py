@@ -119,3 +119,23 @@ class GoogleSignInFailed(ServiceError):
     def __init__(self, reason: str) -> None:
         super().__init__()
         self.reason = reason
+
+
+class GoogleLinkRequired(Conflict):
+    """409: automatic linking is off and an Account already uses this email (Open Question 1).
+
+    The person signs in with their password and links Google from their account page.
+    """
+
+    code = "link_required"
+    message = (
+        "An account with this email already exists. Sign in with your password, "
+        "then add Google from your account page."
+    )
+
+
+class PasswordRequired(Conflict):
+    """409: removing the Google link would leave the Account with no way to sign in (4.5)."""
+
+    code = "password_required"
+    message = "Set a password before you remove Google sign-in."

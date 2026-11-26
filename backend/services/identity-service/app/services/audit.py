@@ -12,6 +12,11 @@ ROLE_CHANGED = "role.changed"
 STATE_CHANGED = "state.changed"
 LOGIN_FAILED = "login.failed"
 PASSWORD_RESET = "password.reset"
+# google-sign-in: payloads carry the method and states only, never an email,
+# a Google account id or a token.
+GOOGLE_LINKED = "google.linked"
+GOOGLE_UNLINKED = "google.unlinked"
+PASSWORD_INVALIDATED = "password.invalidated"
 # referrers-and-jobs: payloads carry state and field names only, never profile
 # values or the decline message.
 REFERRER_PROFILE_CREATED = "referrer.profile_created"
