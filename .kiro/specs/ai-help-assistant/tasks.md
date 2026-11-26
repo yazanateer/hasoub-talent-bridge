@@ -27,7 +27,7 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. Settings, status and the question gate
+- [x] 1. Settings, status and the question gate
   - [x] 1.1 Add the Assistant settings and the status endpoint
     - `app/core/config.py`: `assistant_enabled`, `assistant_daily_limit` (1 to 500, default 20), `assistant_question_max_chars` (20 to 2000, default 500), `assistant_model_timeout_seconds` (1 to 60, default 20), `assistant_source_timeout_seconds` (default 5), `assistant_keep_conversations` (default false; a validator refuses `true` until task 6.1), `assistant_retention_days` (1 to 365, default 30), `application_service_base_url` (default `http://localhost:8004`). Document every key in `.env.example`.
     - New router `app/api/assistant.py` with `GET /assistant/status` returning `enabled`, `daily_limit`, `question_max_chars`, `remaining_today` for the signed-in caller; register it in `app/api/router.py`.
@@ -63,7 +63,7 @@ Conventions for every task:
     - Source contracts: example responses generated from each target service's published response schema parse into the projections.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 9.1, 9.2_
 
-- [ ] 3. Help, model client and grounding
+- [x] 3. Help, model client and grounding
   - [x] 3.1 Add the help library
     - `app/data/help/en.json`, `ar.json`, `he.json`: one short entry per Topic and per action intent, plus roles, lifecycle stages, bands, the external application flow, threads and one-on-one; the "don't know" and refusal texts. `app/services/assistant/help.py` loads and caches them.
     - Parity test: every key in all three languages, none empty.
@@ -75,7 +75,7 @@ Conventions for every task:
   - [x] 3.3 Ground the answer
     - `ground_answer` in `app/services/grounding.py`: keep a sentence only if it cites a Fact or help id present in this request and every number, skill and name-like token appears in what it cites; add the band to any score sentence; remove past-tense action sentences by a per-language list; fall back to the "don't know" text with a link when nothing survives.
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 4.2, 4.4_
-  - [ ] 3.4 Test grounding and the stub
+  - [x] 3.4 Test grounding and the stub
     - Invented number, employer and skill removed; band added to a score; "I applied" and "approved" removed; empty result falls back; stub routing for typical Questions in all three languages, including Questions in a language other than the interface.
     - _Requirements: 1.3, 3.1, 3.2, 3.3, 3.5, 4.2, 4.4_
 
