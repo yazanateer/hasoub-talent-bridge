@@ -134,6 +134,12 @@ class AuthService:
             self._provider.verify_password(password, _dummy_hash(self._provider))
             await self._fail_login(email, source, reason="invalid_credentials")
             raise InvalidCredentials()
+        if not account.has_password:
+            # A Google-only Account: refused like a wrong password, after the same
+            # hash work, so neither the answer nor its timing tells them apart (4.1).
+            self._provider.verify_password(password, _dummy_hash(self._provider))
+            await self._fail_login(email, source, reason="invalid_credentials")
+            raise InvalidCredentials()
         if not self._provider.verify_password(password, account.hashed_password):
             await self._fail_login(email, source, reason="invalid_credentials")
             raise InvalidCredentials()
