@@ -6,11 +6,14 @@ import { useLocation, useNavigate } from "react-router";
 import { z } from "zod";
 
 import { AuthLink } from "@/components/auth/AuthLink";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { OrDivider } from "@/components/auth/OrDivider";
 import { ResendVerification } from "@/components/auth/ResendVerification";
 import { AuthCard } from "@/components/layout/AuthCard";
 import { FormField, SubmitButton } from "@/components/patterns/FormField";
 import { Input } from "@/components/ui/input";
 import { errorCode } from "@/lib/auth/authApi";
+import { useAuthOptions } from "@/lib/auth/authOptions";
 import { FORGOT_PASSWORD_PATH, REGISTER_PATH } from "@/lib/auth/paths";
 import {
   clearSessionExpiredNotice,
@@ -18,6 +21,7 @@ import {
 } from "@/lib/auth/refresh";
 import {
   postSignInDestination,
+  sanitizeReturnLocation,
   takeReturnLocation,
 } from "@/lib/auth/returnLocation";
 import { useSession } from "@/lib/auth/useSession";
@@ -62,6 +66,7 @@ export function SignInPage() {
   } = useForm<SignInForm>({ resolver: zodResolver(schema) });
 
   const from = (location.state as { from?: string } | null)?.from;
+  const options = useAuthOptions();
 
   const onSubmit = handleSubmit(async (values) => {
     if (isSigningIn) return;
@@ -97,6 +102,15 @@ export function SignInPage() {
         >
           {t("auth.expired")}
         </p>
+      )}
+      {options.google && (
+        <>
+          <GoogleSignInButton
+            intent="sign_in"
+            returnTo={sanitizeReturnLocation(from)}
+          />
+          <OrDivider />
+        </>
       )}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormField

@@ -81,7 +81,7 @@ Conventions for every task:
   - [x] 5.1 Add the API client, options hook and translations
     - `lib/auth/authOptions.ts` (`useAuthOptions`), Google functions and the error mapping to `auth.google.*` in `lib/auth/googleApi.ts`, and the keys in `en.json`, `ar.json`, `he.json`.
     - _Requirements: 1.3, 7.4, 8.1_
-  - [ ] 5.2 Add the Google button to sign-in and sign-up
+  - [x] 5.2 Add the Google button to sign-in and sign-up
     - `components/auth/GoogleSignInButton.tsx` following Google's button guidelines (static "G" mark asset, i18n label, accessible name, pending state); on `SignInPage` above the form with an "or" divider; on `RegisterPage` using the selected Role, showing the existing Role error when none is selected. Hidden when `google` is false.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 3.1, 8.2_
   - [ ] 5.3 Add the callback and the Role choice
