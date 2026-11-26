@@ -52,7 +52,7 @@ Conventions for every task:
   - [x] 2.3 Add the job-service, application-service and identity-service sources
     - job-service `GET /candidate/jobs`, `/referrer/jobs`, `/referrer/threads`, `/admin/jobs`; application-service `GET /candidate/applications`, `/admin/applications`; identity-service `GET /referrers/me/profile`, `/admin/referrers/queue`. Same token forwarding, timeout and projection rules as 2.2.
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_
-  - [ ] 2.4 Build the ContextBuilder
+  - [x] 2.4 Build the ContextBuilder
     - `app/services/assistant/context.py`: for each chosen Topic, call its source (or, for `my_matches`, `my_guidance`, `job_ranking`, `candidate_matches`, the existing `MatchService` and `GuidanceService` with the Session) and turn the projection into Facts (`id`, `topic`, `label`, `value`, `route`) with routes from a fixed map of Frontend paths.
     - Resolve entity mentions only against lists the Asker can read; an unresolved mention yields no entity. A failed or timed-out source yields no Facts and a marker that this part is unavailable.
     - _Requirements: 2.1, 2.3, 2.5, 2.6, 2.8, 3.4, 8.2_
