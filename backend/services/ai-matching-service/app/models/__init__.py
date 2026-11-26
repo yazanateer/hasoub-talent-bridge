@@ -4,6 +4,13 @@ from app.models.assistant_usage import AssistantUsage
 from app.models.candidate_snapshot import CandidateSnapshot
 from app.models.cv_guidance import CvGuidance
 from app.models.erased_cv_version import ErasedCvVersion
+from app.models.insights import (
+    CommunitySkillStat,
+    CourseLink,
+    CourseLinkEvent,
+    CourseLinkEventImmutable,
+    InsightsRun,
+)
 from app.models.job_snapshot import JobSnapshot
 from app.models.match_result import MatchResult
 from app.models.match_task import MatchTask
@@ -24,9 +31,14 @@ __all__ = [
     "AssistantUsage",
     "Band",
     "CandidateSnapshot",
+    "CommunitySkillStat",
+    "CourseLink",
+    "CourseLinkEvent",
+    "CourseLinkEventImmutable",
     "CvGuidance",
     "ErasedCvVersion",
     "ExtractedField",
+    "InsightsRun",
     "JobShortlist",
     "JobSnapshot",
     "MatchResult",

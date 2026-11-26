@@ -53,7 +53,7 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0005_assistant_usage"
+    assert version == "0006_skill_insights"
 
 
 @pytest.mark.integration
@@ -131,7 +131,7 @@ def _table_lines(statement: str) -> tuple[str, frozenset[str]]:
 def _matching_ddl(statements: list[str]) -> tuple[dict[str, frozenset[str]], set[str], set[str]]:
     tables: dict[str, frozenset[str]] = {}
     indexes: set[str] = set()
-    types: set[str] = set()
+    types: dict[str, str] = {}
     for statement in statements:
         if statement.startswith("CREATE TABLE"):
             name, lines = _table_lines(statement)
@@ -142,8 +142,15 @@ def _matching_ddl(statements: list[str]) -> tuple[dict[str, frozenset[str]], set
             if table in MATCHING_TABLES:
                 indexes.add(statement)
         elif statement.startswith("CREATE TYPE") and statement.split()[2] in MATCHING_TYPES:
-            types.add(statement)
-    return tables, indexes, types
+            types[statement.split()[2]] = statement
+        elif statement.startswith("ALTER TYPE") and " ADD VALUE " in statement:
+            # A later revision extends an enum (0006 adds 'insights_refresh'): fold the
+            # value into the CREATE TYPE, as the models render the whole type at once.
+            name = statement.split()[2]
+            value = statement.rsplit(" ", 1)[1]
+            if name in types:
+                types[name] = types[name][:-1] + f", {value})"
+    return tables, indexes, set(types.values())
 
 
 def _model_ddl() -> list[str]:
@@ -165,9 +172,10 @@ def _model_ddl() -> list[str]:
 
 
 def _migration_sql() -> str:
+    # Up to head, so enum values added by later revisions are compared too.
     result = _alembic(
         "upgrade",
-        "0003_erased_cv_versions:0004_matching",
+        "0003_erased_cv_versions:head",
         "--sql",
         env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL},
     )
@@ -175,11 +183,11 @@ def _migration_sql() -> str:
     return result.stdout
 
 
-def test_assistant_usage_revision_is_the_single_head_after_matching() -> None:
+def test_skill_insights_revision_is_the_single_head() -> None:
     result = _alembic("heads", env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL})
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "0005_assistant_usage (head)"
+    assert result.stdout.strip() == "0006_skill_insights (head)"
 
 
 def test_assistant_usage_revision_stores_counts_only() -> None:

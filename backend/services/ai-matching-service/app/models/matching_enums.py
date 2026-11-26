@@ -27,6 +27,9 @@ class MatchTaskKind(enum.StrEnum):
     RECONCILE = "reconcile"
     # Re-delivery of an override timeline event candidate-service did not accept.
     TIMELINE_RETRY = "timeline_retry"
+    # Rebuild Community_Insights after match recomputes (skill-gap-insights 6.2).
+    # Last, so the order matches the 0006 revision's ADD VALUE.
+    INSIGHTS_REFRESH = "insights_refresh"
 
 
 class MatchTaskStatus(enum.StrEnum):
