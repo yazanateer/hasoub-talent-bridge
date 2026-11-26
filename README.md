@@ -10,6 +10,15 @@ the Kiro IDE and Claude Code.
 - Plan: `docs/roadmap.md` (proposed spec slicing)
 - Working here: `CONTRIBUTING.md`
 
+## Clickable prototype
+
+A clickable design prototype with made-up data shows the product story across
+every role (visitor, job seeker, referrer, HL admin), in Arabic and English:
+<https://claude.ai/artifact/J357Gv6AFRF5ezLzEJot4i>. It opens on the open jobs
+page; switch "View as" to change roles. It is a design reference only: the
+specs in `.kiro/specs/` stay the source of truth, and its "Decisions" page lists
+what still needs a decision. The link always shows the latest version.
+
 ## Quick start
 
 Prerequisites: Node ≥ 22 (npm), [uv](https://docs.astral.sh/uv/), Docker.
