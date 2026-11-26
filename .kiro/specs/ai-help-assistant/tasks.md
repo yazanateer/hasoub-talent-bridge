@@ -49,7 +49,7 @@ Conventions for every task:
     - `app/clients/assistant_sources.py` (candidate part): `GET /candidates/me`, `/candidates/me/cv`, `/candidates/me/scheduling-request`, `/candidates/me/threads`, `/admin/candidates?state=`, `/admin/review-queue`, `/admin/meetings`, `/admin/meetings/pending-outcome`, `/admin/candidates/{id}/file`, each called with the Asker's bearer token and the source timeout, each read into a projection in `app/schemas/assistant_context.py`.
     - `CandidateFileForAssistant` declares no notes, assessment, outcome, write-up, deletion or thread-body field.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.9_
-  - [ ] 2.3 Add the job-service, application-service and identity-service sources
+  - [x] 2.3 Add the job-service, application-service and identity-service sources
     - job-service `GET /candidate/jobs`, `/referrer/jobs`, `/referrer/threads`, `/admin/jobs`; application-service `GET /candidate/applications`, `/admin/applications`; identity-service `GET /referrers/me/profile`, `/admin/referrers/queue`. Same token forwarding, timeout and projection rules as 2.2.
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_
   - [ ] 2.4 Build the ContextBuilder

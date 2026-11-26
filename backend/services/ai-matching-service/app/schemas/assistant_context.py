@@ -11,7 +11,7 @@ pins every projection's field names.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict
 
@@ -161,3 +161,140 @@ class CandidateFileForAssistant(_Projection):
     record: FileRecord
     cv: FileCv
     timeline: list[FileTimelineEntry]
+
+
+# --- job-service ----------------------------------------------------------------------
+
+
+class OpenJob(_Projection):
+    """One job in ``GET /candidate/jobs``: what a Candidate sees when browsing."""
+
+    id: uuid.UUID
+    title: str
+    company_name: str
+    location: str
+    is_remote: bool
+    employment_type: str
+    seniority: str
+    required_skills: list[str]
+    nice_to_have_skills: list[str]
+    expiry_date: date
+    referral_available: bool
+
+
+class OpenJobPage(_Projection):
+    items: list[OpenJob]
+
+
+class ReferralCount(_Projection):
+    available: bool
+    count: int | None
+
+
+class ReferrerJob(_Projection):
+    """One job in ``GET /referrer/jobs``: the Referrer's own job and its count only."""
+
+    id: uuid.UUID
+    title: str
+    company_name: str
+    status: str
+    is_open: bool
+    expiry_date: date
+    referral_count: ReferralCount
+
+
+class ReferrerJobPage(_Projection):
+    items: list[ReferrerJob]
+
+
+class AdminJob(_Projection):
+    """One job in ``GET /admin/jobs``."""
+
+    id: uuid.UUID
+    title: str
+    company_name: str
+    source: str
+    status: str
+    is_open: bool
+    expiry_date: date
+    created_at: datetime
+
+
+class AdminJobPage(_Projection):
+    items: list[AdminJob]
+
+
+class ReferrerThreadPage(_Projection):
+    """``GET /referrer/threads``: titles and activity, never bodies."""
+
+    items: list[ThreadSummary]
+
+
+# --- application-service --------------------------------------------------------------
+
+
+class ApplicationJob(_Projection):
+    title: str
+    company_name: str
+    is_open: bool
+
+
+class OwnApplication(_Projection):
+    """One application in ``GET /candidate/applications``."""
+
+    id: uuid.UUID
+    job_id: uuid.UUID
+    status: str
+    status_changed_at: datetime
+    job: ApplicationJob | None
+
+
+class OwnApplicationPage(_Projection):
+    items: list[OwnApplication]
+
+
+class ApplicationCandidate(_Projection):
+    record_id: uuid.UUID
+    full_name: str
+    lifecycle_state: str
+
+
+class AdminApplication(_Projection):
+    """One application in ``GET /admin/applications``; no actor or account ids."""
+
+    id: uuid.UUID
+    job_id: uuid.UUID
+    status: str
+    needs_attention: bool
+    status_changed_at: datetime
+    job: ApplicationJob | None
+    candidate: ApplicationCandidate | None
+
+
+class AdminApplicationPage(_Projection):
+    items: list[AdminApplication]
+    active_count: int
+
+
+# --- identity-service -----------------------------------------------------------------
+
+
+class ReferrerSelf(_Projection):
+    """``GET /referrers/me/profile``."""
+
+    full_name: str
+    company_name: str
+    job_title: str
+    approval_state: str
+    updated_at: datetime
+
+
+class ReferrerAwaiting(_Projection):
+    """One profile in ``GET /admin/referrers/queue``; no email, no decision ids."""
+
+    account_id: uuid.UUID
+    full_name: str
+    company_name: str
+    job_title: str
+    approval_state: str
+    created_at: datetime
