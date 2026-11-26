@@ -147,6 +147,8 @@ const inputClass =
 
 interface CandidateProfileFormProps {
   initial?: CandidateProfile;
+  /** A name offered for a new profile, e.g. Google's display name (google-sign-in 3.7). */
+  suggestedName?: string;
   submitLabel: string;
   submittingLabel: string;
   onSubmit: (profile: CandidateProfile) => Promise<unknown>;
@@ -154,6 +156,7 @@ interface CandidateProfileFormProps {
 
 export function CandidateProfileForm({
   initial,
+  suggestedName,
   submitLabel,
   submittingLabel,
   onSubmit,
@@ -166,7 +169,10 @@ export function CandidateProfileForm({
     formState: { errors, isSubmitting },
   } = useForm<ProfileForm>({
     resolver: zodResolver(schema),
-    defaultValues: toForm(initial),
+    defaultValues: {
+      ...toForm(initial),
+      ...(!initial && suggestedName ? { full_name: suggestedName } : {}),
+    },
   });
 
   const submit = handleSubmit(async (values) => {

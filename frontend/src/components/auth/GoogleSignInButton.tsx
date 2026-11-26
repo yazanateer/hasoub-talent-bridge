@@ -27,7 +27,10 @@ export function GoogleSignInButton({ intent, role, returnTo }: Props) {
   const { t } = useTranslation();
   const location = useLocation();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // A message the callback page sent back here (cancelled, failed...).
+  const returned = (location.state as { googleMessage?: string } | null)
+    ?.googleMessage;
+  const [error, setError] = useState<string | null>(returned ?? null);
 
   async function start() {
     if (pending) return;

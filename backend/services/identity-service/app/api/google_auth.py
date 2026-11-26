@@ -197,6 +197,7 @@ _FAKE_FORM = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fake Google sign-in (local development)</title>
 <style>
+*{{box-sizing:border-box}}
 body{{font-family:system-ui,sans-serif;max-width:28rem;margin:3rem auto;
   padding:0 1rem;color:#1f2937}}
 label{{display:block;margin:.75rem 0 .25rem}}
@@ -213,7 +214,7 @@ p.note{{background:#fef3c7;padding:.5rem .75rem;border-radius:.25rem}}
 <label><input name="email_verified" type="checkbox" value="true" checked>
   Google verified this email</label>
 <button type="submit" name="decision" value="allow">Continue</button>
-<button type="submit" name="decision" value="cancel">Cancel</button>
+<button type="submit" name="decision" value="cancel" formnovalidate>Cancel</button>
 </form></body></html>"""
 
 

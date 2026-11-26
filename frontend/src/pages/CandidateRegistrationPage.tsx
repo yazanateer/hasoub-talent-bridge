@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 
 import { CandidateProfileForm } from "@/components/CandidateProfileForm";
 import { Page } from "@/components/layout/Page";
@@ -14,6 +14,10 @@ import {
 export function CandidateRegistrationPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Google's display name after a sign-up with Google; the person can change it.
+  const prefillName = (location.state as { prefillName?: string } | null)
+    ?.prefillName;
   const record = useCandidateRecord();
   const registerCandidate = useRegisterCandidate();
 
@@ -37,6 +41,7 @@ export function CandidateRegistrationPage() {
       />
       <div className="bg-card wide:p-6 rounded-lg border p-4">
         <CandidateProfileForm
+          {...(prefillName ? { suggestedName: prefillName } : {})}
           submitLabel={t("candidate.register.submit")}
           submittingLabel={t("candidate.register.submitting")}
           onSubmit={async (profile) => {

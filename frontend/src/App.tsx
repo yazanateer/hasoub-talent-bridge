@@ -49,6 +49,8 @@ import ReferrerProfilePage from "@/pages/ReferrerProfilePage";
 import ReferrerThreadPage from "@/pages/ReferrerThreadPage";
 import ReferrerThreadsPage from "@/pages/ReferrerThreadsPage";
 import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
+import GoogleCallbackPage from "@/pages/GoogleCallbackPage";
+import GoogleRolePage from "@/pages/GoogleRolePage";
 import RegisterPage from "@/pages/RegisterPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import VerifyEmailPage from "@/pages/VerifyEmailPage";
@@ -62,6 +64,8 @@ const ELEMENTS: Record<string, ComponentType> = {
   "/verify-email": VerifyEmailPage,
   "/forgot-password": ForgotPasswordPage,
   "/reset-password": ResetPasswordPage,
+  "/auth/google/callback": GoogleCallbackPage,
+  "/auth/google/role": GoogleRolePage,
   "/account": AccountPage,
   "/home": RoleHomePage,
   "/not-authorized": NotAuthorizedPage,

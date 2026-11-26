@@ -1029,7 +1029,9 @@
     "adminJobEdit": "Edit job",
     "adminJobRanking": "Ranking",
     "adminApplications": "Applications",
-    "adminApplication": "Application"
+    "adminApplication": "Application",
+    "googleCallback": "Signing in with Google",
+    "googleRole": "Choose how you are joining"
   },
   "shell": {
     "breadcrumbs": "Breadcrumbs",
