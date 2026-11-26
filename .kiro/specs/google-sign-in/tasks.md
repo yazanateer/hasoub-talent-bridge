@@ -54,7 +54,7 @@ Conventions for every task:
     - _Requirements: 5.6, 6.1, 6.2, 6.3, 10.4_
 
 - [ ] 3. Decision, passwords and the notice email
-  - [ ] 3.1 Support Accounts without a usable password
+  - [x] 3.1 Support Accounts without a usable password
     - `UNUSABLE_PASSWORD = "!"` and `has_password`; `AuthService.authenticate` refuses it like a wrong password and still spends a dummy hash; the existing reset replaces it.
     - _Requirements: 4.1, 4.2, 2.7_
   - [ ] 3.2 Add `GoogleSignInService`

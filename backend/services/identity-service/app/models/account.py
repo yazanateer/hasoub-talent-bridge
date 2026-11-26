@@ -7,6 +7,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.models.enums import AccountState, Role
 
+# Stored instead of a password hash when an Account has no password: created with
+# Google, or its earlier password invalidated (google-sign-in 2.7). No hash function
+# produces it, so no password ever matches; the password reset replaces it (4.2).
+UNUSABLE_PASSWORD = "!"
+
 
 class Account(Base):
     __tablename__ = "account"
@@ -33,3 +38,8 @@ class Account(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    @property
+    def has_password(self) -> bool:
+        """Whether a password can sign this Account in (google-sign-in 4.1, 4.3)."""
+        return self.hashed_password != UNUSABLE_PASSWORD
