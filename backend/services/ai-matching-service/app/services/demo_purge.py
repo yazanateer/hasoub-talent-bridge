@@ -76,11 +76,17 @@ SPEC = PurgeSpec(
             for column, key in (("record_id", "records"), ("job_id", "jobs"))
         ),
         *(Root(table, ("cv_version_id",), "cv_versions") for table in _BY_CV_VERSION),
+        # Course links a demo HL_Admin created, and their history (skill-gap-insights).
+        Root("course_link", ("actor_account_identifier",), "accounts"),
+        Root("course_link_event", ("actor_account_identifier",), "accounts"),
     ),
     ignored={
         "model_invocation": "operational latency and outcome log; ids only, no content",
         "assistant_usage": "Assistant question counts per account and day; no content, "
         "deleted after 7 days by the reconciler",
+        "community_skill_stat": "skill counts with no person or job id; rebuilt from the "
+        "remaining data by the next insights refresh",
+        "insights_run": "refresh times and totals only; no person or job id",
     },
 )
 

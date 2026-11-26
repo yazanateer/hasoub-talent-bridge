@@ -37,7 +37,7 @@ Conventions for every task:
     - _Requirements: 3.3, 3.4, 3.5_
 
 - [ ] 2. Tables
-  - [ ] 2.1 Add the insights and course link models with one Alembic revision
+  - [x] 2.1 Add the insights and course link models with one Alembic revision
     - `app/models/insights.py`: `CommunitySkillStat`, `InsightsRun`, `CourseLink`, `CourseLinkEvent` with the append-only listener pattern of `OverrideLog`; add `insights_refresh` to `MatchTaskKind` and the `match_task_kind` enum in the same revision.
     - _Requirements: 4.1, 4.7, 5.1, 5.5, 6.2_
   - [ ] 2.2 Test the revision and the append-only history

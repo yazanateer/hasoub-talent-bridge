@@ -69,6 +69,7 @@ def test_task_enums_cover_the_design() -> None:
         "pair",
         "reconcile",
         "timeline_retry",
+        "insights_refresh",
     }
     assert [status.value for status in MatchTaskStatus] == [
         "queued",
