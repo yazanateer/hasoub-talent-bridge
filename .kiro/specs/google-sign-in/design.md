@@ -191,6 +191,7 @@ timing does not reveal it) (4.1). The existing password reset replaces it with a
 | `POST /auth/google/complete`     | none or Bearer | in `{ code, state }`; out `{ outcome: "session", token: TokenResponse, new_account: bool, return_to }` \| `{ outcome: "choose_role", ticket, name }` \| `{ outcome: "linked" }` |
 | `POST /auth/google/role`         | none          | in `{ ticket, role }`; out `{ outcome: "session", token, new_account: true }`                                |
 | `DELETE /auth/google/link`       | Bearer        | 204; `409 password_required` (4.5)                                                                           |
+| `GET /auth/sign-in-methods`      | Bearer        | `{ email: bool, google: bool }` for the account page (4.3)                                                    |
 | `GET /auth/google/fake/authorize`| none          | fake form; only with `GOOGLE_PROVIDER=fake`                                                                  |
 
 - `intent: "link"` requires a Bearer token; its Account id is stored on the attempt.
@@ -205,7 +206,9 @@ timing does not reveal it) (4.1). The existing password reset replaces it with a
 - Every refusal from requirement 6 returns `400 google_sign_in_failed` with no further detail
   (7.3, 7.5). `GoogleUnavailable` returns `503 google_unavailable` (7.2). A cancelled consent
   arrives at the callback as `error=access_denied` and never reaches the server (7.1).
-- `AccountRead` gains `has_password: bool` and `google_linked: bool` (4.3).
+- The account page reads `GET /auth/sign-in-methods` (4.3). `AccountRead` and `GET /auth/me` are
+  unchanged: `/me` is a published contract (job-service reads it), and the registration response
+  is guarded against any field named after a password.
 
 #### Notice email
 
@@ -354,7 +357,7 @@ Backend (identity-service, pytest; database tests marked as today):
    no Account ever gets Role HL_Admin through these endpoints, and at most one Account exists
    per normalized email (3.4, 10.2).
 5. **API**: `/start` sets the cookie and refuses HL_Admin; `/complete` returns the same token
-   shape as `/login`; `DELETE /link` with and without a password; `AccountRead` flags.
+   shape as `/login`; `DELETE /link` with and without a password; `GET /auth/sign-in-methods`.
 6. **Password**: a Google-only Account cannot sign in with any password; after a reset it can;
    after linking to an Unverified Account the old password fails (4.1, 4.2, 10.3).
 7. **No secrets kept**: after `complete`, the attempt row has no verifier or nonce, no table has
