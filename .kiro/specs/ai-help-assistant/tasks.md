@@ -45,7 +45,7 @@ Conventions for every task:
   - [x] 2.1 Add the Topic catalog
     - `app/services/assistant/topics.py`: the Topic ids per Role from the design table, the action intents (apply, withdraw, approve, decline, schedule, post, close) with their help entry and Frontend route, and a filter that drops any Topic outside the Asker's Role.
     - _Requirements: 2.1, 2.3, 2.5, 2.6, 4.3_
-  - [ ] 2.2 Add the candidate-service sources and projections
+  - [x] 2.2 Add the candidate-service sources and projections
     - `app/clients/assistant_sources.py` (candidate part): `GET /candidates/me`, `/candidates/me/cv`, `/candidates/me/scheduling-request`, `/candidates/me/threads`, `/admin/candidates?state=`, `/admin/review-queue`, `/admin/meetings`, `/admin/meetings/pending-outcome`, `/admin/candidates/{id}/file`, each called with the Asker's bearer token and the source timeout, each read into a projection in `app/schemas/assistant_context.py`.
     - `CandidateFileForAssistant` declares no notes, assessment, outcome, write-up, deletion or thread-body field.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.9_
