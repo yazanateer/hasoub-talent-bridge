@@ -1158,7 +1158,39 @@
       "noAccount": "New to Hasoub Talent Bridge?"
     },
     "expired": "Your session expired. Sign in again to continue where you were.",
-    "unverified": "Your email address is not verified yet. Open the link we sent you, or request a new one."
+    "unverified": "Your email address is not verified yet. Open the link we sent you, or request a new one.",
+    "google": {
+      "signIn": "Sign in with Google",
+      "signUp": "Sign up with Google",
+      "or": "or",
+      "starting": "Opening Google…",
+      "completing": "Signing you in with Google…",
+      "cancelled": "Signing in with Google was cancelled. You can try again or use your email.",
+      "failed": "Signing in with Google did not work. Please try again, or sign in with your email.",
+      "unavailable": "Google is not answering right now. Please try again in a few minutes, or sign in with your email.",
+      "linkRequired": "An account with this email already exists. Sign in with your password, then add Google from your account page.",
+      "passwordRequired": "Set a password before you remove Google sign-in. Use “Forgot password” on the sign-in page to set one.",
+      "chooseRole": {
+        "title": "One more step",
+        "description": "How are you joining Hasoub Talent Bridge?",
+        "submit": "Continue",
+        "submitting": "Creating your account…"
+      },
+      "methods": {
+        "title": "Sign-in methods",
+        "password": "Email and password",
+        "passwordSet": "Set",
+        "passwordNotSet": "Not set",
+        "google": "Google",
+        "linked": "Linked",
+        "notLinked": "Not linked",
+        "link": "Link Google",
+        "unlink": "Remove Google",
+        "unlinkNeedsPassword": "To remove Google, first set a password with “Forgot password” on the sign-in page.",
+        "linkedDone": "Google sign-in was added to your account.",
+        "unlinkedDone": "Google sign-in was removed from your account."
+      }
+    }
   },
   "landing": {
     "eyebrow": "A HasoubLabs platform",
