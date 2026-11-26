@@ -218,6 +218,74 @@ in this PR and the PRD gains a short addendum.
   referring to their own jobs), whether credits expire, and who approves
   offers.
 
+**`ai-help-assistant`** (proposed slice 11b; depends on 6, 10, 10a)
+
+- What: an in-app assistant where each role asks plain-language questions and
+  gets answers from the platform's own data and help text. A Candidate asks
+  "what is my next step?" or "why is this job a Possible fit?"; a Referrer asks
+  about their jobs and counts; an HL_Admin asks "who is waiting longest for a
+  one-on-one?". Answers in English, Arabic and Hebrew, with a link to the page
+  the answer came from.
+- Where: ai-matching-service, which already owns the model-client interface
+  (local stub first, Bedrock in phase 3). It reads other services only
+  through their published contracts. No new microservice.
+- Filters it must keep: each answer uses only data the asking role may already
+  see on screen (a Candidate never gets notes, the one-on-one write-up or
+  internal assessment); human-only notes never reach the model; the assistant
+  explains and suggests, it never changes a state, approves, declines or
+  applies; every answer it cannot ground in data says so instead of guessing.
+- Out of this slice: actions on the user's behalf, email or WhatsApp
+  channels, and memory across sessions.
+- Open questions: model cost per month and who pays; whether HL wants
+  conversations logged and for how long; which questions matter most to
+  Najwa and Rinan.
+
+**`apply-coach-membership`** (proposed slice 11c; depends on 8, 10, 11b, and
+11a if credits are used)
+
+- What: a paid HasoubLabs membership that unlocks an AI apply coach for
+  Candidates. The coach finds open jobs that fit, prepares per-job CV tips and
+  a draft cover note, reminds the Candidate to update each application's
+  status, and requests an HL-mediated introduction to the referrer of a
+  referral job.
+- Where: the coach runs in ai-matching-service; membership state belongs to
+  identity-service; payment goes through an external payment provider behind
+  a new interface (local fake first), owned by the spec that introduces it.
+- Filters it must keep: applications stay on the company's site, and the
+  platform never submits an application or forwards a CV on the Candidate's
+  behalf; referrers never see the candidate pool, so every introduction goes
+  through HL; scores stay bands and never gate anyone; a Candidate without a
+  membership keeps every V1 feature, including matches and CV tips.
+- Out of this slice: automatic applying, bulk messages to referrers or
+  companies, and any ranking advantage for paying members.
+- Open questions: does HasoubLabs want a paid tier at all, at what price, and
+  who handles refunds and invoices; legal and tax setup for payments; whether
+  members get more one-on-ones or workshops instead of, or as well as, the
+  coach.
+
+**`community-profiles-and-introductions`** (proposed slice 11d; depends on 6,
+7, 11a)
+
+- What: the community layer shown in the clickable prototype: member profiles
+  with photo and visibility control (HL only, members, everyone; default HL
+  only), company pages managed by HL, HL-mediated introductions between a
+  Candidate and a Referrer, endorsements, and a community board with posts
+  that HL can remove.
+- Where: profiles extend candidate-service and identity-service; company pages
+  extend job-service (companies stay text on a job until the PRD changes).
+  No new microservice.
+- Filters it must keep: the default visibility hides a Candidate from every
+  Referrer; no direct messages between Candidates and Referrers; photos are
+  moderated and never enter an AI input.
+- Out of this slice: open messaging, a public feed outside HL's control, and
+  company accounts.
+- Open questions: these change PRD decisions (D-1 companies are not users,
+  "referrers never see the candidate pool", no candidate-referrer threads), so
+  each needs a PRD addendum agreed with Kabajah and HL first.
+
+Build order if accepted: 11b first (no PRD conflict, uses data that already
+exists), then 11a, then 11c and 11d, which depend on HL's answers above.
+
 Considered and deferred: a full social network (a new product, and it
 conflicts with "applications stay on the company site"), and items under
 "Not in V1" in the PRD unless a client asks for one.
