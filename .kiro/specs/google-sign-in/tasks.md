@@ -53,7 +53,7 @@ Conventions for every task:
     - Migration test for the new revision; binding mismatch, replay, expiry, cleared secrets, ticket used once; cascade on Account deletion; `demo-purge` removes attempts.
     - _Requirements: 5.6, 6.1, 6.2, 6.3, 10.4_
 
-- [ ] 3. Decision, passwords and the notice email
+- [x] 3. Decision, passwords and the notice email
   - [x] 3.1 Support Accounts without a usable password
     - `UNUSABLE_PASSWORD = "!"` and `has_password`; `AuthService.authenticate` refuses it like a wrong password and still spends a dummy hash; the existing reset replaces it.
     - _Requirements: 4.1, 4.2, 2.7_
@@ -64,7 +64,7 @@ Conventions for every task:
   - [x] 3.3 Add the "sign-in method added" email
     - Template `sign_in_method_added` in English, Arabic and Hebrew in `backend/shared/shared/email/templates/`; `EmailTokenNotifier.send_sign_in_method_added` (and the logging notifier) with the idempotency key from the design; sent after commit whenever a Linked_Identity is created for an existing Account.
     - _Requirements: 2.5_
-  - [ ] 3.4 Test the decision and passwords
+  - [x] 3.4 Test the decision and passwords
     - The decision table from the design's Testing Strategy, item 3; a property over random sequences of starts, completes and Role choices: no Account gets HL_Admin and at most one Account exists per normalized email; Google-only Accounts refuse every password until a reset; the old password of an activated `Unverified` Account fails; the notice email is queued once per link.
     - _Requirements: 2.1, 2.3, 2.5, 2.6, 2.7, 2.8, 3.1, 3.3, 3.4, 4.1, 4.2, 4.6, 6.5, 10.2, 10.3_
 
