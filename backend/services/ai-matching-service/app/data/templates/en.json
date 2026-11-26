@@ -42,5 +42,322 @@
         "why": "Any role where you used your skills, paid or not, shows them in practice."
       }
     }
+  },
+  "assistant": {
+    "keywords": {
+      "my_status": [
+        "status",
+        "where do i stand",
+        "my state",
+        "approved",
+        "am i approved",
+        "accepted"
+      ],
+      "my_next_step": [
+        "next step",
+        "what should i do",
+        "what do i do now",
+        "what now",
+        "what next"
+      ],
+      "my_profile": [
+        "profile",
+        "my details"
+      ],
+      "my_cv": [
+        "cv",
+        "resume",
+        "résumé"
+      ],
+      "my_applications": [
+        "application",
+        "applications",
+        "applied"
+      ],
+      "my_matches": [
+        "match",
+        "matches",
+        "fit",
+        "score"
+      ],
+      "my_guidance": [
+        "tip",
+        "tips",
+        "improve",
+        "advice",
+        "guidance"
+      ],
+      "my_meeting": [
+        "meeting",
+        "one-on-one",
+        "one on one",
+        "slot",
+        "slots"
+      ],
+      "open_jobs": [
+        "job",
+        "jobs",
+        "position",
+        "positions",
+        "opening",
+        "openings"
+      ],
+      "my_threads": [
+        "thread",
+        "threads",
+        "message",
+        "messages",
+        "conversation"
+      ],
+      "my_referrer_status": [
+        "status",
+        "my account",
+        "verified",
+        "verification",
+        "am i approved"
+      ],
+      "my_referral_jobs": [
+        "my jobs",
+        "job",
+        "jobs",
+        "posting",
+        "postings"
+      ],
+      "my_referral_counts": [
+        "how many",
+        "count",
+        "referred",
+        "referrals"
+      ],
+      "queues": [
+        "waiting",
+        "queue",
+        "queues",
+        "pending",
+        "attention",
+        "today"
+      ],
+      "new_registrations": [
+        "new registration",
+        "new registrations",
+        "registered",
+        "signed up",
+        "new candidates"
+      ],
+      "review_queue": [
+        "review"
+      ],
+      "referrers_pending": [
+        "referrer",
+        "referrers"
+      ],
+      "meetings": [
+        "meeting",
+        "meetings",
+        "one-on-one",
+        "one on one"
+      ],
+      "pending_write_ups": [
+        "write-up",
+        "write-ups",
+        "write up",
+        "outcome",
+        "outcomes"
+      ],
+      "jobs": [
+        "job",
+        "jobs",
+        "position",
+        "positions"
+      ],
+      "job_ranking": [
+        "rank",
+        "ranking",
+        "best candidates",
+        "top candidates",
+        "who fits",
+        "best fit",
+        "fits best"
+      ],
+      "applications": [
+        "application",
+        "applications",
+        "stale",
+        "interviewing",
+        "offer",
+        "hired"
+      ],
+      "candidate_summary": [
+        "tell me about",
+        "summary of",
+        "file of",
+        "about candidate"
+      ],
+      "candidate_matches": [
+        "matches for",
+        "jobs for",
+        "fits for"
+      ],
+      "how_it_works": [
+        "how does",
+        "how do",
+        "what is",
+        "what are",
+        "explain",
+        "help",
+        "band",
+        "bands"
+      ]
+    },
+    "action_keywords": {
+      "apply": [
+        "apply for me",
+        "apply to",
+        "apply for",
+        "submit my application"
+      ],
+      "withdraw": [
+        "withdraw",
+        "cancel my application"
+      ],
+      "approve": [
+        "approve",
+        "accept"
+      ],
+      "decline": [
+        "decline",
+        "reject"
+      ],
+      "schedule": [
+        "schedule",
+        "book a meeting",
+        "set a meeting"
+      ],
+      "post": [
+        "post a job",
+        "publish",
+        "add a job"
+      ],
+      "close": [
+        "close the job",
+        "close my job",
+        "close this job"
+      ]
+    },
+    "detail_words": [
+      "more detail",
+      "in detail",
+      "details",
+      "all of them",
+      "full list"
+    ],
+    "labels": {
+      "application.candidate": "Candidate",
+      "application.changed_on": "Last change",
+      "application.company": "Company",
+      "application.job": "Job",
+      "application.status": "Status",
+      "applications.active_count": "Active applications",
+      "applications.count": "Your applications",
+      "applications.needs_attention_count": "Applications that need attention",
+      "candidate.name": "Candidate",
+      "candidate.next_step": "Status",
+      "candidate.not_found": "Candidate",
+      "candidate.registered_on": "Registered on",
+      "candidate.state": "Status",
+      "cv.confirmed_on": "CV confirmed on",
+      "cv.fact": "From the CV",
+      "cv.status": "CV status",
+      "guidance.cv_not_confirmed": "CV tips",
+      "guidance.job": "Tips for the job",
+      "guidance.tip": "Tip",
+      "guidance.why": "Why",
+      "job.company": "Company",
+      "job.expiry": "Open until",
+      "job.location": "Location",
+      "job.referral_available": "Referral available",
+      "job.referred_count": "Candidates referred",
+      "job.seniority": "Seniority",
+      "job.source": "Source",
+      "job.status": "Status",
+      "job.title": "Job",
+      "jobs.count": "Jobs",
+      "jobs.open_count": "Open jobs",
+      "match.band": "Band",
+      "match.count": "Matches",
+      "match.cv_not_confirmed": "Matches",
+      "match.job": "Job",
+      "match.reason": "Why",
+      "match.score": "Score",
+      "meeting.candidate_page": "Candidate",
+      "meeting.duration_minutes": "Length in minutes",
+      "meeting.format": "Format",
+      "meeting.proposed_slot": "Proposed time",
+      "meeting.request_status": "Scheduling",
+      "meeting.start": "Meeting time",
+      "meeting.status": "Meeting status",
+      "meetings.count": "Meetings",
+      "new_registrations.count": "New registrations",
+      "profile.desired_title": "Desired role",
+      "profile.full_name": "Name",
+      "profile.key_skills": "Key skills",
+      "profile.location": "Location",
+      "profile.preferred_languages": "Languages",
+      "profile.years_experience": "Years of experience",
+      "queue.new_registrations": "New registrations",
+      "queue.referrers_pending": "Referrers awaiting approval",
+      "queue.review": "Candidates under review",
+      "queue.write_ups_pending": "Meeting write-ups to complete",
+      "ranking.band": "Band",
+      "ranking.count": "Ranked candidates",
+      "ranking.job_not_found": "Job",
+      "ranking.name": "Candidate",
+      "ranking.score": "Score",
+      "referral_jobs.count": "Your referral jobs",
+      "referrer.company": "Company",
+      "referrer.name": "Referrer",
+      "referrer.state": "Referrer status",
+      "referrer.submitted_on": "Submitted on",
+      "referrers_pending.count": "Referrers awaiting approval",
+      "review_queue.count": "Candidates under review",
+      "thread.last_message_on": "Last message",
+      "thread.subject": "Thread",
+      "threads.count": "Threads",
+      "timeline.event": "Event",
+      "timeline.on": "Date"
+    },
+    "sentences": {
+      "candidate.next_step": "Your status is {value}. Your next step is on the linked page.",
+      "candidate.not_found": "I could not find that candidate in the candidate directory.",
+      "guidance.cv_not_confirmed": "Your CV is not confirmed yet, so there are no CV tips.",
+      "match.cv_not_confirmed": "Your CV is not confirmed yet, so there are no match scores.",
+      "ranking.job_not_found": "I could not find that job in the jobs list."
+    },
+    "values": {
+      "Registered": "Registered",
+      "Under_Review": "Under review",
+      "One_on_One_Scheduled": "One-on-one scheduled",
+      "Approved_Active": "Approved",
+      "Placed": "Placed",
+      "Declined": "Declined",
+      "Interested": "Interested",
+      "Submitted": "Submitted",
+      "Interviewing": "Interviewing",
+      "Offer": "Offer",
+      "Hired": "Hired",
+      "Rejected": "Rejected",
+      "Withdrawn": "Withdrawn",
+      "Declined_By_Candidate": "Offer declined",
+      "Stale": "No update for a long time",
+      "not_registered": "not registered yet",
+      "none_uploaded": "no CV uploaded yet",
+      "none": "none yet",
+      "no_profile": "no referrer profile yet",
+      "true": "yes",
+      "false": "no"
+    },
+    "item_separator": "; ",
+    "pair": "{label}: {value}",
+    "sentence_end": "."
   }
 }

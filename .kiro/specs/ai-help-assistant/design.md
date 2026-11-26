@@ -170,7 +170,10 @@ midnight, Asia/Jerusalem), `assistant_unavailable` 503 (model failure or timeout
   one-on-one). Loaded at start, cached (7.3).
 - **Model_Client additions** (`app/services/model_client.py`), on the existing `ModelClient`
   Protocol:
-  - `route_question(*, question, role, topics, language) -> RouteDraft`
+  - `route_question(*, question, role, topics, language) -> RouteDraft` where
+    `RouteDraft = { topics: [Topic id], action: Action id | null, mentions: [{ entity, text }] }`;
+    `action` carries an action intent (4.3) and `mentions` are resolved as described under
+    `TopicRouter`. Keywords of all three languages apply whatever the interface language (1.3).
   - `answer(*, question, language, facts, help) -> AnswerDraft` where
     `AnswerDraft.sentences = [{ text, fact_ids: [str], help_ids: [str] }]`.
   - **`StubModelClient`** implements both deterministically: keyword matching per language

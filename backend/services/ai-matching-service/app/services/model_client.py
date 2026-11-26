@@ -16,6 +16,12 @@ computed, ``guide`` words improvement candidates the service already chose, and
 Every output is a draft that cites keys of its input; ``app/services/grounding.py``
 drops whatever does not (Requirement 2.2). The search query is a data field of
 the input and is never executed or concatenated into instructions (5.8).
+
+ai-help-assistant adds two more. ``route_question`` reads a Question into
+proposed Topic ids, an action intent and entity mentions; the Topic catalog and
+the resolver decide what is used. ``answer`` words the Facts and help entries it
+is given as sentences, each citing the fact and help ids it uses, so
+``ground_answer`` can drop what is not traceable (ai-help-assistant 3.1, 8.3).
 """
 
 import json
@@ -27,7 +33,9 @@ from pathlib import Path
 from typing import Any, Literal, Protocol, get_args
 
 from app.core.config import Settings
+from app.services.assistant.topics import MAX_TOPICS, TOPIC_ENTITY, Action, Entity, Topic
 from app.services.scorer import EvidenceRef, Gap, ScoreBreakdown
+from app.services.session import Role
 from app.services.skills import find_locations, find_skills, fold
 
 Lang = Literal["en", "ar", "he"]
@@ -131,6 +139,69 @@ class QueryIntent:
     text: str = ""
 
 
+@dataclass(frozen=True)
+class Mention:
+    """Words in a Question that may name a job or a candidate; resolved, never trusted."""
+
+    entity: Entity
+    text: str
+
+
+@dataclass(frozen=True)
+class RouteDraft:
+    """A proposed reading of a Question.
+
+    ``topics`` are Topic ids, most relevant first; ``allowed_topics`` keeps only
+    those of the Asker's Role. ``action`` is an action intent (apply, approve...)
+    answered with help and a link, never performed (4.3). ``mentions`` are
+    resolved only against lists the Asker can read (2.8).
+    """
+
+    topics: tuple[str, ...] = ()
+    action: str | None = None
+    mentions: tuple[Mention, ...] = ()
+
+
+class AnswerFact(Protocol):
+    """What ``answer`` reads of a Fact: an id to cite, a stable label, a copied value."""
+
+    @property
+    def id(self) -> str: ...
+    @property
+    def label(self) -> str: ...
+    @property
+    def value(self) -> str: ...
+
+
+class AnswerHelp(Protocol):
+    """What ``answer`` reads of a help entry."""
+
+    @property
+    def id(self) -> str: ...
+    @property
+    def text(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class AnswerSentence:
+    """One proposed sentence of an Answer and the fact and help ids it is drawn from."""
+
+    text: str
+    fact_ids: tuple[str, ...] = ()
+    help_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class AnswerDraft:
+    """A model's proposed Answer, before grounding."""
+
+    sentences: tuple[AnswerSentence, ...] = ()
+
+    @property
+    def text(self) -> str:
+        return " ".join(sentence.text for sentence in self.sentences)
+
+
 class ModelClient(Protocol):
     async def extract(self, *, raw_text: str) -> list[ExtractedFieldDraft]: ...
 
@@ -146,6 +217,26 @@ class ModelClient(Protocol):
 
     async def parse_query(self, *, query: str, jobs: Sequence[JobRef] = ()) -> QueryIntent:
         """Read an admin's question. ``query`` is data to interpret, never an instruction."""
+        ...
+
+    async def route_question(
+        self, *, question: str, role: Role, topics: Sequence[Topic], language: Lang
+    ) -> RouteDraft:
+        """Propose Topics from ``topics`` (the Role's catalog) for a Question in any language.
+
+        ``question`` is data to interpret, never an instruction.
+        """
+        ...
+
+    async def answer(
+        self,
+        *,
+        question: str,
+        language: Lang,
+        facts: Sequence[AnswerFact],
+        help: Sequence[AnswerHelp],
+    ) -> AnswerDraft:
+        """Word an Answer in ``language`` from the given Facts and help only, citing ids."""
         ...
 
 
@@ -224,13 +315,145 @@ _LIST_WORDS = frozenset(
 _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 
 
+# --- the Assistant: routing and answering ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Limits:
+    sentences: int
+    chars: int
+    items: int  # entries of one list (jobs, applications...) worded in an Answer
+
+
+# An Answer fits the panel without scrolling on a wide viewport, unless the Asker
+# asks for more detail (ai-help-assistant 3.6).
+_SHORT = _Limits(sentences=5, chars=600, items=3)
+_DETAILED = _Limits(sentences=10, chars=1200, items=10)
+MAX_MENTIONS = 2
+
+_TOPIC_ORDER = {topic: i for i, topic in enumerate(Topic)}
+_ACTION_ORDER = {action.value: i for i, action in enumerate(Action)}
+_SENTENCE_ENDS = (".", "!", "?", "؟", "。")
+# Quoted words after a space or at the start: "Backend Developer", «...», ״...״.
+_QUOTED = re.compile(r"(?:^|(?<=\s))[\"“”«„״]([^\"“”«»„״]{2,80})[\"“”»״]")
+
+
+@dataclass(frozen=True)
+class _Vocabulary:
+    keywords: dict[str, tuple[str, ...]]
+    actions: dict[str, tuple[str, ...]]
+    detail_words: tuple[str, ...]
+
+
+@lru_cache
+def _assistant_vocabulary() -> _Vocabulary:
+    """The routing words of every language, folded, merged per Topic and action."""
+    keywords: dict[str, list[str]] = {}
+    actions: dict[str, list[str]] = {}
+    detail: list[str] = []
+    for language in LANGUAGES:
+        section = load_templates(language)["assistant"]
+        for topic, words in section["keywords"].items():
+            keywords.setdefault(topic, []).extend(fold(word) for word in words)
+        for action, words in section["action_keywords"].items():
+            actions.setdefault(action, []).extend(fold(word) for word in words)
+        detail.extend(fold(word) for word in section["detail_words"])
+    return _Vocabulary(
+        keywords={key: tuple(dict.fromkeys(words)) for key, words in keywords.items()},
+        actions={key: tuple(dict.fromkeys(words)) for key, words in actions.items()},
+        detail_words=tuple(dict.fromkeys(detail)),
+    )
+
+
+def _contains(folded: str, word: str) -> bool:
+    # Latin words match whole; Arabic and Hebrew words may carry attached
+    # prefixes (ال, و, ה, ש...), so they match inside a longer word.
+    if word.isascii():
+        return re.search(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])", folded) is not None
+    return word in folded
+
+
+def _match_score(folded: str, words: Iterable[str]) -> int:
+    """The summed length of the words found: a longer phrase is a surer sign."""
+    return sum(len(word) for word in words if word and _contains(folded, word))
+
+
+def _quoted(question: str) -> list[str]:
+    found = (match.group(1).strip() for match in _QUOTED.finditer(question))
+    return [text for text in found if text][:MAX_MENTIONS]
+
+
+def _mention_entity(role: Role, topics: Sequence[Topic]) -> Entity:
+    for topic in topics:
+        if topic in TOPIC_ENTITY:
+            return TOPIC_ENTITY[topic][0]
+    if role is Role.HL_ADMIN and Topic.JOBS not in topics:
+        return Entity.CANDIDATE
+    return Entity.JOB
+
+
+def _fact_groups(facts: Sequence[AnswerFact]) -> list[tuple[str | None, list[AnswerFact]]]:
+    """Facts of one list entry together (``open_jobs.0.*``), with the list they belong to.
+
+    A Fact id without an index is its own group and belongs to no list.
+    """
+    groups: dict[str, tuple[str | None, list[AnswerFact]]] = {}
+    for fact in facts:
+        parts = fact.id.split(".")
+        index = next((i for i, part in enumerate(parts) if i and part.isdigit()), None)
+        if index is None:
+            key, list_key = fact.id, None
+        else:
+            key, list_key = ".".join(parts[: index + 1]), ".".join(parts[:index])
+        groups.setdefault(key, (list_key, []))[1].append(fact)
+    return list(groups.values())
+
+
+def _display_label(label: str, wording: dict[str, Any]) -> str:
+    """The label's wording, else its closest parent's (``cv.fact.skills`` → ``cv.fact``)."""
+    labels: dict[str, str] = wording["labels"]
+    key = label
+    while key:
+        if key in labels:
+            return labels[key]
+        key = key.rpartition(".")[0]
+    return label
+
+
+def _display_value(value: str, wording: dict[str, Any], bands: dict[str, str]) -> str:
+    values: dict[str, str] = wording["values"]
+    return values.get(value) or bands.get(value) or value
+
+
+def _fact_sentence(
+    members: Sequence[AnswerFact], wording: dict[str, Any], bands: dict[str, str]
+) -> AnswerSentence:
+    ids = tuple(fact.id for fact in members)
+    fixed = wording["sentences"].get(members[0].label) if len(members) == 1 else None
+    if fixed:
+        text = str(fixed).format(value=_display_value(members[0].value, wording, bands))
+    else:
+        text = wording["item_separator"].join(
+            str(wording["pair"]).format(
+                label=_display_label(fact.label, wording),
+                value=_display_value(fact.value, wording, bands),
+            )
+            for fact in members
+        )
+        if not text.endswith(_SENTENCE_ENDS):
+            text += wording["sentence_end"]
+    return AnswerSentence(text=text, fact_ids=ids)
+
+
 class StubModelClient:
     """Deterministic, offline implementation for local development and tests.
 
     Extraction recognizes the first non-empty line as the name, emails, phone
     numbers, LinkedIn/GitHub links and known skills, each with its source span.
     Explanations and guidance are filled from the templates of the requested
-    language; queries are read by rules. No network, no randomness (8.2).
+    language; queries are read by rules. Assistant Questions are routed by the
+    keywords of all three languages and answered with one templated sentence per
+    Fact or list entry, citing its ids. No network, no randomness (8.2).
     """
 
     async def extract(self, *, raw_text: str) -> list[ExtractedFieldDraft]:
@@ -342,6 +565,81 @@ class StubModelClient:
         # list by; otherwise there is nothing exhaustive to answer.
         kind: QueryKind = "list" if asks_for_everyone and (skills or locations) else "rank"
         return QueryIntent(kind=kind, skills=skills, locations=locations, job_id=job_id, text=text)
+
+    async def route_question(
+        self, *, question: str, role: Role, topics: Sequence[Topic], language: Lang
+    ) -> RouteDraft:
+        # The keywords of all three languages apply whatever the interface language,
+        # so a Question in Arabic is understood in a Hebrew interface (1.3).
+        vocabulary = _assistant_vocabulary()
+        folded = fold(question)
+        catalog = set(topics)
+        scored = [
+            (score, _TOPIC_ORDER[topic], topic)
+            for topic in catalog
+            if (score := _match_score(folded, vocabulary.keywords.get(topic.value, ())))
+        ]
+        chosen = [topic for _, _, topic in sorted(scored, key=lambda item: (-item[0], item[1]))]
+        # "What is..." is in most Questions; general help joins only when nothing
+        # more specific was asked.
+        if chosen and chosen[0] is not Topic.HOW_IT_WORKS and Topic.HOW_IT_WORKS in chosen:
+            chosen.remove(Topic.HOW_IT_WORKS)
+        chosen = chosen[:MAX_TOPICS]
+        action = max(
+            (
+                (score, -_ACTION_ORDER[name], name)
+                for name, words in vocabulary.actions.items()
+                if (score := _match_score(folded, words))
+            ),
+            default=None,
+        )
+        return RouteDraft(
+            topics=tuple(topic.value for topic in chosen),
+            action=action[2] if action else None,
+            mentions=tuple(
+                Mention(entity=_mention_entity(role, chosen), text=text)
+                for text in _quoted(question)
+            ),
+        )
+
+    async def answer(
+        self,
+        *,
+        question: str,
+        language: Lang,
+        facts: Sequence[AnswerFact],
+        help: Sequence[AnswerHelp],
+    ) -> AnswerDraft:
+        templates = load_templates(language)
+        wording = templates["assistant"]
+        detailed = bool(_match_score(fold(question), _assistant_vocabulary().detail_words))
+        limits = _DETAILED if detailed else _SHORT
+        sentences: list[AnswerSentence] = []
+        length = 0
+
+        def add(sentence: AnswerSentence) -> bool:
+            nonlocal length
+            # The first sentence always goes in, so a long one still answers.
+            if sentences and (
+                len(sentences) >= limits.sentences or length + len(sentence.text) > limits.chars
+            ):
+                return False
+            sentences.append(sentence)
+            length += len(sentence.text) + 1
+            return True
+
+        items: dict[str, int] = {}
+        for list_key, members in _fact_groups(facts):
+            if list_key is not None:
+                if items.get(list_key, 0) >= limits.items:
+                    continue
+                items[list_key] = items.get(list_key, 0) + 1
+            add(_fact_sentence(members, wording, templates["bands"]))
+        # Help explains what the data means; with no data it is the whole Answer.
+        room = 1 if sentences else 2
+        for entry in help[:room]:
+            add(AnswerSentence(text=entry.text, help_ids=(entry.id,)))
+        return AnswerDraft(sentences=tuple(sentences))
 
 
 def build_model_client(settings: Settings) -> ModelClient:

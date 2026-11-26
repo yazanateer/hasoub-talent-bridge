@@ -68,7 +68,7 @@ Conventions for every task:
     - `app/data/help/en.json`, `ar.json`, `he.json`: one short entry per Topic and per action intent, plus roles, lifecycle stages, bands, the external application flow, threads and one-on-one; the "don't know" and refusal texts. `app/services/assistant/help.py` loads and caches them.
     - Parity test: every key in all three languages, none empty.
     - _Requirements: 3.2, 2.8, 4.3, 7.3_
-  - [ ] 3.2 Extend the Model_Client for routing and answering
+  - [x] 3.2 Extend the Model_Client for routing and answering
     - Add `route_question` and `answer` to the `ModelClient` Protocol with their draft types (`RouteDraft`, `AnswerDraft` with sentences citing fact and help ids).
     - Implement both in `StubModelClient`: keyword routing per language and templated sentences from `app/data/templates/{lang}.json` filled with Fact values; answers kept within the panel length.
     - _Requirements: 1.2, 1.3, 3.6, 7.1, 8.3, 8.4_
