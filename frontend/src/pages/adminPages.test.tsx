@@ -420,4 +420,25 @@ describe("Admin home (design 3.11, requirement 8.11)", () => {
     const main = document.getElementById("main-content")!;
     expect(within(main).queryAllByRole("link")).toHaveLength(0);
   });
+  it("shows the brand band above the page's one level-one heading", async () => {
+    renderWithProviders(<App />, "/admin");
+    const heading = await screen.findByRole("heading", {
+      level: 1,
+      name: "Admin home",
+    });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const band = screen.getByTestId("brand-band");
+    expect(
+      band.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows no brand band on other admin pages", async () => {
+    candidates.fetchCandidatePage.mockResolvedValue(page([]));
+    renderWithProviders(<App />, "/admin/candidates");
+    expect(
+      await screen.findByRole("heading", { level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("brand-band")).toBeNull();
+  });
 });

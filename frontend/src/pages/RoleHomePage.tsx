@@ -1,7 +1,9 @@
 import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
 
+import { BrandBand } from "@/components/layout/BrandBand";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Panel } from "@/components/patterns/Panel";
@@ -46,21 +48,44 @@ const REFERRER_NEXT: Record<ApprovalState | "none", string> = {
  * admin home; a Candidate without a record goes to registration (4.10).
  */
 export function RoleHomePage() {
-  const { t } = useTranslation();
   const { session } = useSession();
   if (!session) return null;
   if (session.role === "HL_Admin")
     return <Navigate to={ADMIN_HOME_PATH} replace />;
+  return session.role === "Candidate" ? (
+    <CandidateStatus email={session.email} />
+  ) : (
+    <ReferrerStatus email={session.email} />
+  );
+}
+
+/**
+ * The page frame. The Brand_Band sits above it in the main view only, not
+ * while the status loads or fails (brand-theme design, BrandBand).
+ */
+function HomeFrame({
+  email,
+  band,
+  children,
+}: {
+  email: string;
+  band: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
   return (
-    <Page>
-      <PageHeader
-        title={t("home.title")}
-        description={t("home.welcome", {
-          email: `⁨${session.email}⁩`,
-        })}
-      />
-      {session.role === "Candidate" ? <CandidateStatus /> : <ReferrerStatus />}
-    </Page>
+    <>
+      {band && <BrandBand />}
+      <Page>
+        <PageHeader
+          title={t("home.title")}
+          description={t("home.welcome", {
+            email: `⁨${email}⁩`,
+          })}
+        />
+        {children}
+      </Page>
+    </>
   );
 }
 
@@ -97,60 +122,81 @@ function NextStep({
   );
 }
 
-function CandidateStatus() {
+function CandidateStatus({ email }: { email: string }) {
   const { t } = useTranslation();
   const record = useCandidateRecord();
-  if (record.isPending) return <LoadingState />;
+  if (record.isPending)
+    return (
+      <HomeFrame email={email} band={false}>
+        <LoadingState />
+      </HomeFrame>
+    );
   if (record.isError) {
     return (
-      <ErrorState
-        message={t("home.error")}
-        onRetry={() => void record.refetch()}
-      />
+      <HomeFrame email={email} band={false}>
+        <ErrorState
+          message={t("home.error")}
+          onRetry={() => void record.refetch()}
+        />
+      </HomeFrame>
     );
   }
   if (!record.data) return <Navigate to={CANDIDATE_REGISTER_PATH} replace />;
   const state = record.data.lifecycle_state;
   return (
-    <Panel title={t("home.statusTitle")}>
-      <StatusBadge kind="lifecycle" value={state} testId="home-status" />
-      <NextStep
-        text={t(`home.candidate.${state}`)}
-        to={CANDIDATE_NEXT[state]}
-        action={t(`home.candidate.action.${state}`)}
-      />
-    </Panel>
+    <HomeFrame email={email} band>
+      <Panel title={t("home.statusTitle")}>
+        <StatusBadge kind="lifecycle" value={state} testId="home-status" />
+        <NextStep
+          text={t(`home.candidate.${state}`)}
+          to={CANDIDATE_NEXT[state]}
+          action={t(`home.candidate.action.${state}`)}
+        />
+      </Panel>
+    </HomeFrame>
   );
 }
 
-function ReferrerStatus() {
+function ReferrerStatus({ email }: { email: string }) {
   const { t } = useTranslation();
   const profile = useReferrerProfile();
-  if (profile.isPending) return <LoadingState />;
+  if (profile.isPending)
+    return (
+      <HomeFrame email={email} band={false}>
+        <LoadingState />
+      </HomeFrame>
+    );
   if (profile.isError) {
     return (
-      <ErrorState
-        message={t("home.error")}
-        onRetry={() => void profile.refetch()}
-      />
+      <HomeFrame email={email} band={false}>
+        <ErrorState
+          message={t("home.error")}
+          onRetry={() => void profile.refetch()}
+        />
+      </HomeFrame>
     );
   }
   const state = profile.data?.approval_state ?? "none";
   return (
-    <Panel title={t("home.statusTitle")}>
-      {state === "none" ? (
-        <p data-testid="home-status" className="text-muted-foreground text-sm">
-          {t("home.referrer.noProfile")}
-        </p>
-      ) : (
-        <StatusBadge kind="referrer" value={state} testId="home-status" />
-      )}
-      <NextStep
-        text={t(`home.referrer.${state}`)}
-        to={REFERRER_NEXT[state]}
-        action={t(`home.referrer.action.${state}`)}
-      />
-    </Panel>
+    <HomeFrame email={email} band>
+      <Panel title={t("home.statusTitle")}>
+        {state === "none" ? (
+          <p
+            data-testid="home-status"
+            className="text-muted-foreground text-sm"
+          >
+            {t("home.referrer.noProfile")}
+          </p>
+        ) : (
+          <StatusBadge kind="referrer" value={state} testId="home-status" />
+        )}
+        <NextStep
+          text={t(`home.referrer.${state}`)}
+          to={REFERRER_NEXT[state]}
+          action={t(`home.referrer.action.${state}`)}
+        />
+      </Panel>
+    </HomeFrame>
   );
 }
 
