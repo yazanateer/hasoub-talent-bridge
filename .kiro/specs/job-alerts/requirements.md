@@ -60,6 +60,9 @@ well, so that I can apply before they close without checking the site every day.
    Candidate no Job_Alert.
 7. WHEN a Job is reopened after being paused THEN THE Platform SHALL treat it as new for
    any Eligible_Candidate who has not yet received it in a Job_Alert.
+8. WHEN Job_Alerts are switched on for the first time THEN THE Platform SHALL treat every
+   Job that is already an Open_Job at that moment as already sent, so the first Job_Alerts
+   list only Jobs that become Alert_Matches afterwards.
 
 ### Requirement 2: How often and when
 
@@ -75,7 +78,7 @@ alerts are useful and not noise.
 3. IF a Candidate has no Alert_Match at the Alert_Run THEN THE Platform SHALL send that
    Candidate no email.
 4. THE Platform SHALL run the Alert_Run once a day at a configured time in the
-   Business_Day_Timezone.
+   Business_Day_Timezone, 09:00 by default.
 5. IF a Job_Alert would list more than ten Jobs THEN THE Platform SHALL list the ten with
    the highest Match score, state how many more there are, and link to the Candidate's
    matches page.
@@ -124,7 +127,8 @@ only get the emails I want.
    SHALL change no setting and SHALL show a neutral message that reveals nothing about
    any account.
 6. WHEN a Candidate becomes an Eligible_Candidate for the first time THEN THE Platform
-   SHALL set the Alert_Setting to the default chosen in Open Question 1.
+   SHALL set the Alert_Setting to on.
+7. THE Platform SHALL offer one frequency only: at most one Job_Alert a day.
 
 ### Requirement 5: Delivery and records
 
@@ -187,18 +191,16 @@ so that I know whether I still need to tell them about a job myself.
 - Alerts to Referrers about candidates, or to HL_Admins about new matches.
 - Changing how matches or bands are computed.
 
-## Open Questions
+## Decisions
 
-1. **Default setting:** are alerts on by default for every newly approved Candidate
-   (they can turn them off), or off until the Candidate turns them on? Israeli law
-   on commercial messages may matter here; job alerts from a service the Candidate
-   joined are likely service messages, but HL should confirm.
-2. **Frequency:** is daily the only option, or should a Candidate also be able to choose
-   weekly?
-3. **Time of day:** what time should the daily Alert_Run send (a suggestion is 09:00
-   Israel time)?
-4. **Existing jobs at launch:** when the feature is switched on, should the first
-   Job_Alert include Recommended jobs that are already open, or only jobs that become
-   Alert_Matches from then on?
-5. **HL visibility:** is Requirement 6 wanted, or should HL not see alert settings at
-   all?
+The open questions of the first draft were answered by Tasnem on 2026-11-27:
+
+1. **Default setting:** alerts are on for every newly approved Candidate, who can turn
+   them off (4.6). A Job_Alert is a service message from a platform the Candidate joined
+   and was approved into; HL may still want to confirm this against Israeli law on
+   commercial messages before launch.
+2. **Frequency:** daily only; no weekly option (4.7).
+3. **Time of day:** 09:00 Israel time by default, configurable (2.4).
+4. **Existing jobs at launch:** not included; only Jobs that become Alert_Matches after
+   alerts are switched on (1.8).
+5. **HL visibility:** wanted, as written in Requirement 6.
