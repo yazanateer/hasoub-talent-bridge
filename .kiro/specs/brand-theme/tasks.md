@@ -20,7 +20,7 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. Tokens, display typeface and their checks
+- [x] 1. Tokens, display typeface and their checks
   - [x] 1.1 Add the display typeface and scope it by language
     - Add `@fontsource-variable/montserrat` (`^5.3.0`) to `frontend/package.json`; update `package-lock.json` with `npm install`. No other dependency changes.
     - In `src/index.css` import the weight-axis stylesheet of the package; add a display-face token holding the Montserrat stack ending in the body stack and `system-ui`; set it to the body stack for Arabic and Hebrew (selected by `:lang()`); add a base rule that applies it to `h1`, `h2` and `h3`. No case transform and no added letter spacing.
@@ -67,12 +67,12 @@ Conventions for every task:
     - The existing one-level-one-heading scan in `static.test.ts` must still pass without edits.
     - _Requirements: 5.1, 5.4, 5.5, 5.6, 5.8_
 
-- [ ] 4. Verification and wiring
-  - [ ] 4.1 Run the full checks and fix fallout
+- [x] 4. Verification and wiring
+  - [x] 4.1 Run the full checks and fix fallout
     - Run lint, format check, typecheck, test and build. Fix any failure that comes from this feature. Check the heading wrap on narrow viewports and in the three languages with the wider display face; fix any overflow with wrapping classes, not with fixed widths.
     - Confirm `git diff` shows no change to routes, API clients, query keys, form schemas or `data-testid` values.
     - _Requirements: 6.1, 6.2, 6.3, 7.1, 7.5_
-  - [ ] 4.2 Prepare the verification evidence for the pull request
+  - [x] 4.2 Prepare the verification evidence for the pull request
     - Run the Contrast_Test and record the measured ratio of each accent token pair in the pull request description.
     - Start the app with the demo data and attach screenshots in English and in one right-to-left language of: sign-in, the shell with each Role's home page, one table page and one form page, plus one narrow-viewport screenshot.
     - State in the pull request which Open Question defaults were used (design, "Open Question defaults"). Remove any temporary file or stub left behind.
