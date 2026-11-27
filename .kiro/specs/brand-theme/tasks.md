@@ -44,24 +44,24 @@ Conventions for every task:
     - `src/components/layout/BrandMark.tsx`: keep the props (`{ to: string }`); render the product name in the display face; make the mark element decorative (empty text alternative) with the name adjacent; hide the image if it fails to load so the name text always shows. Keep the current generic icon in a navy square for now.
     - Replace `public/favicon.svg` with a neutral navy square carrying the same glyph, drawn for this project. It must not be the Vite logo or any third-party mark.
     - _Requirements: 3.1, 4.1, 4.3, 4.4, 4.5, 4.6, 4.7_
-  - [ ] 2.2 Test BrandMark
+  - [x] 2.2 Test BrandMark
     - New `src/components/layout/BrandMark.test.tsx`: the product name is rendered as text; the mark has an empty text alternative; after an image error event the name is still present; the link target is the `to` prop. Under `dir="rtl"` the mark precedes the name in the DOM (it mirrors by flex direction).
     - _Requirements: 4.1, 4.6, 4.7_
   - [ ]* 2.3 Use the official Brand_Mark (only when HasoubLabs supplies it)
     - Add the supplied SVG as a static asset, render it in `BrandMark` in place of the generic icon without redrawing or recolouring it, and rebuild `public/favicon.svg` from it. Update `BrandMark.test.tsx` for the asset.
     - _Requirements: 4.2, 4.3_
 
-- [ ] 3. Brand band on each Role's home page
-  - [ ] 3.1 Create BrandBand
+- [x] 3. Brand band on each Role's home page
+  - [x] 3.1 Create BrandBand
     - New `src/components/layout/BrandBand.tsx` with no props. Two paragraphs, the product name from `app.title` in the display face and the tagline from the existing `app.tagline`, on the `--brand` background with `--brand-foreground` text. No heading element, image, gradient, texture or animation; no landmark role. Centred text that wraps, with the page gutter, no fixed width.
     - Add no translation key.
     - _Requirements: 5.1, 5.2, 5.3, 5.6, 5.7, 5.8_
-  - [ ] 3.2 Mount BrandBand on the two home pages
+  - [x] 3.2 Mount BrandBand on the two home pages
     - `src/pages/AdminPage.tsx`: render `BrandBand` as the first element, above the `Page` wrapper.
     - `src/pages/RoleHomePage.tsx`: render it above the `Page` wrapper in the main view only, not in the loading, error or redirect branches.
     - Do not mount it on `HomePage` (public landing), any other page, or inside `PageHeader`.
     - _Requirements: 5.1, 5.4, 5.5_
-  - [ ] 3.3 Test BrandBand and its placement
+  - [x] 3.3 Test BrandBand and its placement
     - New `src/components/layout/BrandBand.test.tsx`: in English, Arabic and Hebrew it shows the product name and the tagline, contains no heading element, and shows the English tagline when the key is missing in the selected language.
     - Extend `src/pages/adminPages.test.tsx` and add a `RoleHomePage` test: the band is present above exactly one `h1` on the admin home and on the Candidate and Referrer home; one other page (for example the admin jobs page) has no band.
     - The existing one-level-one-heading scan in `static.test.ts` must still pass without edits.

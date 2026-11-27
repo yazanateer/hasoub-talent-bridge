@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { BrandBand } from "@/components/layout/BrandBand";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Panel } from "@/components/patterns/Panel";
@@ -43,37 +44,43 @@ export function AdminPage() {
   ];
 
   return (
-    <Page>
-      <PageHeader title={t("admin.title")} description={t("admin.body")} />
-      <Panel title={t("admin.waiting")}>
-        <dl className="wide:grid-cols-3 grid gap-3">
-          {counts.map(({ key, status, value }) => (
-            <div
-              key={key}
-              data-testid={`admin-count-${key}`}
-              className="bg-background flex flex-col gap-1 rounded-md border p-4"
-            >
-              <dt className="text-muted-foreground text-sm">
-                {t(`admin.counts.${key}`)}
-              </dt>
-              <dd className="text-2xl font-semibold tabular-nums">
-                {status === "pending" ? (
-                  <span role="status" className="text-muted-foreground text-sm">
-                    {t("common.loading")}
-                  </span>
-                ) : status === "error" ? (
-                  <span className="text-muted-foreground text-sm font-normal">
-                    {t("admin.counts.unavailable")}
-                  </span>
-                ) : (
-                  value
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Panel>
-    </Page>
+    <>
+      <BrandBand />
+      <Page>
+        <PageHeader title={t("admin.title")} description={t("admin.body")} />
+        <Panel title={t("admin.waiting")}>
+          <dl className="wide:grid-cols-3 grid gap-3">
+            {counts.map(({ key, status, value }) => (
+              <div
+                key={key}
+                data-testid={`admin-count-${key}`}
+                className="bg-background flex flex-col gap-1 rounded-md border p-4"
+              >
+                <dt className="text-muted-foreground text-sm">
+                  {t(`admin.counts.${key}`)}
+                </dt>
+                <dd className="text-2xl font-semibold tabular-nums">
+                  {status === "pending" ? (
+                    <span
+                      role="status"
+                      className="text-muted-foreground text-sm"
+                    >
+                      {t("common.loading")}
+                    </span>
+                  ) : status === "error" ? (
+                    <span className="text-muted-foreground text-sm font-normal">
+                      {t("admin.counts.unavailable")}
+                    </span>
+                  ) : (
+                    value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      </Page>
+    </>
   );
 }
 
