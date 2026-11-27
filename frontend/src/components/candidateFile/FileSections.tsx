@@ -23,7 +23,7 @@ export function FileSections({ record }: { record: CandidateRecord }) {
     <>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("file.sections.profile")}</h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
           {PROFILE_FIELDS.map((field) => {
             const value = record[field];
             const text = Array.isArray(value) ? value.join(", ") : value;
@@ -32,7 +32,10 @@ export function FileSections({ record }: { record: CandidateRecord }) {
                 <dt className="font-medium">
                   {t(`candidate.fields.${field}`)}
                 </dt>
-                <dd dir="auto" className="text-start whitespace-pre-line">
+                <dd
+                  dir="auto"
+                  className="text-start break-words whitespace-pre-line"
+                >
                   {text}
                 </dd>
               </div>

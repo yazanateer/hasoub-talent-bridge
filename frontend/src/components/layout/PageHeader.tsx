@@ -48,7 +48,10 @@ export function PageHeader({
             </div>
           )}
           {meta && (
-            <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <div
+              data-actions
+              className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+            >
               {meta}
             </div>
           )}

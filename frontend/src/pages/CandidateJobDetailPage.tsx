@@ -85,6 +85,7 @@ export function CandidateJobDetailPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-label={t("applications.statusLabel")}
+          data-actions
           className="bg-card border-brand/40 flex flex-col gap-3 rounded-lg border p-4 lg:sticky lg:top-20 lg:order-last"
         >
           {application.isPending ? (

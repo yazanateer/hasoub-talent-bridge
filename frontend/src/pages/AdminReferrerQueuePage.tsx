@@ -34,6 +34,7 @@ function QueueItem({ referrer }: { referrer: ReferrerProfileAdmin }) {
     <article
       className="bg-card wide:p-6 flex flex-col gap-3 rounded-lg border p-4"
       data-testid="referrer-queue-item"
+      data-actions
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">

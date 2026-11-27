@@ -188,97 +188,108 @@ export function AdminJobRankingPage() {
       ) : rows.length === 0 ? (
         <p className="text-muted-foreground">{t("matching.ranking.empty")}</p>
       ) : (
-        <table className="w-full text-start">
-          <thead>
-            <tr className="border-b">
-              <th className="p-2 text-start">
-                {t("candidate.fields.full_name")}
-              </th>
-              <th className="p-2 text-start">{t("matching.ranking.state")}</th>
-              <th className="p-2 text-start">
-                {t("matching.ranking.scoreColumn")}
-              </th>
-              <th className="p-2 text-start">
-                {t("matching.ranking.bandColumn")}
-              </th>
-              <th className="p-2 text-start">
-                <span className="sr-only">{t("matching.ranking.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const open = expanded === row.record_id;
-              const isShortlisted = shortlisted.has(row.record_id);
-              return (
-                <Fragment key={row.record_id}>
-                  <tr data-testid="ranking-row" className="border-b">
-                    <td className="p-2">
-                      <Link
-                        to={adminCandidatePath(row.record_id)}
-                        className="text-primary underline-offset-4 hover:underline"
-                      >
-                        {row.full_name}
-                      </Link>
-                    </td>
-                    <td className="p-2">
-                      {t(`candidate.states.${row.lifecycle_state}`, {
-                        defaultValue: row.lifecycle_state,
-                      })}
-                    </td>
-                    <td className="p-2">
-                      <span data-testid="ranking-score">{row.score}</span>
-                      {row.stale && (
-                        <span className="text-muted-foreground ms-2 text-sm">
-                          {t("matching.ranking.stale")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      <BandBadge band={row.band} />
-                    </td>
-                    <td className="p-2">
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-expanded={open}
-                          onClick={() =>
-                            setExpanded(open ? null : row.record_id)
-                          }
+        <div
+          role="region"
+          aria-label={t("matching.ranking.title")}
+          tabIndex={0}
+          className="focus-visible:ring-ring w-full overflow-x-auto rounded-md outline-none focus-visible:ring-3"
+        >
+          <table className="w-full text-start">
+            <thead>
+              <tr className="border-b">
+                <th className="p-2 text-start">
+                  {t("candidate.fields.full_name")}
+                </th>
+                <th className="p-2 text-start">
+                  {t("matching.ranking.state")}
+                </th>
+                <th className="p-2 text-start">
+                  {t("matching.ranking.scoreColumn")}
+                </th>
+                <th className="p-2 text-start">
+                  {t("matching.ranking.bandColumn")}
+                </th>
+                <th className="p-2 text-start">
+                  <span className="sr-only">
+                    {t("matching.ranking.actions")}
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const open = expanded === row.record_id;
+                const isShortlisted = shortlisted.has(row.record_id);
+                return (
+                  <Fragment key={row.record_id}>
+                    <tr data-testid="ranking-row" className="border-b">
+                      <td className="p-2">
+                        <Link
+                          to={adminCandidatePath(row.record_id)}
+                          className="text-primary underline-offset-4 hover:underline"
                         >
-                          {open
-                            ? t("matching.ranking.hideDetails")
-                            : t("matching.ranking.showDetails")}
-                        </Button>
-                        {isShortlisted ? (
-                          <span className="text-sm">
-                            {t("matching.ranking.recommended")}
+                          {row.full_name}
+                        </Link>
+                      </td>
+                      <td className="p-2">
+                        {t(`candidate.states.${row.lifecycle_state}`, {
+                          defaultValue: row.lifecycle_state,
+                        })}
+                      </td>
+                      <td className="p-2">
+                        <span data-testid="ranking-score">{row.score}</span>
+                        {row.stale && (
+                          <span className="text-muted-foreground ms-2 text-sm">
+                            {t("matching.ranking.stale")}
                           </span>
-                        ) : (
-                          <Button
-                            size="sm"
-                            disabled={recommend.isPending}
-                            onClick={() => void onRecommend(row)}
-                          >
-                            {t("matching.ranking.recommend")}
-                          </Button>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                  {open && (
-                    <tr className="border-b">
-                      <td colSpan={5} className="p-2">
-                        <ExplanationList explanation={row.explanation} />
+                      </td>
+                      <td className="p-2">
+                        <BandBadge band={row.band} />
+                      </td>
+                      <td className="p-2">
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-expanded={open}
+                            onClick={() =>
+                              setExpanded(open ? null : row.record_id)
+                            }
+                          >
+                            {open
+                              ? t("matching.ranking.hideDetails")
+                              : t("matching.ranking.showDetails")}
+                          </Button>
+                          {isShortlisted ? (
+                            <span className="text-sm">
+                              {t("matching.ranking.recommended")}
+                            </span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              disabled={recommend.isPending}
+                              onClick={() => void onRecommend(row)}
+                            >
+                              {t("matching.ranking.recommend")}
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                    {open && (
+                      <tr className="border-b">
+                        <td colSpan={5} className="p-2">
+                          <ExplanationList explanation={row.explanation} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {pending && (

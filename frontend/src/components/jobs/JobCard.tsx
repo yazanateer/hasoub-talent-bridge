@@ -46,7 +46,7 @@ export function JobCard({ job, to, children }: JobCardProps) {
       className="flex flex-col gap-2 rounded-lg border p-4"
       data-testid="job-card"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-actions className="flex flex-wrap items-center gap-2">
         {to ? (
           <Link to={to} className="underline-offset-4 hover:underline">
             {title}

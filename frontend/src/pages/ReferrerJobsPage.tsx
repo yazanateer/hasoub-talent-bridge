@@ -75,7 +75,7 @@ function ReferrerJobsList() {
             <li key={job.id}>
               <JobCard job={job}>
                 <ReferralCountSlot count={job.referral_count} />
-                <div className="flex flex-wrap items-center gap-2">
+                <div data-actions className="flex flex-wrap items-center gap-2">
                   {job.status !== "Closed" && (
                     <Link
                       to={referrerJobEditPath(job.id)}
