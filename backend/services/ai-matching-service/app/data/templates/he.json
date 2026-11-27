@@ -181,7 +181,8 @@
         "ספר לי על",
         "ספרי לי על",
         "סיכום על",
-        "תיק של"
+        "תיק של",
+        "ספרו לי על"
       ],
       "candidate_matches": [
         "התאמות של",
@@ -192,7 +193,9 @@
         "מה זה",
         "מה הם",
         "תסביר",
-        "הסבר"
+        "הסבר",
+        "תסבירי",
+        "הסבירו"
       ]
     },
     "action_keywords": {
@@ -298,7 +301,7 @@
       "job.title": "משרה",
       "jobs.count": "משרות",
       "jobs.open_count": "משרות פתוחות",
-      "match.band": "קבוצה",
+      "match.band": "קטגוריה",
       "match.count": "התאמות",
       "match.cv_not_confirmed": "התאמות",
       "match.job": "משרה",
@@ -323,7 +326,7 @@
       "queue.referrers_pending": "ממליצים שממתינים לאישור",
       "queue.review": "מועמדים בבדיקה",
       "queue.write_ups_pending": "סיכומי פגישות להשלמה",
-      "ranking.band": "קבוצה",
+      "ranking.band": "קטגוריה",
       "ranking.count": "מועמדים בדירוג",
       "ranking.job_not_found": "משרה",
       "ranking.name": "מועמד/ת",
@@ -356,14 +359,14 @@
       "Placed": "הושמ/ה",
       "Declined": "נדחה/תה",
       "Interested": "מתעניין/ת",
-      "Submitted": "הוגש",
+      "Submitted": "הוגשה",
       "Interviewing": "בראיונות",
       "Offer": "הצעת עבודה",
       "Hired": "התקבל/ה לעבודה",
-      "Rejected": "נדחה",
-      "Withdrawn": "בוטל",
+      "Rejected": "נדחתה",
+      "Withdrawn": "נמשכה",
       "Declined_By_Candidate": "ההצעה נדחתה",
-      "Stale": "ללא עדכון זמן רב",
+      "Stale": "לא פעילה",
       "not_registered": "עוד לא נרשמת",
       "none_uploaded": "עוד לא הועלו קורות חיים",
       "none": "אין עדיין",

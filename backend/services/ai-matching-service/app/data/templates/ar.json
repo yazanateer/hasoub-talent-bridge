@@ -275,7 +275,7 @@
       "candidate.not_found": "المرشح",
       "candidate.registered_on": "تاريخ التسجيل",
       "candidate.state": "الحالة",
-      "cv.confirmed_on": "تأكيد السيرة الذاتية",
+      "cv.confirmed_on": "تاريخ تأكيد السيرة الذاتية",
       "cv.fact": "من السيرة الذاتية",
       "cv.status": "حالة السيرة الذاتية",
       "guidance.cv_not_confirmed": "نصائح السيرة الذاتية",
@@ -298,7 +298,7 @@
       "match.cv_not_confirmed": "التطابقات",
       "match.job": "الوظيفة",
       "match.reason": "السبب",
-      "match.score": "العلامة",
+      "match.score": "الدرجة",
       "meeting.candidate_page": "المرشح",
       "meeting.duration_minutes": "المدة بالدقائق",
       "meeting.format": "الشكل",
@@ -322,7 +322,7 @@
       "ranking.count": "مرشحون في الترتيب",
       "ranking.job_not_found": "الوظيفة",
       "ranking.name": "المرشح",
-      "ranking.score": "العلامة",
+      "ranking.score": "الدرجة",
       "referral_jobs.count": "وظائف الإحالة الخاصة بك",
       "referrer.company": "الشركة",
       "referrer.name": "المحيل",
@@ -337,10 +337,10 @@
       "timeline.on": "التاريخ"
     },
     "sentences": {
-      "candidate.next_step": "حالتك: {value}. خطوتك التالية في الصفحة المرفقة.",
+      "candidate.next_step": "حالتك: {value}. ستجد خطوتك التالية في الصفحة المرتبطة.",
       "candidate.not_found": "لم أجد هذا المرشح في قائمة المرشحين.",
       "guidance.cv_not_confirmed": "سيرتك الذاتية غير مؤكدة بعد، لذلك لا توجد نصائح لها.",
-      "match.cv_not_confirmed": "سيرتك الذاتية غير مؤكدة بعد، لذلك لا توجد علامات ملاءمة.",
+      "match.cv_not_confirmed": "سيرتك الذاتية غير مؤكدة بعد، لذلك لا توجد درجات ملاءمة.",
       "ranking.job_not_found": "لم أجد هذه الوظيفة في قائمة الوظائف."
     },
     "values": {

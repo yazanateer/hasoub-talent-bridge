@@ -157,8 +157,8 @@ def test_a_claim_to_have_acted_is_removed(text: str) -> None:
     [
         "Score: 82; Band: Recommended, so you will be accepted.",
         "Score: 82; Band: Recommended. You cannot apply to other jobs.",
-        "العلامة: 82؛ الفئة: Recommended، لذلك غير مؤهل.",
-        "ציון: 82; קבוצה: Recommended, ולכן לא זכאי.",
+        "الدرجة: 82؛ الفئة: Recommended، لذلك غير مؤهل.",
+        "ציון: 82; קטגוריה: Recommended, ולכן לא זכאי.",
     ],
 )
 def test_a_score_used_as_a_gate_is_removed(text: str) -> None:
