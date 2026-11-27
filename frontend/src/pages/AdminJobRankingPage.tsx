@@ -192,7 +192,7 @@ export function AdminJobRankingPage() {
           role="region"
           aria-label={t("matching.ranking.title")}
           tabIndex={0}
-          className="focus-visible:ring-ring w-full overflow-x-auto rounded-md outline-none focus-visible:ring-3"
+          className="focus-visible:ring-ring relative w-full overflow-x-auto rounded-md outline-none focus-visible:ring-3"
         >
           <table className="w-full text-start">
             <thead>

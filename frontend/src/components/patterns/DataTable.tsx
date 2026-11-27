@@ -36,7 +36,7 @@ export function DataTable<T>({
       role="region"
       aria-label={caption}
       tabIndex={0}
-      className="bg-card focus-visible:ring-ring w-full overflow-x-auto rounded-lg border outline-none focus-visible:ring-3"
+      className="bg-card focus-visible:ring-ring relative w-full overflow-x-auto rounded-lg border outline-none focus-visible:ring-3"
     >
       <table data-testid={testId} className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
