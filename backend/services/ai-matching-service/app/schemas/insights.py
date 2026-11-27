@@ -5,6 +5,10 @@ Candidate's own Gaps, scores and Bands only: no score breakdown, no other
 Candidate, no count of other Candidates and no rank among them (1.8, 6.6). They
 pass ``self_checked`` like every ``*Self`` shape. No sentence is generated here;
 the wording lives in the Frontend's i18n files (2.5, 3.2).
+
+The HL_Admin shapes (``CommunityInsightsOut`` and what it holds) carry counts per
+skill only: no Candidate name, identifier or per-Candidate row (4.3), and a
+Candidate count below the Small_Group_Threshold arrives with no value at all (4.4).
 """
 
 from datetime import datetime
@@ -16,6 +20,9 @@ from pydantic import HttpUrl
 from app.schemas.matching import BandOut, JobSummaryOut, NotConfirmedOut, _Shape
 
 __all__ = [
+    "CommunityInsightsOut",
+    "CommunitySkillOut",
+    "CountOut",
     "CourseLinkOut",
     "JobLiftOut",
     "NotApprovedOut",
@@ -79,3 +86,35 @@ class NotApprovedOut(_Shape):
     """The Candidate is not Approved_Active, so no insights are shown (1.5)."""
 
     status: Literal["not_approved"] = "not_approved"
+
+
+class CountOut(_Shape):
+    """A Candidate count; above zero and below the threshold it has no value (4.4)."""
+
+    value: int | None
+    below_threshold: bool = False
+
+
+class CommunitySkillOut(_Shape):
+    """One skill across Open_Jobs and Eligible_Candidates (4.1). Counts only (4.3)."""
+
+    skill: str
+    label: str
+    jobs_required: int
+    jobs_nice_to_have: int
+    candidates_required_gap: CountOut
+    candidates_any_gap: CountOut
+    candidates_have: CountOut
+
+
+class CommunityInsightsOut(_Shape):
+    """Community_Insights for HL_Admin (4.1, 4.2, 4.7)."""
+
+    skills: list[CommunitySkillOut]
+    # What the stored counts were built from, and when (4.7); 0 and None before the first refresh.
+    open_jobs: int
+    eligible_candidates: int
+    computed_at: datetime | None
+    # An INSIGHTS_REFRESH is queued or running (6.3).
+    updating: bool
+    small_group_threshold: int
