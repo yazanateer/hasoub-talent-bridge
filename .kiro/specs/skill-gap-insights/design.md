@@ -307,7 +307,7 @@ class CourseLink(Base):                   # table course_link
     url: str                              # https, <= 2048
     created_at: datetime
     updated_at: datetime
-    actor_account_identifier: str
+    actor_account_identifier: str         # last editor, like updated_at; history keeps all
 
 class CourseLinkEvent(Base):              # table course_link_event, append-only
     id: UUID
@@ -368,8 +368,9 @@ The community path is the same shape with `CommunityStatsService.read()` over
 | Some rows Stale | `match_result.stale` | data shown with `updating: true` | 6.3 |
 | Community refresh pending or failed | pending task / last `insights_run` | last stored stats with `updating: true`; failure logged, retried by reconciler | 6.2, 6.3 |
 | Non-admin on admin routes | `require_role` | `403 forbidden`, no body data | 4.6, 5.6 |
-| Bad course link address | URL validation | `422 invalid_course_url` with the reason | 5.3 |
+| Bad course link address | URL validation | `422 invalid_course_url`, `detail.reason` one of `not_https`, `no_host`, `has_user_info`, `too_long`, `malformed` | 5.3 |
 | Unknown skill for a link | normalize and Open_Job check | `422 unknown_skill` | 5.1 |
+| Empty or long course link title | title check | `422 validation_error`, field `title` | 5.1 |
 | Fourth link for a skill | count check | `409 too_many_course_links` | 5.1 |
 | Link not found | lookup | `404 not_found` | 5.2 |
 

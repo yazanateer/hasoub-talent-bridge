@@ -70,3 +70,56 @@ class BelowThresholdConfirmation(ServiceError):
     @property
     def detail(self) -> dict[str, Any]:
         return {"score": self.score, "band": self.band}
+
+
+class InvalidCourseUrl(ServiceError):
+    """422: a Course_Link address that is not a usable https address (skill-gap-insights 5.3).
+
+    ``detail.reason`` names the rule it broke, so the page can say why in any language.
+    """
+
+    code = "invalid_course_url"
+    message = "The course address must be a full https address."
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message, field="url")
+        self.reason = reason
+
+    @property
+    def detail(self) -> dict[str, Any]:
+        return {"reason": self.reason}
+
+
+class InvalidCourseTitle(ServiceError):
+    """422: a Course_Link title that is empty or longer than allowed (skill-gap-insights 5.1)."""
+
+    code = "validation_error"
+    message = "The course title must be 1 to 120 characters."
+
+    def __init__(self) -> None:
+        super().__init__(field="title")
+
+
+class UnknownSkill(ServiceError):
+    """422: a skill neither in the vocabulary nor in any Open_Job (skill-gap-insights 5.1)."""
+
+    code = "unknown_skill"
+    message = "This skill is not known to the platform or to any open job."
+
+    def __init__(self) -> None:
+        super().__init__(field="skill")
+
+
+class TooManyCourseLinks(ServiceError):
+    """409: a skill already has the most Course_Links allowed (skill-gap-insights 5.1)."""
+
+    code = "too_many_course_links"
+    message = "This skill already has the most course links allowed."
+
+    def __init__(self, *, limit: int) -> None:
+        super().__init__()
+        self.limit = limit
+
+    @property
+    def detail(self) -> dict[str, Any]:
+        return {"limit": self.limit}
