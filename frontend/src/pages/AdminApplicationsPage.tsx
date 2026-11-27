@@ -122,7 +122,7 @@ export function AdminApplicationsPage() {
         onReset={reset}
         resetDisabled={!status && !jobId && !needsAttention}
       >
-        <fieldset className="flex flex-wrap items-end gap-4">
+        <fieldset className="flex min-w-0 flex-wrap items-end gap-4">
           <legend className="sr-only">{t("applications.filters.label")}</legend>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("applications.filters.status")}
@@ -141,7 +141,7 @@ export function AdminApplicationsPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          <label className="flex max-w-full flex-col gap-1.5 text-sm font-medium">
             {t("applications.filters.job")}
             <input
               dir="ltr"

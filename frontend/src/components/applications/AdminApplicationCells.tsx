@@ -21,7 +21,7 @@ export function CandidateCell({ item }: { item: ApplicationAdminItem }) {
     );
   }
   return (
-    <span className="flex flex-col">
+    <span data-actions className="flex flex-col">
       <BidiText>{item.candidate.full_name}</BidiText>
       <Link
         to={adminCandidateFilePath(item.candidate.record_id)}

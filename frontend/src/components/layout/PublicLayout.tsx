@@ -24,7 +24,7 @@ function PublicFrame({ children }: { children?: ReactNode }) {
   return (
     <div className="bg-background flex min-h-screen flex-col">
       <SkipLink />
-      <header className="bg-card border-b">
+      <header data-actions className="bg-card border-b">
         <div className="wide:px-6 mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-2">
           <BrandMark to="/" />
           <div className="ms-auto">

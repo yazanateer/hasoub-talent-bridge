@@ -54,7 +54,7 @@ function ApplicationCard({
         {formatDateTime(application.status_changed_at, i18n.language)}
       </p>
       {job?.is_open && (
-        <div className="flex flex-wrap gap-4 text-sm">
+        <div data-actions className="flex flex-wrap gap-4 text-sm">
           <Link
             to={candidateJobPath(application.job_id)}
             className="text-brand font-medium underline-offset-4 hover:underline"

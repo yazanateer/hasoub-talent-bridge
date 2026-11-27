@@ -100,7 +100,7 @@ function NextStep({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3">
+    <div data-actions className="flex flex-col gap-3">
       <h3 className="text-sm font-semibold">{t("home.nextTitle")}</h3>
       <p className="max-w-prose">{text}</p>
       <Link

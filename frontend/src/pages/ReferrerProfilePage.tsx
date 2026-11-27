@@ -64,7 +64,7 @@ export function ReferrerProfilePage() {
         </div>
       ) : (
         <>
-          <section className={`${CARD} items-start`}>
+          <section data-actions className={`${CARD} items-start`}>
             <ApprovalStateBadge state={current.approval_state} />
             <p>{t(STATE_BODY[current.approval_state])}</p>
             {current.approval_state === "Declined" &&

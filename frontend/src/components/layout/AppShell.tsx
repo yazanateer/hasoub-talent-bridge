@@ -41,7 +41,7 @@ function ShellFrame({ children }: { children?: ReactNode }) {
   return (
     <div className="bg-background flex min-h-screen flex-col">
       <SkipLink />
-      <header className="bg-card sticky top-0 z-40 border-b">
+      <header data-actions className="bg-card sticky top-0 z-40 border-b">
         <div className="wide:px-6 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
           {session && <NavSheet items={items} />}
           <BrandMark to={session ? landingPath(session.role) : "/"} />
