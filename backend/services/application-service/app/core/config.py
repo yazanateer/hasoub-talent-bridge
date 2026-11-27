@@ -57,6 +57,11 @@ class Settings(BaseSettings, EmailSettings):
     nudge_attention_after_days: int = 14
     stale_after_days: int = 30
 
+    # Admin dashboard (admin-dashboard-and-analytics 2.1): an application in
+    # Submitted, Interviewing or Offer with no status change for this many days
+    # needs attention. Separate from the Submitted-only nudge threshold above.
+    dashboard_application_attention_days: int = Field(default=14, gt=0)
+
     # Stale_Sweep and background work.
     sweep_trigger: str = "local"
     sweep_interval_seconds: int = Field(default=60, gt=0)

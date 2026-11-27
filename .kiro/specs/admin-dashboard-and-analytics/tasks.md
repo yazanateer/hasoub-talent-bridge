@@ -24,7 +24,7 @@ Conventions for every task:
 ## Tasks
 
 - [ ] 1. application-service: dashboard reads and the two internal contracts
-  - [ ] 1.1 Configuration, schemas and the stalled-application rule
+  - [x] 1.1 Configuration, schemas and the stalled-application rule
     - Add `DASHBOARD_APPLICATION_ATTENTION_DAYS` (default 14) to `Settings` and `.env.example`.
     - Add `app/schemas/dashboard.py` with `ApplicationAttentionItem`, `ApplicationStatusCounts`, `JobApplicationCounts`, `JobApplicationCountsIn/Read` and `CandidateActivityIn/Read` as in design "Data Models" (`extra="forbid"`, 1 to `MAX_BATCH_IDS` ids on the inputs).
     - Add a pure function for the stalled rule (status in Submitted, Interviewing, Offer and `status_changed_at` at least the threshold ago; whole days rounded down) with unit tests for all nine statuses and the 14-day boundary.
