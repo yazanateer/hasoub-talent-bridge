@@ -63,7 +63,7 @@ Conventions for every task:
   - [x] 3.5 Test `CommunityStatsService`
     - Counts against a hand-computed fixture; ineligible and not-approved Candidates excluded; 0 shown, 1 to 4 hidden, 5 shown, and the hidden value absent from the serialized payload; closed Jobs excluded after a refresh.
     - _Requirements: 4.1, 4.3, 4.4, 4.7, 6.4_
-  - [ ] 3.6 Add the `INSIGHTS_REFRESH` task with tests
+  - [x] 3.6 Add the `INSIGHTS_REFRESH` task with tests
     - `app/worker/match_worker.py` runs `CommunityStatsService.refresh()` for the new kind and enqueues one after each `CANDIDATE_CHANGED`, `JOB_CHANGED` or `PAIR` task unless one is pending; `Reconciler.run_once` enqueues one; a failed refresh keeps the last stats and is logged.
     - Tests: one task after several match tasks, none while one is pending, reconciler enqueue, failure keeps the last run; `updating` is true while a refresh is pending.
     - _Requirements: 6.2, 6.3_

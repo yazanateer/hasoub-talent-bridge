@@ -1,14 +1,17 @@
 """The application's wiring: peers, both queues and the workers' start and stop."""
 
+import dataclasses
 from collections.abc import Iterator
+from typing import cast
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.main import create_app
 from app.services.invocations import LoggedEmbeddingClient, LoggedModelClient
 from app.services.queue import LocalQueue
-from app.wiring import MatchingPeers
+from app.wiring import MatchingPeers, worker_services
 
 
 @pytest.fixture(autouse=True)
@@ -42,3 +45,14 @@ async def test_the_lifespan_starts_and_stops_both_queues() -> None:
         assert parse_queue._consumer is not None
         assert match_queue._consumer is not None
     assert parse_queue._consumer is None and match_queue._consumer is None
+
+
+def test_the_worker_refreshes_insights_with_the_configured_threshold() -> None:
+    peers = create_app().state.matching
+    settings = peers.settings.model_copy(update={"insights_small_group_threshold": 7})
+    peers = dataclasses.replace(peers, settings=settings)
+
+    # Building the services touches no database; the session is only held.
+    services = worker_services(cast(AsyncSession, object()), peers)
+
+    assert services.community._threshold == 7

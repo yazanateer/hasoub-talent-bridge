@@ -175,6 +175,12 @@ class CommunityStatsService:
   enqueues one `INSIGHTS_REFRESH`, unless one is already pending (deduplicated through the existing
   task store). `Reconciler.run_once` enqueues one as well, so a missed trigger heals (6.2, 6.4).
   The worker handles `INSIGHTS_REFRESH` by calling `CommunityStatsService.refresh()`.
+  "Completes" means the task finished: `DONE`, or `FAILED` after its last attempt (some of its
+  pairs may still have changed); a retry does not schedule one. "Pending" is queued or processing,
+  as in the existing one-pending-task rule, so a match task that finishes while a refresh is
+  running schedules none, and the next reconcile pass catches that up. If scheduling the refresh
+  fails, the error is logged and the finished task stays finished. A failed refresh rolls back,
+  so the last counts stay served, and is retried like any task.
 - **Alternative rejected:** refreshing inside every match task would rebuild the whole table once
   per Candidate–Job pair.
 

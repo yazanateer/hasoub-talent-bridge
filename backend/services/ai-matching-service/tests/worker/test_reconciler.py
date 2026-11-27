@@ -33,7 +33,8 @@ async def _settled(env: WorkerEnv, job: dict[str, list[str]] | None = None) -> t
     await env.score_all()
     assert await env.result(record_id, job_id) is not None
     report = await env.reconciler.run_once()
-    assert report.full is True and env.queue.sent == []
+    assert report.full is True and await env.match_messages() == []
+    await env.drain()  # the pass's Community_Insights refresh
     return record_id, job_id
 
 
@@ -47,7 +48,11 @@ async def test_the_first_pass_schedules_everything_the_owners_have(env: WorkerEn
     assert (report.full, report.jobs_scheduled, report.candidates_scheduled) == (True, 1, 1)
     # Jobs before candidates, so the candidate is scored against a known job.
     kinds = [(await env.task(task_id)).kind for task_id in env.queue.sent]
-    assert kinds == [MatchTaskKind.JOB_CHANGED, MatchTaskKind.CANDIDATE_CHANGED]
+    assert kinds == [
+        MatchTaskKind.JOB_CHANGED,
+        MatchTaskKind.CANDIDATE_CHANGED,
+        MatchTaskKind.INSIGHTS_REFRESH,
+    ]
     await env.drain()
     result = await env.result("rec-new", "job-new")
     assert result is not None and result.stale is False
@@ -62,7 +67,7 @@ async def test_a_pass_over_unchanged_data_schedules_nothing(env: WorkerEnv) -> N
 
     assert report.full is False
     assert (report.jobs_scheduled, report.candidates_scheduled, report.pairs_scheduled) == (0, 0, 0)
-    assert env.queue.sent == [] and env.model.calls == calls
+    assert await env.match_messages() == [] and env.model.calls == calls
     # The owner was asked only for what changed since the pass before.
     since, _ = env.world.profiles.list_calls[-1]
     assert since is not None
@@ -108,7 +113,9 @@ async def test_what_is_already_scheduled_is_not_scheduled_again(env: WorkerEnv) 
     second = await env.reconciler.run_once()
 
     assert (first.candidates_scheduled, second.candidates_scheduled) == (1, 0)
-    assert second.requeued == 1  # the waiting task's message was sent again, harmlessly
+    # The waiting task's and the waiting refresh's messages were sent again, harmlessly.
+    assert second.requeued == 2
+    assert (first.refresh_scheduled, second.refresh_scheduled) == (True, False)
     assert len(await env.tasks_of(kind=MatchTaskKind.CANDIDATE_CHANGED, status="queued")) == 1
     calls = env.model.explains
     await env.drain()

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import BandThresholds
 from app.models import CvGuidance, MatchResult, MatchTask, MatchTaskKind
 from app.services.guidance import GuidanceService
+from app.services.insights.community import CommunityStatsService
 from app.services.invocations import LoggedModelClient
 from app.services.matching import MatchService
 from app.services.model_client import ExplanationDraft, GuidanceDraft, Lang, ProfileFacts
@@ -104,6 +105,8 @@ class WorkerEnv(MatchEnv):
         self.shortlist = ShortlistService(
             db, candidate=self.owner, tasks=self.task_service, clock=self._tick
         )
+        self.community = CommunityStatsService(db, threshold=1, clock=self._tick)
+        self.refreshes_handled = 0
         self.worker = self.new_worker(queue or self.queue)
         self.reconciler = self.new_reconciler()
 
@@ -114,6 +117,7 @@ class WorkerEnv(MatchEnv):
             guidance=self.guidance,
             shortlist=self.shortlist,
             tasks=self.task_service,
+            community=self.community,
         )
         return MatchWorker(
             sessions=sessions_for(self.db),
@@ -138,13 +142,33 @@ class WorkerEnv(MatchEnv):
         return Reconciler(**values)
 
     async def drain(self) -> int:
-        """Hand every sent message to the worker, retries included; how many."""
+        """Hand every sent message to the worker, retries included.
+
+        Returns how many match tasks were handled. The Community_Insights refreshes
+        the worker schedules after them (skill-gap-insights 6.2) are handled too
+        but not counted; ``refreshes_handled`` counts those.
+        """
         handled = 0
+        seen = 0
         while self.queue.sent:
-            await self.worker.handle(self.queue.sent.pop(0))
-            handled += 1
-            assert handled < 100, "the worker keeps re-queueing"
+            task_id = self.queue.sent.pop(0)
+            refresh = await self._is_refresh(task_id)
+            await self.worker.handle(task_id)
+            if refresh:
+                self.refreshes_handled += 1
+            else:
+                handled += 1
+            seen += 1
+            assert seen < 100, "the worker keeps re-queueing"
         return handled
+
+    async def _is_refresh(self, task_id: uuid.UUID) -> bool:
+        kind = await self.db.scalar(select(MatchTask.kind).where(MatchTask.id == task_id))
+        return kind is MatchTaskKind.INSIGHTS_REFRESH
+
+    async def match_messages(self) -> list[uuid.UUID]:
+        """The sent messages that are not Community_Insights refreshes."""
+        return [task_id for task_id in self.queue.sent if not await self._is_refresh(task_id)]
 
     async def score_all(self) -> None:
         """Compute every pair and guidance of what is synced so far."""

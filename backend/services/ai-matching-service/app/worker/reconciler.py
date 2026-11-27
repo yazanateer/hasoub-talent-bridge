@@ -21,6 +21,10 @@ Three things have no event at all, and are caught here:
   recompute was asked for while the same target was being processed: a full pass
   schedules the pair. A pair that already failed ``MATCH_MAX_ATTEMPTS`` times is
   left alone until its inputs change or an HL_Admin asks again (7.6).
+
+Every pass also schedules one Community_Insights refresh, unless one is pending,
+so a refresh whose trigger was missed or that failed is caught up within one
+interval (skill-gap-insights 6.2).
 """
 
 import asyncio
@@ -63,6 +67,7 @@ class ReconcileReport:
     candidates_scheduled: int = 0
     pairs_scheduled: int = 0
     usage_purged: int = 0
+    refresh_scheduled: bool = False
 
 
 class Reconciler:
@@ -122,6 +127,9 @@ class Reconciler:
                     )
                     is not None
                 )
+            refresh_scheduled = (
+                await tasks.schedule(kind=MatchTaskKind.INSIGHTS_REFRESH) is not None
+            )
             # The Assistant's daily counts are kept a week (ai-help-assistant 1.2).
             usage_purged = await purge_old_usage(db, now=started)
         # Only a pass that finished moves the mark; a failed one is repeated.
@@ -134,6 +142,7 @@ class Reconciler:
             candidates_scheduled=candidates_scheduled,
             pairs_scheduled=pairs_scheduled,
             usage_purged=usage_purged,
+            refresh_scheduled=refresh_scheduled,
         )
 
     async def _changed_candidates(

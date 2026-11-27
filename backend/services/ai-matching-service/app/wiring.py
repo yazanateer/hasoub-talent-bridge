@@ -16,6 +16,7 @@ from app.clients.jobs import JobClient
 from app.clients.notes import NotesClient
 from app.core.config import Settings
 from app.services.guidance import GuidanceService
+from app.services.insights.community import CommunityStatsService
 from app.services.invocations import LoggedEmbeddingClient, LoggedModelClient
 from app.services.matching import MatchService
 from app.services.queue import JobQueue
@@ -83,6 +84,10 @@ def snapshot_sync(db: AsyncSession, peers: MatchingPeers) -> SnapshotSync:
     )
 
 
+def community_stats(db: AsyncSession, peers: MatchingPeers) -> CommunityStatsService:
+    return CommunityStatsService(db, threshold=peers.settings.insights_small_group_threshold)
+
+
 def worker_services(db: AsyncSession, peers: MatchingPeers) -> WorkerServices:
     return WorkerServices(
         sync=snapshot_sync(db, peers),
@@ -90,4 +95,5 @@ def worker_services(db: AsyncSession, peers: MatchingPeers) -> WorkerServices:
         guidance=guidance_service(db, peers),
         shortlist=shortlist_service(db, peers),
         tasks=task_service(db, peers),
+        community=community_stats(db, peers),
     )
