@@ -53,7 +53,7 @@ Conventions for every task:
     - `app/schemas/insights.py` with the Candidate shapes (`SkillInsightsSelf`, `SkillGapOut`, `JobLiftOut`, `CourseLinkOut`, `NotApprovedOut`), each passing `self_checked`.
     - `app/services/insights/candidate.py`: own snapshot only; `NotConfirmed`, `NotApproved`; Gaps of current results for Open_Jobs grouped by token; required and nice-to-have counts; `lifted_band` per Job; Course_Links; order by required count, total, token; `open_jobs`, `computed_at`, `updating`.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.4, 3.1, 3.4, 5.1, 6.3, 6.4, 6.6_
-  - [ ] 3.3 Test `SkillInsightService` against Postgres
+  - [x] 3.3 Test `SkillInsightService` against Postgres
     - Seeded Jobs and Match_Results: counts, ordering, Job lists with lifted Bands, Course_Links; a closed Job drops out; a Stale row sets `updating`; not approved, no CV, no Gaps; two Candidates whose payloads never mention each other.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.2, 3.1, 6.3, 6.4, 6.6_
   - [ ] 3.4 Add `CommunityStatsService` and the admin schemas
