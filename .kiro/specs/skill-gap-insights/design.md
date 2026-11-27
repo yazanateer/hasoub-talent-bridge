@@ -150,10 +150,21 @@ class CommunityStatsService:
   `lifecycle_state = Approved_Active`. Per skill token it counts: Open_Jobs listing it in
   `required_skills` and in `nice_to_have_skills`; Eligible_Candidates with a current
   `match_result` for an Open_Job that has it as a `required` Gap, and as any Gap; and
-  Eligible_Candidates whose `skills` array contains it (4.1).
+  Eligible_Candidates whose `skills` array contains it (4.1). The rows are the skills Open_Jobs
+  ask for, counted per Job by the scorer's `requirement_pairs` (a skill in both lists is
+  required); a stored Gap on a skill no Open_Job asks for any more is not counted, and a stored
+  Gap with an unknown severity is skipped. Each Candidate counts once per skill. An advisory lock
+  keeps two refreshes from interleaving.
 - **`read`:** HL_Admin only (4.6). Replaces every Candidate count `c` with `0 < c <
   SMALL_GROUP_THRESHOLD` by `{value: null, below_threshold: true}` before the view is built (4.4).
-  Default order: candidates with a `required` Gap, highest first, hidden counts last (4.2).
+  Default order: candidates with a `required` Gap, highest first: exact counts at or above the
+  threshold, then hidden counts, then 0 (4.2). Hidden counts tie among themselves and fall back
+  to the Job counts and the token, never to the hidden value, so the order reveals nothing.
+  `updating` is true while an `INSIGHTS_REFRESH` task is queued or processing (6.3). Before the
+  first refresh the view is empty with `open_jobs` and `eligible_candidates` 0 and
+  `computed_at` null.
+- **`jobs_for_skill`:** HL_Admin only. The Open_Jobs whose required or nice-to-have list holds the
+  skill by the same `requirement_pairs` rule, ordered by title then id (4.5).
 - **Depends on:** the same tables; `Settings.insights_small_group_threshold`.
 
 ### Refresh scheduling

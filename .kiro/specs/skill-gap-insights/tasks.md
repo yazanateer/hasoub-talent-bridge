@@ -56,7 +56,7 @@ Conventions for every task:
   - [x] 3.3 Test `SkillInsightService` against Postgres
     - Seeded Jobs and Match_Results: counts, ordering, Job lists with lifted Bands, Course_Links; a closed Job drops out; a Stale row sets `updating`; not approved, no CV, no Gaps; two Candidates whose payloads never mention each other.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.2, 3.1, 6.3, 6.4, 6.6_
-  - [ ] 3.4 Add `CommunityStatsService` and the admin schemas
+  - [x] 3.4 Add `CommunityStatsService` and the admin schemas
     - `refresh()` replaces `community_skill_stat` and writes an `InsightsRun` in one transaction, counting only Eligible_Candidates and Open_Jobs; `read()` hides counts from 1 to threshold minus 1 as `below_threshold` with no value, default order by Candidates with a required Gap; `jobs_for_skill()`.
     - `CommunityInsightsOut`, `CommunitySkillOut`, `CountOut` with no per-Candidate field.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 6.4_
