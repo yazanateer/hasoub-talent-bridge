@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api import (
     admin_applications,
+    admin_dashboard,
     candidate_applications,
     health,
     internal_referral_counts,
@@ -16,6 +17,9 @@ api_router.include_router(
 )
 api_router.include_router(
     admin_applications.router, prefix="/admin/applications", tags=["admin-applications"]
+)
+api_router.include_router(
+    admin_dashboard.router, prefix="/admin/dashboard", tags=["admin-dashboard"]
 )
 # Referral_Count_Contract v1: service-to-service only; never routed publicly.
 api_router.include_router(

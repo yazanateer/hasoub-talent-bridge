@@ -29,7 +29,7 @@ Conventions for every task:
     - Add `app/schemas/dashboard.py` with `ApplicationAttentionItem`, `ApplicationStatusCounts`, `JobApplicationCounts`, `JobApplicationCountsIn/Read` and `CandidateActivityIn/Read` as in design "Data Models" (`extra="forbid"`, 1 to `MAX_BATCH_IDS` ids on the inputs).
     - Add a pure function for the stalled rule (status in Submitted, Interviewing, Offer and `status_changed_at` at least the threshold ago; whole days rounded down) with unit tests for all nine statuses and the 14-day boundary.
     - _Requirements: 2.1, 2.5, 2.7, 6.8_
-  - [ ] 1.2 Admin dashboard routes
+  - [x] 1.2 Admin dashboard routes
     - `ApplicationDashboardService.attention_applications` and `.status_counts` in `app/services/dashboard.py`; router `app/api/admin_dashboard.py` at `/admin/dashboard` with `GET /attention/applications` and `GET /analytics/applications`, included in `app/api/router.py`.
     - Job title and candidate name come from the existing lookups the admin list already uses; either is `null` when its service is unavailable.
     - Integration tests: 403 for Candidate and Referrer, 401 without a session, no query run in those cases; Stale and terminal statuses never listed; status counts split active, closed and Stale; response JSON has no contact or note keys.
