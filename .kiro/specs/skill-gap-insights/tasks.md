@@ -60,7 +60,7 @@ Conventions for every task:
     - `refresh()` replaces `community_skill_stat` and writes an `InsightsRun` in one transaction, counting only Eligible_Candidates and Open_Jobs; `read()` hides counts from 1 to threshold minus 1 as `below_threshold` with no value, default order by Candidates with a required Gap; `jobs_for_skill()`.
     - `CommunityInsightsOut`, `CommunitySkillOut`, `CountOut` with no per-Candidate field.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 6.4_
-  - [ ] 3.5 Test `CommunityStatsService`
+  - [x] 3.5 Test `CommunityStatsService`
     - Counts against a hand-computed fixture; ineligible and not-approved Candidates excluded; 0 shown, 1 to 4 hidden, 5 shown, and the hidden value absent from the serialized payload; closed Jobs excluded after a refresh.
     - _Requirements: 4.1, 4.3, 4.4, 4.7, 6.4_
   - [ ] 3.6 Add the `INSIGHTS_REFRESH` task with tests
