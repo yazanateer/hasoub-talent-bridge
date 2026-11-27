@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -128,18 +129,20 @@ def _table_lines(statement: str) -> tuple[str, frozenset[str]]:
     return name, frozenset(line for line in lines if line)
 
 
-def _matching_ddl(statements: list[str]) -> tuple[dict[str, frozenset[str]], set[str], set[str]]:
+def _matching_ddl(
+    statements: list[str], names: tuple[str, ...] = MATCHING_TABLES
+) -> tuple[dict[str, frozenset[str]], set[str], set[str]]:
     tables: dict[str, frozenset[str]] = {}
     indexes: set[str] = set()
     types: dict[str, str] = {}
     for statement in statements:
         if statement.startswith("CREATE TABLE"):
             name, lines = _table_lines(statement)
-            if name in MATCHING_TABLES:
+            if name in names:
                 tables[name] = lines
         elif statement.startswith(("CREATE INDEX", "CREATE UNIQUE INDEX")):
             table = statement.split(" ON ", 1)[1].split()[0]
-            if table in MATCHING_TABLES:
+            if table in names:
                 indexes.add(statement)
         elif statement.startswith("CREATE TYPE") and statement.split()[2] in MATCHING_TYPES:
             types[statement.split()[2]] = statement
@@ -153,7 +156,7 @@ def _matching_ddl(statements: list[str]) -> tuple[dict[str, frozenset[str]], set
     return tables, indexes, set(types.values())
 
 
-def _model_ddl() -> list[str]:
+def _model_ddl(names: tuple[str, ...] = MATCHING_TABLES) -> list[str]:
     from sqlalchemy import create_mock_engine
 
     from app import models  # noqa: F401  (registers every table)
@@ -166,7 +169,7 @@ def _model_ddl() -> list[str]:
 
     engine = create_mock_engine("postgresql+psycopg2://", dump)
     Base.metadata.create_all(
-        engine, tables=[Base.metadata.tables[name] for name in MATCHING_TABLES], checkfirst=False
+        engine, tables=[Base.metadata.tables[name] for name in names], checkfirst=False
     )
     return _statements(";".join(rendered))
 
@@ -262,3 +265,147 @@ def test_matching_revision_downgrade_drops_everything_it_created() -> None:
         assert f"DROP TABLE {table}" in result.stdout
     for type_name in MATCHING_TYPES:
         assert f"DROP TYPE {type_name}" in result.stdout
+
+
+# --- skill-gap-insights: 0006_skill_insights (task 2.2) -------------------------
+
+INSIGHTS_TABLES = ("community_skill_stat", "insights_run", "course_link", "course_link_event")
+INSIGHTS_INDEXES = (
+    "ix_insights_run_computed_at",
+    "ix_course_link_skill",
+    "ix_course_link_event_link_id",
+)
+KINDS_BEFORE_INSIGHTS = {"candidate_changed", "job_changed", "pair", "reconcile", "timeline_retry"}
+
+
+def _insights_sql(*revisions: str) -> str:
+    result = _alembic(*revisions, "--sql", env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL})
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def test_skill_insights_revision_matches_the_models_exactly() -> None:
+    model_tables, model_indexes, _ = _matching_ddl(_model_ddl(INSIGHTS_TABLES), INSIGHTS_TABLES)
+    migration_tables, migration_indexes, _ = _matching_ddl(
+        _statements(_insights_sql("upgrade", "0005_assistant_usage:0006_skill_insights")),
+        INSIGHTS_TABLES,
+    )
+
+    assert set(model_tables) == set(INSIGHTS_TABLES)
+    for name in INSIGHTS_TABLES:
+        assert migration_tables[name] == model_tables[name], name
+    assert migration_indexes == model_indexes
+    assert {index.split()[2] for index in migration_indexes} == set(INSIGHTS_INDEXES)
+
+
+def test_skill_insights_revision_adds_the_refresh_task_kind_only() -> None:
+    statements = _statements(_insights_sql("upgrade", "0005_assistant_usage:0006_skill_insights"))
+    altered = [statement for statement in statements if statement.startswith("ALTER TYPE")]
+
+    assert altered == ["ALTER TYPE match_task_kind ADD VALUE IF NOT EXISTS 'insights_refresh'"]
+    assert not any(statement.startswith("DROP") for statement in statements)
+
+
+def test_skill_insights_course_link_history_has_no_foreign_key() -> None:
+    # 5.5: the history outlives a removed link, so nothing ties it to course_link.
+    sql = _insights_sql("upgrade", "0005_assistant_usage:0006_skill_insights")
+    history = sql.split("CREATE TABLE course_link_event", 1)[1].split(");", 1)[0]
+
+    assert "REFERENCES" not in history.upper()
+    assert "CHECK (action IN ('created', 'updated', 'removed'))" in " ".join(history.split())
+
+
+def test_skill_insights_downgrade_drops_everything_and_rebuilds_the_task_kind() -> None:
+    statements = _statements(_insights_sql("downgrade", "0006_skill_insights:0005_assistant_usage"))
+    joined = " ; ".join(statements)
+
+    for table in INSIGHTS_TABLES:
+        assert f"DROP TABLE {table}" in joined
+    for index in INSIGHTS_INDEXES:
+        assert f"DROP INDEX {index}" in joined
+    create = next(s for s in statements if s.startswith("CREATE TYPE match_task_kind "))
+    values = {v.strip(" '") for v in create.split("(", 1)[1].rstrip(")").split(",")}
+    assert values == KINDS_BEFORE_INSIGHTS
+    # The refresh tasks go before the column changes type, or the cast would fail.
+    order = [
+        "DELETE FROM match_task WHERE kind = 'insights_refresh'",
+        "ALTER TYPE match_task_kind RENAME TO match_task_kind_old",
+        "CREATE TYPE match_task_kind AS ENUM",
+        "ALTER TABLE match_task ALTER COLUMN kind TYPE match_task_kind",
+        "DROP TYPE match_task_kind_old",
+    ]
+    positions = [joined.index(step) for step in order]
+    assert positions == sorted(positions)
+
+
+async def _scalar(sql: str, **params: object) -> object:
+    engine = create_async_engine(os.environ["DATABASE_URL"])
+    try:
+        async with engine.begin() as connection:
+            return await connection.scalar(text(sql), params)
+    finally:
+        await engine.dispose()
+
+
+async def _execute(sql: str, **params: object) -> None:
+    engine = create_async_engine(os.environ["DATABASE_URL"])
+    try:
+        async with engine.begin() as connection:
+            await connection.execute(text(sql), params)
+    finally:
+        await engine.dispose()
+
+
+async def _task_kinds() -> set[str]:
+    rows = await _scalar(
+        "SELECT array_agg(enumlabel::text) FROM pg_enum "
+        "JOIN pg_type ON pg_type.oid = pg_enum.enumtypid WHERE typname = 'match_task_kind'"
+    )
+    assert isinstance(rows, list)
+    return set(rows)
+
+
+async def _insights_tables() -> set[str]:
+    rows = await _scalar(
+        "SELECT coalesce(array_agg(table_name::text), '{}') FROM information_schema.tables "
+        "WHERE table_name = ANY(:names)",
+        names=list(INSIGHTS_TABLES),
+    )
+    assert isinstance(rows, list)
+    return set(rows)
+
+
+@pytest.mark.integration
+@requires_db
+async def test_skill_insights_revision_downgrades_and_upgrades_on_a_database() -> None:
+    marker = f"rev-{uuid.uuid4().hex[:12]}"
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    try:
+        assert await _insights_tables() == set(INSIGHTS_TABLES)
+        assert await _task_kinds() == KINDS_BEFORE_INSIGHTS | {"insights_refresh"}
+        for kind in ("insights_refresh", "reconcile"):
+            await _execute(
+                "INSERT INTO match_task (id, kind, record_id, status) "
+                "VALUES (gen_random_uuid(), CAST(:kind AS match_task_kind), :marker, 'queued')",
+                kind=kind,
+                marker=marker,
+            )
+
+        result = _alembic("downgrade", "0005_assistant_usage")
+        assert result.returncode == 0, result.stderr
+
+        assert await _insights_tables() == set()
+        assert await _task_kinds() == KINDS_BEFORE_INSIGHTS
+        remaining = await _scalar(
+            "SELECT array_agg(kind::text) FROM match_task WHERE record_id = :marker",
+            marker=marker,
+        )
+        # The refresh task is removed; every other task survives the type rebuild.
+        assert remaining == ["reconcile"]
+    finally:
+        result = _alembic("upgrade", "head")
+        await _execute("DELETE FROM match_task WHERE record_id = :marker", marker=marker)
+    assert result.returncode == 0, result.stderr
+    assert await _insights_tables() == set(INSIGHTS_TABLES)
+    assert await _task_kinds() == KINDS_BEFORE_INSIGHTS | {"insights_refresh"}

@@ -3,6 +3,7 @@
 import os
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import (
@@ -21,6 +22,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine
 
 from app import cli
+from app.models import CommunitySkillStat, CourseLink, CourseLinkEvent, InsightsRun
 from app.services.demo_purge import (
     SPEC,
     DemoPurgeRefused,
@@ -214,3 +216,92 @@ async def test_purge_removes_demo_rows_and_their_children_only(
 
     # A second run finds nothing: the command is safe to repeat.
     assert await purge(db, _meta, _SPEC, {}) == {}
+
+
+# --- skill-gap-insights 2.2: the real course link tables -------------------------
+
+
+def _link(actor: str) -> CourseLink:
+    now = datetime(2026, 11, 27, tzinfo=UTC)
+    return CourseLink(
+        id=uuid.uuid4(),
+        skill="python",
+        title="Python for beginners",
+        url="https://hasoub.example.org/courses/python",
+        created_at=now,
+        updated_at=now,
+        actor_account_identifier=actor,
+    )
+
+
+def _history(link: CourseLink, action: str, actor: str) -> CourseLinkEvent:
+    return CourseLinkEvent(
+        id=uuid.uuid4(),
+        link_id=link.id,
+        action=action,
+        skill=link.skill,
+        title=link.title,
+        url=link.url,
+        actor_account_identifier=actor,
+        created_at=link.created_at,
+    )
+
+
+@pytest.mark.integration
+@requires_db
+async def test_purge_removes_course_links_and_history_of_demo_admins_only(
+    db_session: AsyncSession,
+) -> None:
+    demo, real = f"acc-demo-{uuid.uuid4().hex[:8]}", f"acc-real-{uuid.uuid4().hex[:8]}"
+    demo_link, real_link = _link(demo), _link(real)
+    skill = f"zz-skill-{uuid.uuid4().hex[:8]}"
+    run_id = uuid.uuid4()
+    db_session.add_all(
+        [
+            demo_link,
+            real_link,
+            _history(demo_link, "created", demo),
+            _history(demo_link, "updated", demo),
+            _history(real_link, "created", real),
+            CommunitySkillStat(
+                skill=skill,
+                jobs_required=1,
+                jobs_nice_to_have=0,
+                candidates_required_gap=1,
+                candidates_any_gap=1,
+                candidates_have=0,
+            ),
+            InsightsRun(
+                id=run_id,
+                computed_at=datetime(2026, 11, 27, tzinfo=UTC),
+                open_jobs=1,
+                eligible_candidates=1,
+            ),
+        ]
+    )
+    await db_session.flush()
+
+    counts = await purge(db_session, load_metadata(), SPEC, {"accounts": {demo}})
+
+    # The append-only history is removed through the purge, never through the ORM.
+    assert counts == {"course_link": 1, "course_link_event": 2}
+    links = (
+        await db_session.scalars(
+            select(CourseLink.actor_account_identifier).where(
+                CourseLink.id.in_([demo_link.id, real_link.id])
+            )
+        )
+    ).all()
+    assert links == [real]
+    actors = (
+        await db_session.scalars(
+            select(CourseLinkEvent.actor_account_identifier).where(
+                CourseLinkEvent.actor_account_identifier.in_([demo, real])
+            )
+        )
+    ).all()
+    assert actors == [real]
+    # Counts with no person or job id stay until the next refresh rebuilds them.
+    assert await db_session.get(CommunitySkillStat, skill) is not None
+    assert await db_session.get(InsightsRun, run_id) is not None
+    assert await purge(db_session, load_metadata(), SPEC, {"accounts": {demo}}) == {}
