@@ -40,7 +40,7 @@ Conventions for every task:
   - [x] 2.1 Add the insights and course link models with one Alembic revision
     - `app/models/insights.py`: `CommunitySkillStat`, `InsightsRun`, `CourseLink`, `CourseLinkEvent` with the append-only listener pattern of `OverrideLog`; add `insights_refresh` to `MatchTaskKind` and the `match_task_kind` enum in the same revision.
     - _Requirements: 4.1, 4.7, 5.1, 5.5, 6.2_
-  - [ ] 2.2 Test the revision and the append-only history
+  - [x] 2.2 Test the revision and the append-only history
     - Upgrade and downgrade on a scratch database; a `CourseLinkEvent` update or delete raises; `demo-purge` removes the new rows like the other ai-matching tables.
     - _Requirements: 5.5_
 
