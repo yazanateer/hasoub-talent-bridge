@@ -3,7 +3,7 @@
 import uuid
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.models.enums import MAX_BATCH_IDS
 from app.schemas.dashboard import (
@@ -34,5 +34,5 @@ def test_inputs_refuse_unknown_keys(model: type) -> None:
 
 
 @pytest.mark.parametrize("model", [ApplicationAttentionItem, ApplicationStatusCounts])
-def test_admin_schemas_have_no_private_fields(model: type) -> None:
+def test_admin_schemas_have_no_private_fields(model: type[BaseModel]) -> None:
     assert not PRIVATE_KEYS & set(model.model_fields)
