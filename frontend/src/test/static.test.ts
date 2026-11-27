@@ -176,6 +176,29 @@ describe("colour contrast of the theme tokens (requirements 10.2, 10.3)", () => 
       over(c("brand"), 0.9, c("card")),
     ],
     ["destructive on muted", c("destructive"), c("muted")],
+    // brand-theme 5.1 (amendment 1): the positive tone.
+    [
+      "positive-foreground on positive",
+      c("positive-foreground"),
+      c("positive"),
+    ],
+    ["positive on card", c("positive"), c("card")],
+    ["positive on background", c("positive"), c("background")],
+    [
+      "positive-soft-foreground on positive-soft",
+      c("positive-soft-foreground"),
+      c("positive-soft"),
+    ],
+    [
+      "positive-soft-foreground on card",
+      c("positive-soft-foreground"),
+      c("card"),
+    ],
+    [
+      "positive-soft-foreground on muted",
+      c("positive-soft-foreground"),
+      c("muted"),
+    ],
   ];
 
   it.each(TEXT)("text: %s is at least 4.5:1", (_, fg, bg) => {
@@ -210,6 +233,25 @@ describe("colour contrast of the theme tokens (requirements 10.2, 10.3)", () => 
       Math.abs(lightness("brand") - lightness("destructive")),
     ).toBeGreaterThanOrEqual(0.08);
   });
+
+  // brand-theme 5.1: the green must not drift back toward either red.
+  it.each(["brand", "destructive"])(
+    "positive is at least 90 degrees of oklch hue from %s",
+    (other) => {
+      const hue = (name: string): number => {
+        const value = t.get(name);
+        if (!value) throw new Error(`missing token --${name}`);
+        return Number(
+          value
+            .replace(/oklch\(|\)/g, "")
+            .trim()
+            .split(/\s+/)[2],
+        );
+      };
+      const distance = Math.abs(hue("positive") - hue(other)) % 360;
+      expect(Math.min(distance, 360 - distance)).toBeGreaterThanOrEqual(90);
+    },
+  );
 });
 
 // --- colour literals live only in the Token_File (brand-theme 1.2, 1.6) -------

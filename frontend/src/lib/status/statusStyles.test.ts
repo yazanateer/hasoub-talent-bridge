@@ -10,8 +10,10 @@ import { APPROVAL_STATES } from "@/lib/referrers/referrersApi";
 import { MEETING_STATUSES } from "@/lib/scheduling/schedulingApi";
 import {
   STATUS_STYLES,
+  type Emphasis,
   type StatusKind,
   type StatusStyle,
+  statusClasses,
   statusLabelKey,
 } from "@/lib/status/statusStyles";
 
@@ -63,4 +65,66 @@ describe("status map (requirements 9.6, 10.10)", () => {
       }
     }
   });
+});
+
+describe("positive tone (brand-theme 5.2, design amendment 1)", () => {
+  // Good outcomes and live things: green, never the coral accent.
+  const POSITIVE: [StatusKind, string][] = [
+    ["lifecycle", "Placed"],
+    ["job", "Open"],
+    ["application", "Offer"],
+    ["application", "Hired"],
+    ["referrer", "Approved"],
+    ["meeting", "Confirmed"],
+    ["cv", "Confirmed"],
+    ["band", "Recommended"],
+  ];
+  // Still in motion and may need the user: they keep the accent.
+  const IN_MOTION: [StatusKind, string][] = [
+    ["lifecycle", "Under_Review"],
+    ["lifecycle", "One_on_One_Scheduled"],
+    ["application", "Submitted"],
+    ["application", "Interviewing"],
+    ["cv", "Parsed"],
+  ];
+  const style = (kind: StatusKind, value: string): StatusStyle =>
+    (STATUS_STYLES[kind] as Record<string, StatusStyle>)[value]!;
+
+  it.each(POSITIVE)("%s %s uses the positive tone", (kind, value) => {
+    expect(style(kind, value).tone).toBe("positive");
+  });
+
+  it.each(IN_MOTION)("%s %s keeps the accent tone", (kind, value) => {
+    expect(style(kind, value).tone).toBe("accent");
+  });
+
+  it("uses the positive tone for exactly those eight values", () => {
+    const positive = (Object.keys(STATUS_STYLES) as StatusKind[]).flatMap(
+      (kind) =>
+        Object.entries(STATUS_STYLES[kind] as Record<string, StatusStyle>)
+          .filter(([, s]) => s.tone === "positive")
+          .map(([value]) => `${kind}:${value}`),
+    );
+    expect(positive.sort()).toEqual(
+      POSITIVE.map(([kind, value]) => `${kind}:${value}`).sort(),
+    );
+  });
+
+  it.each([
+    ["solid", "bg-positive text-positive-foreground"],
+    ["soft", "bg-positive-soft text-positive-soft-foreground"],
+    ["outline", "border-positive bg-card text-positive-soft-foreground"],
+    ["dashed", "border-dashed border-positive text-positive-soft-foreground"],
+  ] as [Emphasis, string][])(
+    "returns the positive classes for the %s emphasis",
+    (emphasis, classes) => {
+      expect(
+        statusClasses({
+          tone: "positive",
+          emphasis,
+          icon: style("job", "Open").icon,
+        }),
+      ).toBe(classes);
+    },
+  );
 });
