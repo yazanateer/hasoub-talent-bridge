@@ -8,6 +8,10 @@ One task is one change to react to:
   eligible candidate for it, and their guidance (7.2).
 * ``pair``: one candidate and one job, on an HL_Admin's request (4.8).
 * ``timeline_retry``: deliver an override event candidate-service did not take.
+* ``insights_refresh``: rebuild Community_Insights (skill-gap-insights 6.2). One is
+  scheduled after every finished ``candidate_changed``, ``job_changed`` or
+  ``pair`` task, unless one is already pending; a failed refresh rolls back, so
+  the last stored counts stay served, and is retried like any task.
 
 Refreshing a snapshot marks the results that used the old inputs Stale; they stay
 served, labelled, until the recompute replaces them (7.5). A pair whose inputs
@@ -35,6 +39,7 @@ from app.models.candidate_snapshot import CandidateSnapshot
 from app.models.job_snapshot import JobSnapshot
 from app.models.matching_enums import MatchTaskKind, MatchTaskStatus
 from app.services.guidance import GuidanceService
+from app.services.insights.community import CommunityStatsService
 from app.services.matching import MatchService, SnapshotOutOfDate
 from app.services.queue import JobQueue
 from app.services.shortlist import ShortlistService
@@ -46,6 +51,10 @@ logger = logging.getLogger(__name__)
 SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 # Seconds before the first retry of a failed task; the n-th retry waits n times it.
 RETRY_DELAY_SECONDS = 30.0
+# Tasks that change Match_Results, so Community_Insights is rebuilt after them.
+REFRESH_AFTER = frozenset(
+    {MatchTaskKind.CANDIDATE_CHANGED, MatchTaskKind.JOB_CHANGED, MatchTaskKind.PAIR}
+)
 
 
 @dataclass(frozen=True)
@@ -57,6 +66,7 @@ class WorkerServices:
     guidance: GuidanceService
     shortlist: ShortlistService
     tasks: MatchTaskService
+    community: CommunityStatsService
 
 
 ServicesFactory = Callable[[AsyncSession], WorkerServices]
@@ -101,6 +111,8 @@ class MatchWorker:
                         task.attempts,
                     )
                     await services.tasks.finish(task.id, MatchTaskStatus.FAILED)
+                    # Some pairs of a failed task may still have changed.
+                    await self._schedule_refresh(services, task)
                     return
                 logger.warning(
                     "match task %s (%s, record %s, job %s) failed on attempt %d; retrying",
@@ -115,6 +127,21 @@ class MatchWorker:
                 await self._send_later(task.id, self._retry_delay * task.attempts)
                 return
             await services.tasks.finish(task.id, MatchTaskStatus.DONE)
+            await self._schedule_refresh(services, task)
+
+    @staticmethod
+    async def _schedule_refresh(services: WorkerServices, task: ClaimedTask) -> None:
+        """One ``INSIGHTS_REFRESH`` after a task that changes results, unless one is pending.
+
+        A refresh that cannot be scheduled now is scheduled by the next reconcile
+        pass, so it never fails the task that has already finished (6.2).
+        """
+        if task.kind not in REFRESH_AFTER:
+            return
+        try:
+            await services.tasks.schedule(kind=MatchTaskKind.INSIGHTS_REFRESH)
+        except Exception:
+            logger.exception("could not schedule an insights refresh after task %s", task.id)
 
     async def stop(self) -> None:
         """Drop the retries still waiting; their tasks stay queued and are re-sent
@@ -153,6 +180,8 @@ class MatchWorker:
             await services.shortlist.redeliver_override(
                 record_id=task.record_id, job_id=task.job_id
             )
+        elif task.kind is MatchTaskKind.INSIGHTS_REFRESH:
+            await services.community.refresh()
         else:
             logger.warning("match task %s of kind %s has no target; skipped", task.id, task.kind)
         if failed:
