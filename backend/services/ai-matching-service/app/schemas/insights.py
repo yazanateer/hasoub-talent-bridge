@@ -15,12 +15,14 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import HttpUrl
+from pydantic import BaseModel, HttpUrl
 
 from app.schemas.matching import BandOut, JobSummaryOut, NotConfirmedOut, _Shape
 
 __all__ = [
     "CommunityInsightsOut",
+    "CourseLinkIn",
+    "CourseLinkUpdateIn",
     "CommunitySkillOut",
     "CountOut",
     "CourseLinkOut",
@@ -41,6 +43,23 @@ class JobLiftOut(_Shape):
     band: BandOut
     # The Band with this one skill shown in practice; None: no estimate (2.4).
     band_if_shown: BandOut | None
+
+
+class CourseLinkIn(BaseModel):
+    """A new Course_Link (5.1). Address and title are checked by the service, which
+    names the broken rule (``invalid_course_url`` with ``detail.reason``), so they
+    are plain strings here."""
+
+    skill: str
+    title: str
+    url: str
+
+
+class CourseLinkUpdateIn(BaseModel):
+    """A Course_Link's new title and address (5.2); the skill does not change."""
+
+    title: str
+    url: str
 
 
 class CourseLinkOut(_Shape):

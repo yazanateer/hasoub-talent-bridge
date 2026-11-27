@@ -226,7 +226,12 @@ DELETE /admin/insights/course-links/{id}   -> 204
 
 - A Candidate has no route that takes another Candidate's identifier, so 1.8 holds by
   construction; any other role gets the existing `403` from `require_role` (4.6, 5.6).
-- Errors reuse `app/api/errors.py` and `ErrorResponse`.
+- Errors reuse `app/api/errors.py` and `ErrorResponse`. The routes carry the `insights` tag, which
+  like `matching` answers request validation errors in the envelope.
+- `{skill}` is a path parameter that may hold a slash, since tokens such as `ci/cd` exist.
+- Request bodies: `CourseLinkIn {skill, title, url}` and `CourseLinkUpdateIn {title, url}`, plain
+  strings, so the service names the broken rule. `CourseLinkService.list_all` takes the session
+  and checks the role again, like every other service read behind an admin route.
 
 ### Frontend
 

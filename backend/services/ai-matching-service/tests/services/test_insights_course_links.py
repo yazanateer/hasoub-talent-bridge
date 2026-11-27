@@ -253,7 +253,7 @@ async def test_a_removed_link_is_gone_and_its_history_stays(env: Env) -> None:
     await env.links.remove(session=OTHER_ADMIN, link_id=link.id)
 
     assert await env.links.for_skills(["react"]) == {}
-    assert link.id not in {row.id for row in await env.links.list_all()}
+    assert link.id not in {row.id for row in await env.links.list_all(session=ADMIN)}
     assert await env.history(link.id) == [
         ("created", "React", URL, ADMIN.account_identifier),
         ("removed", "React", URL, OTHER_ADMIN.account_identifier),
@@ -328,7 +328,9 @@ async def test_reads_list_every_link_by_skill_then_oldest_first(env: Env) -> Non
     a1 = await env.links.create(session=ADMIN, skill="aws", title="A1", url=URL)
     b2 = await env.links.create(session=ADMIN, skill="sql", title="B2", url=URL)
 
-    ours = [row.id for row in await env.links.list_all() if row.id in {a1.id, b1.id, b2.id}]
+    ours = [
+        row.id for row in await env.links.list_all(session=ADMIN) if row.id in {a1.id, b1.id, b2.id}
+    ]
     assert ours == [a1.id, b1.id, b2.id]
     assert await env.links.for_skills([]) == {}
     grouped = await env.links.for_skills(["sql", "aws", "rust"])
