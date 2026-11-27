@@ -136,6 +136,8 @@ def test_openapi_publishes_separate_candidate_and_admin_schemas() -> None:
         "TimelineAdminRead",
         "ReferralCountsIn",
         "ReferralCountsRead",
+        "ApplicationAttentionItem",
+        "ApplicationStatusCounts",
         "ErrorResponse",
     } <= components
     candidate_read = schema["components"]["schemas"]["ApplicationCandidateRead"]["properties"]
@@ -152,6 +154,8 @@ def test_openapi_publishes_separate_candidate_and_admin_schemas() -> None:
         "/admin/applications",
         "/admin/applications/{application_id}",
         "/admin/applications/{application_id}/override",
+        "/admin/dashboard/attention/applications",
+        "/admin/dashboard/analytics/applications",
         "/internal/v1/referral-counts",
     }
     apply_responses = paths["/candidate/applications"]["post"]["responses"]
