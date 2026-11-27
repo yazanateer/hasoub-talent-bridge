@@ -121,7 +121,7 @@ class MatchAdminView:
     job: JobSummary | None = None
 
 
-def _job_summary(job: JobSnapshot) -> JobSummary:
+def job_summary(job: JobSnapshot) -> JobSummary:
     return JobSummary(
         job_id=job.job_id,
         title=job.title,
@@ -364,7 +364,7 @@ class MatchService:
 
     def _self_view(self, result: MatchResult, job: JobSnapshot, language: Lang) -> MatchSelfView:
         return MatchSelfView(
-            job=_job_summary(job),
+            job=job_summary(job),
             score=result.score,
             band=result.band,
             explanation=self_explanation(result.explanation, language),
@@ -431,7 +431,7 @@ class MatchService:
             .order_by(_BAND_ORDER, MatchResult.score.desc(), JobSnapshot.job_id)
         )
         return [
-            replace(self._admin_view(result, candidate, language), job=_job_summary(job))
+            replace(self._admin_view(result, candidate, language), job=job_summary(job))
             for result, job in rows.all()
         ]
 

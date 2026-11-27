@@ -125,6 +125,10 @@ class SkillInsightService:
   Gaps by skill token, counts `required` and `nice_to_have` Jobs (1.2), computes
   `lifted_band` per Gap and Job, attaches Course_Links, and orders by required count, total count,
   then token (1.1).
+  Within a skill, Jobs are ordered required first, then by the Candidate's score, highest first.
+  `band_lift` is the number of those Jobs whose Band would rise, or None when any of them has no
+  estimate, so a partial count is never shown as the whole (2.4). A stored Gap with a severity
+  other than `required` or `nice_to_have` is skipped, never guessed at.
 - **Depends on:** `match_result`, `job_snapshot`, `candidate_snapshot`, `band_lift`,
   `CourseLinkService`.
 
@@ -247,7 +251,7 @@ class SkillGapOut(_Shape):
     label: str                            # display name in the request language
     required_jobs: int
     nice_to_have_jobs: int
-    band_lift: int | None                 # Jobs whose Band would rise; None if not available
+    band_lift: int | None                 # Jobs whose Band would rise; None if any Job has no estimate
     jobs: list[JobLiftOut]
     course_links: list[CourseLinkOut]
 

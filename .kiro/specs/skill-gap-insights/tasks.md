@@ -49,7 +49,7 @@ Conventions for every task:
     - `app/services/insights/course_links.py`: `list_all`, `for_skills`, `create`, `update`, `remove`; HL_Admin only for writes; https only with a host, no user-info, at most 2,048 characters; title 1 to 120 characters; at most 3 links per skill; `unknown_skill` when the token is neither in the vocabulary nor in an Open_Job; one `CourseLinkEvent` per change.
     - Tests for every rule and for each refusal changing nothing.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
-  - [ ] 3.2 Add the insights schemas and `SkillInsightService.for_self`
+  - [x] 3.2 Add the insights schemas and `SkillInsightService.for_self`
     - `app/schemas/insights.py` with the Candidate shapes (`SkillInsightsSelf`, `SkillGapOut`, `JobLiftOut`, `CourseLinkOut`, `NotApprovedOut`), each passing `self_checked`.
     - `app/services/insights/candidate.py`: own snapshot only; `NotConfirmed`, `NotApproved`; Gaps of current results for Open_Jobs grouped by token; required and nice-to-have counts; `lifted_band` per Job; Course_Links; order by required count, total, token; `open_jobs`, `computed_at`, `updating`.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.4, 3.1, 3.4, 5.1, 6.3, 6.4, 6.6_
