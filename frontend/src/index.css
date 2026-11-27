@@ -22,6 +22,10 @@
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
   --color-brand-soft-foreground: var(--brand-soft-foreground);
+  --color-positive: var(--positive);
+  --color-positive-foreground: var(--positive-foreground);
+  --color-positive-soft: var(--positive-soft);
+  --color-positive-soft-foreground: var(--positive-soft-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -86,6 +90,11 @@
   --brand-soft: oklch(0.955 0.02 9.8);
   --brand-soft-foreground: oklch(0.471 0.163 21.6);
   --destructive: oklch(0.426 0.15 26.4);
+  /* Positive (brand-theme amendment 1): good outcomes only, never an action. */
+  --positive: oklch(0.474 0.088 163.6);
+  --positive-foreground: oklch(1 0 0);
+  --positive-soft: oklch(0.948 0.018 166.4);
+  --positive-soft-foreground: oklch(0.426 0.078 163.9);
   --border: oklch(0.903 0.014 248);
   --input: oklch(0.554 0.046 257);
   --ring: oklch(0.527 0.179 21.3);

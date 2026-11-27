@@ -36,7 +36,7 @@ import type { Band } from "@/lib/matching/matchingApi";
 import type { ApprovalState } from "@/lib/referrers/referrersApi";
 import type { MeetingStatus } from "@/lib/scheduling/schedulingApi";
 
-export type Tone = "neutral" | "accent" | "danger";
+export type Tone = "neutral" | "accent" | "positive" | "danger";
 export type Emphasis = "solid" | "soft" | "outline" | "dashed";
 
 export interface StatusStyle {
@@ -62,7 +62,9 @@ type StatusMap = { [K in StatusKind]: Record<StatusValues[K], StatusStyle> };
  * One style per state value (design 3.6). `Record<Enum, …>` keeps each map
  * total; within a kind no two values share a (tone, emphasis, icon) triple, and
  * the text label always carries the meaning (requirements 9.6, 10.10). Bands
- * are labels, never a verdict, so none of them uses the danger tone.
+ * are labels, never a verdict, so none of them uses the danger tone. The
+ * positive tone marks good outcomes and live things only; values still in
+ * motion keep the accent (brand-theme amendment 1).
  */
 export const STATUS_STYLES: StatusMap = {
   lifecycle: {
@@ -74,11 +76,11 @@ export const STATUS_STYLES: StatusMap = {
       icon: CalendarClock,
     },
     Approved_Active: { tone: "neutral", emphasis: "solid", icon: CircleCheck },
-    Placed: { tone: "accent", emphasis: "solid", icon: BadgeCheck },
+    Placed: { tone: "positive", emphasis: "solid", icon: BadgeCheck },
     Declined: { tone: "danger", emphasis: "soft", icon: CircleX },
   },
   job: {
-    Open: { tone: "accent", emphasis: "soft", icon: CircleDot },
+    Open: { tone: "positive", emphasis: "soft", icon: CircleDot },
     Paused: { tone: "neutral", emphasis: "soft", icon: CirclePause },
     Closed: { tone: "neutral", emphasis: "dashed", icon: Lock },
   },
@@ -90,8 +92,8 @@ export const STATUS_STYLES: StatusMap = {
       emphasis: "outline",
       icon: MessagesSquare,
     },
-    Offer: { tone: "accent", emphasis: "soft", icon: Handshake },
-    Hired: { tone: "accent", emphasis: "solid", icon: CircleCheck },
+    Offer: { tone: "positive", emphasis: "soft", icon: Handshake },
+    Hired: { tone: "positive", emphasis: "solid", icon: CircleCheck },
     Rejected: { tone: "danger", emphasis: "soft", icon: CircleX },
     Withdrawn: { tone: "neutral", emphasis: "outline", icon: Undo2 },
     Declined_By_Candidate: {
@@ -103,11 +105,11 @@ export const STATUS_STYLES: StatusMap = {
   },
   referrer: {
     Pending_Approval: { tone: "neutral", emphasis: "outline", icon: Hourglass },
-    Approved: { tone: "accent", emphasis: "soft", icon: CircleCheck },
+    Approved: { tone: "positive", emphasis: "soft", icon: CircleCheck },
     Declined: { tone: "danger", emphasis: "soft", icon: CircleX },
   },
   meeting: {
-    Confirmed: { tone: "accent", emphasis: "soft", icon: CalendarCheck },
+    Confirmed: { tone: "positive", emphasis: "soft", icon: CalendarCheck },
     Cancelled: { tone: "danger", emphasis: "soft", icon: CalendarX },
     Completed: { tone: "neutral", emphasis: "solid", icon: CircleCheck },
   },
@@ -115,11 +117,11 @@ export const STATUS_STYLES: StatusMap = {
     Uploaded: { tone: "neutral", emphasis: "outline", icon: FileUp },
     Parsing: { tone: "neutral", emphasis: "dashed", icon: LoaderCircle },
     Parsed: { tone: "accent", emphasis: "outline", icon: FileSearch },
-    Confirmed: { tone: "accent", emphasis: "soft", icon: FileCheck },
+    Confirmed: { tone: "positive", emphasis: "soft", icon: FileCheck },
     Failed: { tone: "danger", emphasis: "soft", icon: FileX },
   },
   band: {
-    Recommended: { tone: "accent", emphasis: "soft", icon: Sparkles },
+    Recommended: { tone: "positive", emphasis: "soft", icon: Sparkles },
     Possible_Fit: { tone: "neutral", emphasis: "soft", icon: Target },
     Stretch: { tone: "neutral", emphasis: "outline", icon: TrendingUp },
   },
@@ -155,6 +157,12 @@ const CLASSES: Record<Tone, Record<Emphasis, string>> = {
     soft: "bg-brand-soft text-brand-soft-foreground",
     outline: "border-brand bg-card text-brand-soft-foreground",
     dashed: "border-dashed border-brand text-brand-soft-foreground",
+  },
+  positive: {
+    solid: "bg-positive text-positive-foreground",
+    soft: "bg-positive-soft text-positive-soft-foreground",
+    outline: "border-positive bg-card text-positive-soft-foreground",
+    dashed: "border-dashed border-positive text-positive-soft-foreground",
   },
   danger: {
     solid: "bg-destructive text-white",

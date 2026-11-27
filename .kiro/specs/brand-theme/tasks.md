@@ -78,12 +78,12 @@ Conventions for every task:
     - State in the pull request which Open Question defaults were used (design, "Open Question defaults"). Remove any temporary file or stub left behind.
     - _Requirements: 7.2, 7.3, 7.4_
 
-- [ ] 5. Positive tone (design amendment 1, approved 2026-11-26)
-  - [ ] 5.1 Add the positive tokens and their contrast checks
+- [x] 5. Positive tone (design amendment 1, approved 2026-11-26)
+  - [x] 5.1 Add the positive tokens and their contrast checks
     - In the `:root` block of `src/index.css` add `--positive`, `--positive-foreground`, `--positive-soft` and `--positive-soft-foreground` with the values in the palette table of `design.md`, and the matching `--color-positive*` entries in the `@theme inline` block. Leave `.dark` unchanged.
     - In `src/test/static.test.ts` add the pairs of Testing Strategy item 1 (amendment 1): positive-foreground on positive; positive on card and on background; positive-soft-foreground on positive-soft, on card and on muted. Add a check that the oklch hue of `--positive` is at least 90 degrees from the hue of `--brand` and of `--destructive`.
     - _Requirements: 1.1, 2.1, 2.5, 2.6_
-  - [ ] 5.2 Move the eight good-outcome values to the positive tone
+  - [x] 5.2 Move the eight good-outcome values to the positive tone
     - `src/lib/status/statusStyles.ts`: add `positive` to `Tone` with the four emphasis classes of the "Status tone map" table; move Placed (lifecycle), Open (job), Offer and Hired (application), Approved (referrer), Confirmed (meeting), Confirmed (cv) and Recommended (band) from `accent` to `positive`, keeping each emphasis and icon. Leave the five in-motion values on `accent`. No label, icon or translation changes.
     - Extend the existing `statusStyles` test: the eight values use `positive`, the five in-motion values use `accent`, the (tone, emphasis, icon) triples stay unique per kind, and `statusClasses` returns the positive classes for each emphasis.
     - _Requirements: 2.5, 6.1, 6.3_
