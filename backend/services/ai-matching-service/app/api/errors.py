@@ -1,7 +1,7 @@
 """One envelope for the matching errors: {"error": {"code", "message", "field?", "detail?"}}.
 
 ``ServiceError`` is mapped here, and request validation errors of the matching
-routes. The parse and erasure routes keep FastAPI's default error bodies, which
+and insights routes. The parse and erasure routes keep FastAPI's default error bodies, which
 candidate-service's typed client is written against.
 """
 
@@ -16,15 +16,27 @@ from app.services.errors import (
     BelowThresholdConfirmation,
     DependencyUnavailable,
     Forbidden,
+    InvalidCourseTitle,
+    InvalidCourseUrl,
     NotFound,
     ServiceError,
+    TooManyCourseLinks,
+    UnknownSkill,
 )
+
+# Routes with these tags answer request validation errors in the envelope.
+_ENVELOPE_TAGS = frozenset({"matching", "insights"})
 
 _STATUS: list[tuple[type[ServiceError], int]] = [
     (AuthenticationRequired, status.HTTP_401_UNAUTHORIZED),
     (Forbidden, status.HTTP_403_FORBIDDEN),
     (NotFound, status.HTTP_404_NOT_FOUND),
     (BelowThresholdConfirmation, status.HTTP_409_CONFLICT),
+    # skill-gap-insights 5.1, 5.3
+    (InvalidCourseUrl, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    (InvalidCourseTitle, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    (UnknownSkill, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    (TooManyCourseLinks, status.HTTP_409_CONFLICT),
     (DependencyUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
 ]
 
@@ -45,14 +57,14 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
 
 
 async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
-    """422 in the envelope, naming the field, on the matching routes (5.8).
+    """422 in the envelope, naming the field, on the matching and insights routes (5.8).
 
     The parse and erasure routes keep FastAPI's default body, which
-    candidate-service's client reads; the matching routes carry the tag.
+    candidate-service's client reads; the other routes carry a tag.
     """
     assert isinstance(exc, RequestValidationError)
     route = request.scope.get("route")
-    if "matching" not in (getattr(route, "tags", None) or []):
+    if _ENVELOPE_TAGS.isdisjoint(getattr(route, "tags", None) or []):
         return await request_validation_exception_handler(request, exc)
     errors = exc.errors()
     first = errors[0] if errors else {}

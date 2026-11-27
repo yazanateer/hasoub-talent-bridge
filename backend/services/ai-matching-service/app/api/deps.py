@@ -16,6 +16,9 @@ from app.db.session import get_session
 from app.services.erasure import ArtifactErasureService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
 from app.services.guidance import GuidanceService
+from app.services.insights.candidate import SkillInsightService
+from app.services.insights.community import CommunityStatsService
+from app.services.insights.course_links import CourseLinkService
 from app.services.matching import MatchService
 from app.services.model_client import DEFAULT_LANGUAGE, LANGUAGES, Lang
 from app.services.parsing import ParseJobService
@@ -26,10 +29,13 @@ from app.services.shortlist import ShortlistService
 from app.services.tasks import MatchTaskService
 from app.wiring import (
     MatchingPeers,
+    community_stats,
+    course_links,
     guidance_service,
     match_service,
     search_service,
     shortlist_service,
+    skill_insights,
     task_service,
 )
 
@@ -176,3 +182,23 @@ def get_task_service(
     peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
 ) -> MatchTaskService:
     return task_service(db, peers)
+
+
+def get_skill_insight_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
+) -> SkillInsightService:
+    return skill_insights(db, peers)
+
+
+def get_community_stats(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    peers: MatchingPeers = Depends(get_matching_peers),  # noqa: B008
+) -> CommunityStatsService:
+    return community_stats(db, peers)
+
+
+def get_course_link_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+) -> CourseLinkService:
+    return course_links(db)

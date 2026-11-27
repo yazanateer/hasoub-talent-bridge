@@ -89,8 +89,9 @@ class CourseLinkService:
 
     # --- reads ---------------------------------------------------------------------
 
-    async def list_all(self) -> list[CourseLink]:
-        """Every Course_Link, by skill, then oldest first."""
+    async def list_all(self, *, session: Session) -> list[CourseLink]:
+        """Every Course_Link, by skill, then oldest first; HL_Admin only (5.6)."""
+        self._require_admin(session)
         rows = await self._db.scalars(
             select(CourseLink).order_by(CourseLink.skill, CourseLink.created_at, CourseLink.id)
         )

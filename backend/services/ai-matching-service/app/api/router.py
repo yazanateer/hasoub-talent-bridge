@@ -6,6 +6,7 @@ from app.api import (
     erasure,
     guidance,
     health,
+    insights,
     internal_events,
     matches,
     parse,
@@ -20,3 +21,4 @@ api_router.include_router(guidance.router)
 api_router.include_router(admin_matching.router)
 api_router.include_router(internal_events.router)
 api_router.include_router(assistant.router)
+api_router.include_router(insights.router)
