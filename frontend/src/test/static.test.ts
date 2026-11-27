@@ -1,10 +1,15 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const SRC = join(ROOT, "src");
+
+/** A path relative to `frontend/` with forward slashes, on every platform. */
+function rel(file: string): string {
+  return relative(ROOT, file).split(sep).join("/");
+}
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -29,7 +34,7 @@ describe("one level-one heading per page (requirement 10.7)", () => {
   it("renders <h1> only from the shared header components", () => {
     const offenders = files(SRC)
       .filter((file) => /<h1[\s>]/.test(readFileSync(file, "utf8")))
-      .map((file) => relative(ROOT, file))
+      .map(rel)
       .filter((file) => !ALLOWED.has(file));
     expect(offenders).toEqual([]);
   });
@@ -37,7 +42,7 @@ describe("one level-one heading per page (requirement 10.7)", () => {
   it("renders no <main> outside the two layouts", () => {
     const offenders = files(SRC)
       .filter((file) => /<main[\s>]/.test(readFileSync(file, "utf8")))
-      .map((file) => relative(ROOT, file))
+      .map(rel)
       .filter(
         (file) =>
           file !== "src/components/layout/AppShell.tsx" &&
@@ -234,7 +239,7 @@ describe("colour literals (brand-theme requirements 1.2, 1.6)", () => {
           .split("\n")
           .flatMap((line, index) =>
             LITERAL.test(line)
-              ? [`${relative(ROOT, file)}:${index + 1}: ${line.trim()}`]
+              ? [`${rel(file)}:${index + 1}: ${line.trim()}`]
               : [],
           ),
       );
