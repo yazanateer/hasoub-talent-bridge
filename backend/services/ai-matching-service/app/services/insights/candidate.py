@@ -189,4 +189,4 @@ class SkillInsightService:
             .where(MatchResult.record_id == record_id, JobSnapshot.status == OPEN_STATUS)
             .order_by(JobSnapshot.job_id)
         )
-        return [(result, job) for result, job in rows.tuples().all()]
+        return [(result, job) for result, job in rows.all()]
