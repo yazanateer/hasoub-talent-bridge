@@ -36,6 +36,7 @@ const EXPECTED = {
     "admin.referrers",
     "admin.applications",
     "admin.search",
+    "admin.skills",
     "admin.deletion-requests",
   ],
   Referrer: [

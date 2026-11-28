@@ -33,7 +33,7 @@ import {
   CANDIDATE_FILE_PATH,
   CANDIDATE_PROFILE_PATH,
 } from "@/lib/candidates/paths";
-import { CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
+import { ADMIN_SKILLS_PATH, CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
 import {
   ADMIN_JOBS_PATH,
   CANDIDATE_JOBS_PATH,
@@ -109,6 +109,7 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
     entry("admin.referrers", ADMIN_REFERRERS_PATH, UserCheck),
     entry("admin.applications", ADMIN_APPLICATIONS_PATH, Send),
     entry("admin.search", ADMIN_SEARCH_PATH, Search),
+    entry("admin.skills", ADMIN_SKILLS_PATH, GraduationCap),
     entry("admin.deletion-requests", ADMIN_DELETION_REQUESTS_PATH, Trash2),
   ],
   Referrer: [

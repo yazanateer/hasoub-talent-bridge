@@ -37,6 +37,7 @@ const EXPECTED: Record<Role, string[]> = {
     "Referrers",
     "Applications",
     "Candidate search and ranking",
+    "Community skills",
     "Deletion requests",
   ],
   Referrer: ["Home", "My profile", "My referral jobs", "Threads"],

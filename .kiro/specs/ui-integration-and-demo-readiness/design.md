@@ -922,6 +922,7 @@ or `redirect`.
 | `/admin/referrer-threads/:threadId` | HL_Admin | layout alignment required | parent:/admin/referrers/:accountId | Breadcrumbs |
 | `/admin/deletion-requests` | HL_Admin | layout alignment required | nav:admin.deletion-requests | `Page` + `PageHeader` |
 | `/admin/search` | HL_Admin | navigation integration required | nav:admin.search | Add entry and link from `/admin/candidates`; no request change (R11.10-11.11) |
+| `/admin/skills` | HL_Admin | new page | nav:admin.skills | skill-gap-insights 5.4: `AdminSkillInsightsPage` |
 | `/admin/jobs` | HL_Admin | layout alignment required | nav:admin.jobs | `JobStatusBadge` wrapper; per-row "Ranking" link |
 | `/admin/jobs/new` | HL_Admin | layout alignment required | parent:/admin/jobs | Breadcrumbs; form pattern |
 | `/admin/jobs/:jobId` | HL_Admin | layout alignment required | parent:/admin/jobs | Breadcrumbs; "Ranking" link |

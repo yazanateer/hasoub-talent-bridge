@@ -688,7 +688,8 @@
       "showJobs": "הצגת המשרות של {{skill}}",
       "hideJobs": "הסתרת המשרות של {{skill}}",
       "jobsTitle": "משרות פתוחות שמבקשות {{skill}}",
-      "noJobs": "כרגע אין משרה פתוחה שמבקשת את המיומנות הזו."
+      "noJobs": "כרגע אין משרה פתוחה שמבקשת את המיומנות הזו.",
+      "tableTitle": "מיומנויות שהמשרות הפתוחות מבקשות"
     },
     "courseLinks": {
       "title": "קישורים לקורסים",
@@ -718,8 +719,14 @@
         "title": "הכותרת צריכה להיות באורך 1 עד 120 תווים.",
         "tooMany": "למיומנות הזו כבר יש {{limit}} קישורים, המספר המרבי.",
         "notFound": "הקישור הזה כבר לא קיים.",
-        "generic": "השינוי לא נשמר. אפשר לנסות שוב."
-      }
+        "generic": "השינוי לא נשמר. אפשר לנסות שוב.",
+        "skillRequired": "יש להזין מיומנות.",
+        "urlRequired": "יש להזין כתובת."
+      },
+      "addTitle": "קישור חדש לקורס",
+      "saving": "שומר...",
+      "editLabel": "עריכה: {{title}}",
+      "removeLabel": "הסרה: {{title}}"
     }
   },
   "referrer": {
@@ -1111,6 +1118,7 @@
     "adminReferrerThread": "שרשור ממליץ",
     "adminDeletionRequests": "בקשות מחיקה",
     "adminSearch": "חיפוש ודירוג מועמדים",
+    "adminSkills": "מיומנויות בקהילה",
     "adminJobs": "משרות",
     "adminJobNew": "משרה חדשה",
     "adminJob": "משרה",
@@ -1158,6 +1166,7 @@
       "referrers": "ממליצים",
       "applications": "מועמדויות",
       "search": "חיפוש ודירוג מועמדים",
+      "skills": "מיומנויות בקהילה",
       "deletion-requests": "בקשות מחיקה"
     },
     "referrer": {
