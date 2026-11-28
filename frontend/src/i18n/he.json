@@ -1128,7 +1128,10 @@
     "adminApplication": "מועמדות",
     "googleCallback": "כניסה עם Google",
     "googleRole": "בחירת תפקיד",
-    "publicJob": "משרה"
+    "publicJob": "משרה",
+    "adminPipeline": "צינור מועמדים",
+    "adminJobsOverview": "סקירת משרות",
+    "adminAnalytics": "נתונים"
   },
   "shell": {
     "breadcrumbs": "פירורי לחם",
@@ -1168,7 +1171,10 @@
       "applications": "מועמדויות",
       "search": "חיפוש ודירוג מועמדים",
       "skills": "מיומנויות בקהילה",
-      "deletion-requests": "בקשות מחיקה"
+      "deletion-requests": "בקשות מחיקה",
+      "pipeline": "צינור מועמדים",
+      "jobs-overview": "סקירת משרות",
+      "analytics": "נתונים"
     },
     "referrer": {
       "home": "בית",
@@ -1445,5 +1451,109 @@
       "bandIsGuide": "הדירוג הוא הכוונה ולא תנאי. אפשר להגיש לכל משרה בכל ציון.",
       "noCvYet": "העלו ואשרו קורות חיים כדי לראות עד כמה המשרה מתאימה לכם."
     }
+  },
+  "dashboard": {
+    "unavailable": "לא זמין כרגע.",
+    "exportCsv": "ייצוא CSV",
+    "home": {
+      "intro": "מה מחכה לצוות HL עכשיו: תורים, פריטים שדורשים תשומת לב והשיחות של היום."
+    },
+    "queues": {
+      "none": "אין כלום בהמתנה.",
+      "waitingSince": "ממתין מאז {{date}}",
+      "meetingOn": "שיחה אישית ב-{{date}}",
+      "registered": "נרשמו ({{count}})",
+      "referrers": "ממליצים לאישור ({{count}})",
+      "writeUps": "סיכומים לכתיבה ({{count}})"
+    },
+    "attention": {
+      "title": "דורש תשומת לב",
+      "filter": "הצגה",
+      "allRules": "הכול",
+      "none": "אין פריטים שדורשים תשומת לב.",
+      "stalled": "{{status}} כבר {{days}} בלי שינוי",
+      "inactive": "בלי פעילות כבר {{days}}",
+      "noInterest": "פתוחה כבר {{days}} בלי התעניינות",
+      "expiring": "נסגרת בעוד {{days}}",
+      "unnamedApplication": "מועמדות",
+      "unavailable": {
+        "application_stalled": "בדיקת המועמדויות לא זמינה.",
+        "candidate_inactive": "בדיקת המועמדים לא זמינה.",
+        "job_no_interest": "בדיקת משרות בלי התעניינות לא זמינה.",
+        "job_expiring": "בדיקת משרות שעומדות להיסגר לא זמינה."
+      }
+    },
+    "rules": {
+      "application_stalled": "מועמדות בלי שינוי",
+      "candidate_inactive": "מועמד לא פעיל",
+      "job_no_interest": "משרה בלי התעניינות",
+      "job_expiring": "משרה שעומדת להיסגר"
+    },
+    "today": {
+      "title": "היום",
+      "none": "אין שיחות היום.",
+      "detail": "{{minutes}} דק׳ · {{format}} · {{owner}}",
+      "you": "את/ה",
+      "anotherAdmin": "מנהל/ת אחר/ת"
+    },
+    "pipeline": {
+      "title": "צינור מועמדים",
+      "intro": "כל המועמדים לפי מצב. כדי לפעול, פותחים את התיק של המועמד.",
+      "countsLabel": "מועמדים לפי מצב",
+      "filters": "סינון הצינור",
+      "state": "מצב",
+      "allStates": "כל המצבים",
+      "search": "שם",
+      "showDeclined": "הצגת מועמדים שנדחו",
+      "viewLabel": "תצוגה",
+      "views": {
+        "board": "לוח",
+        "table": "טבלה"
+      },
+      "name": "שם",
+      "inState": "במצב הזה",
+      "lastActivity": "פעילות אחרונה",
+      "since": "מאז {{date}}",
+      "noActivity": "עדיין אין פעילות",
+      "partial": "פעילות המועמדויות לא זמינה; הפעילות האחרונה לפי התיק בלבד.",
+      "empty": "אין מועמדים מתאימים."
+    },
+    "jobs": {
+      "title": "סקירת משרות",
+      "intro": "כל המשרות, עם מספר המתעניינים והמועמדויות שהוגשו. פתיחת משרה מציגה את דירוג המועמדים.",
+      "filters": "סינון משרות",
+      "sort": "מיון לפי",
+      "sorts": {
+        "expiry": "תאריך סגירה",
+        "interested": "מתעניינים",
+        "submitted": "הוגשו"
+      },
+      "interested": "מתעניינים",
+      "submitted": "הוגשו",
+      "expired": "פג תוקף",
+      "countUnavailable": "—",
+      "countsUnavailable": "מספרי המועמדויות לא זמינים כרגע; המיון לפי מספר כבוי.",
+      "empty": "אין משרות מתאימות."
+    },
+    "analytics": {
+      "title": "נתונים",
+      "intro": "נתונים לתקופה שנבחרה. כל חלק אפשר לייצא כקובץ CSV.",
+      "period": "תקופה",
+      "from": "מ-",
+      "to": "עד",
+      "count": "מספר",
+      "status": "סטטוס",
+      "month": "חודש",
+      "placed": "השמות",
+      "byState": "מועמדים לפי מצב",
+      "applications": "מועמדויות לפי סטטוס",
+      "applicationsNote": "מועמדויות רדומות מוצגות בנפרד מהסטטוסים הפעילים.",
+      "placements": "השמות לפי חודש",
+      "median": "חציון של {{days}} ימים מאישור ועד השמה",
+      "medianNotEnough": "עדיין אין מספיק השמות כדי להציג חציון.",
+      "referralJobs": "משרות המלצה לפי מועמדויות שהוגשו",
+      "noReferralJobs": "עדיין אין משרות המלצה."
+    },
+    "days": "{{count}} ימים"
   }
 }

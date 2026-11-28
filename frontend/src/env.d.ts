@@ -3,6 +3,8 @@ interface ImportMetaEnv {
   readonly VITE_API_ORIGIN?: string;
   /** Thread Poll_Interval in whole seconds, 5 to 300; anything else means 15. */
   readonly VITE_THREAD_POLL_INTERVAL_SECONDS?: string;
+  /** IANA zone the admin dashboard formats in; unset means "Asia/Jerusalem". */
+  readonly VITE_BUSINESS_DAY_TIMEZONE?: string;
 }
 
 interface ImportMeta {

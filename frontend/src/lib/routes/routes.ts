@@ -27,6 +27,11 @@ import {
 } from "@/lib/candidates/paths";
 import { ADMIN_SKILLS_PATH, CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
 import {
+  ADMIN_ANALYTICS_PATH,
+  ADMIN_JOBS_OVERVIEW_PATH,
+  ADMIN_PIPELINE_PATH,
+} from "@/lib/dashboard/paths";
+import {
   ADMIN_JOB_EDIT_ROUTE,
   ADMIN_JOB_NEW_PATH,
   ADMIN_JOB_ROUTE,
@@ -279,6 +284,24 @@ export const ROUTES: readonly AppRoute[] = [
     access: ADMIN,
     titleKey: "pageTitles.adminScheduling",
     navId: "admin.scheduling",
+  },
+  {
+    path: ADMIN_PIPELINE_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminPipeline",
+    navId: "admin.pipeline",
+  },
+  {
+    path: ADMIN_JOBS_OVERVIEW_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminJobsOverview",
+    navId: "admin.jobs-overview",
+  },
+  {
+    path: ADMIN_ANALYTICS_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminAnalytics",
+    navId: "admin.analytics",
   },
   {
     path: ADMIN_CANDIDATE_ROUTE,

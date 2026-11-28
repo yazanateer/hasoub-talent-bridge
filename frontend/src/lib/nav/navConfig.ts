@@ -1,7 +1,9 @@
 import {
   Briefcase,
   CalendarClock,
+  ChartColumn,
   ClipboardCheck,
+  Columns3,
   FileText,
   FolderOpen,
   GraduationCap,
@@ -10,6 +12,7 @@ import {
   MessagesSquare,
   Search,
   Send,
+  Table2,
   Sparkles,
   Trash2,
   UserCheck,
@@ -33,6 +36,11 @@ import {
   CANDIDATE_FILE_PATH,
   CANDIDATE_PROFILE_PATH,
 } from "@/lib/candidates/paths";
+import {
+  ADMIN_ANALYTICS_PATH,
+  ADMIN_JOBS_OVERVIEW_PATH,
+  ADMIN_PIPELINE_PATH,
+} from "@/lib/dashboard/paths";
 import { ADMIN_SKILLS_PATH, CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
 import {
   ADMIN_JOBS_PATH,
@@ -78,7 +86,8 @@ const entry = (
 
 /**
  * The only mapping from Role to navigation entries, in the order of
- * requirements 8.2-8.4. No dashboard, pipeline or analytics entry (8.14).
+ * requirements 8.2-8.4. The pipeline, jobs overview and analytics entries come
+ * from admin-dashboard-and-analytics, which amends 8.14.
  */
 export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
   Candidate: [
@@ -99,6 +108,7 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
   ],
   HL_Admin: [
     entry("admin.home", ADMIN_HOME_PATH, House),
+    entry("admin.pipeline", ADMIN_PIPELINE_PATH, Columns3),
     entry("admin.new-registrations", ADMIN_NEW_REGISTRATIONS_PATH, UserPlus, {
       badge: "newRegistrations",
     }),
@@ -106,10 +116,12 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
     entry("admin.candidates", ADMIN_CANDIDATES_PATH, Users),
     entry("admin.scheduling", ADMIN_SCHEDULING_PATH, CalendarClock),
     entry("admin.jobs", ADMIN_JOBS_PATH, Briefcase),
+    entry("admin.jobs-overview", ADMIN_JOBS_OVERVIEW_PATH, Table2),
     entry("admin.referrers", ADMIN_REFERRERS_PATH, UserCheck),
     entry("admin.applications", ADMIN_APPLICATIONS_PATH, Send),
     entry("admin.search", ADMIN_SEARCH_PATH, Search),
     entry("admin.skills", ADMIN_SKILLS_PATH, GraduationCap),
+    entry("admin.analytics", ADMIN_ANALYTICS_PATH, ChartColumn),
     entry("admin.deletion-requests", ADMIN_DELETION_REQUESTS_PATH, Trash2),
   ],
   Referrer: [
