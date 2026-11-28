@@ -95,11 +95,11 @@ Conventions for every task:
     - Tests: CSV content equals the rendered rows for each metric; the median's empty state; numbers present as text; RTL rendering.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, NFR 1.2, NFR 3.1, NFR 3.2, NFR 4.1_
 
-- [ ] 5. Cross-service checks and wiring
-  - [ ] 5.1 Cross-service tests
+- [x] 5. Cross-service checks and wiring
+  - [x] 5.1 Cross-service tests
     - In `backend/tests/e2e`, with all five services: an Application left in Submitted past the threshold appears in the applications attention list; an Approved_Active Candidate who changes an application status leaves the inactive list; stopping `application-service` makes only the dependent parts unavailable.
     - _Requirements: 2.1, 2.2, 2.8, 7.5, 7.6_
-  - [ ] 5.2 Performance check and wiring
+  - [x] 5.2 Performance check and wiring
     - A pytest marked `slow` per service that seeds the NFR 1 volumes and checks the Home_Dashboard routes answer within 2 seconds at the 95th percentile.
     - Enable the `http` source kinds in the local `.env.example` files and the demo setup so the demo shows real figures; set the roadmap row of slice 11 to `done`; remove any stub left behind.
     - _Requirements: NFR 1.1, NFR 1.2, 7.5_

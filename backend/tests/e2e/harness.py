@@ -148,6 +148,8 @@ class Stack:
     ports: dict[str, int]
     smtp: SmtpCatcher
     frontend: str
+    # Each service's uvicorn process, so a test can stop one (admin-dashboard 5.1).
+    processes: dict[str, "subprocess.Popen[bytes]"] = field(default_factory=dict)
 
     def __getattr__(self, name: str) -> httpx.Client:
         clients = self.__dict__.get("clients", {})
@@ -273,6 +275,7 @@ def start_stack(
         "FRONTEND_BASE_URL": frontend,
     }
     processes: list[subprocess.Popen[bytes]] = []
+    by_service: dict[str, subprocess.Popen[bytes]] = {}
     clients: dict[str, httpx.Client] = {}
     try:
         for svc in services:
@@ -290,11 +293,14 @@ def start_stack(
                 stderr=subprocess.DEVNULL,
             )
             processes.append(process)
+            by_service[svc] = process
             wait_live(base_url(ports[svc]), process, SERVICE_DIRS[svc])
         clients = {
             svc: httpx.Client(base_url=base_url(port), timeout=20) for svc, port in ports.items()
         }
-        yield Stack(clients=clients, ports=ports, smtp=catcher, frontend=frontend)
+        yield Stack(
+            clients=clients, ports=ports, smtp=catcher, frontend=frontend, processes=by_service
+        )
     finally:
         for client in clients.values():
             client.close()
