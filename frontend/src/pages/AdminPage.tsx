@@ -230,7 +230,7 @@ export function AdminPage() {
                     title: t("dashboard.queues.meetingOn", {
                       date: formatDay(meeting.start, lang),
                     }),
-                    detail: t(`scheduling.format.kinds.${meeting.format}`),
+                    detail: t(`scheduling.format.kinds.${meeting.format.kind}`),
                   }))}
                 />
               )}
