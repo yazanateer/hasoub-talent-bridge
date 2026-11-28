@@ -80,7 +80,7 @@ Conventions for every task:
   - [x] 5.1 Add the insights API client and hooks
     - `frontend/src/lib/insights/insightsApi.ts`, `useInsights.ts` (TanStack Query), `paths.ts` (`/candidate/skills`, `/admin/skills`); tests for each call and for the `not_approved` and `cv_not_confirmed` states.
     - _Requirements: 1.5, 1.6, 4.1, 5.1_
-  - [ ] 5.2 Add the `insights.*` strings and the wording test
+  - [x] 5.2 Add the `insights.*` strings and the wording test
     - Keys in `frontend/src/i18n/en.json`, `ar.json`, `he.json`; a Vitest test fails if any `insights.*` string in any language promises acceptance, an interview, a referral or a hire, or tells the Candidate to add a skill without experience; every key exists in all three files.
     - _Requirements: 2.5, 3.2, 3.3_
   - [ ] 5.3 Add `CandidateSkillInsightsPage`
