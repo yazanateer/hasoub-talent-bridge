@@ -54,7 +54,7 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0006_skill_insights"
+    assert version == "0007_job_alerts"
 
 
 @pytest.mark.integration
@@ -186,11 +186,11 @@ def _migration_sql() -> str:
     return result.stdout
 
 
-def test_skill_insights_revision_is_the_single_head() -> None:
+def test_the_latest_revision_is_the_single_head() -> None:
     result = _alembic("heads", env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL})
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "0006_skill_insights (head)"
+    assert result.stdout.strip() == "0007_job_alerts (head)"
 
 
 def test_assistant_usage_revision_stores_counts_only() -> None:
@@ -409,3 +409,77 @@ async def test_skill_insights_revision_downgrades_and_upgrades_on_a_database() -
     assert result.returncode == 0, result.stderr
     assert await _insights_tables() == set(INSIGHTS_TABLES)
     assert await _task_kinds() == KINDS_BEFORE_INSIGHTS | {"insights_refresh"}
+
+
+# --- job-alerts: 0007_job_alerts (task 2.2) --------------------------------------
+
+JOB_ALERT_TABLES = ("job_alert_setting", "job_alert_item", "job_alert", "job_alert_run")
+JOB_ALERT_INDEXES = ("ix_job_alert_setting_record_id", "ix_job_alert_item_state_account")
+
+
+def test_job_alerts_revision_matches_the_models_exactly() -> None:
+    model_tables, model_indexes, _ = _matching_ddl(_model_ddl(JOB_ALERT_TABLES), JOB_ALERT_TABLES)
+    migration_tables, migration_indexes, _ = _matching_ddl(
+        _statements(_insights_sql("upgrade", "0006_skill_insights:0007_job_alerts")),
+        JOB_ALERT_TABLES,
+    )
+
+    assert set(model_tables) == set(JOB_ALERT_TABLES)
+    for name in JOB_ALERT_TABLES:
+        assert migration_tables[name] == model_tables[name], name
+    assert migration_indexes == model_indexes
+    assert {index.split()[2] for index in migration_indexes} == set(JOB_ALERT_INDEXES)
+
+
+def test_job_alerts_revision_creates_its_four_tables_and_nothing_else() -> None:
+    statements = _statements(_insights_sql("upgrade", "0006_skill_insights:0007_job_alerts"))
+    # Offline SQL wraps the revision in BEGIN / COMMIT and stamps alembic_version.
+    bookkeeping = ("BEGIN", "COMMIT", "UPDATE alembic_version", "INSERT INTO alembic_version")
+    changes = [s for s in statements if not s.startswith(bookkeeping)]
+    created = sorted(s.split()[2] for s in changes if s.startswith("CREATE TABLE"))
+
+    assert created == sorted(JOB_ALERT_TABLES)
+    assert all(s.startswith(("CREATE TABLE", "CREATE INDEX")) for s in changes), changes
+    joined = " ".join(statements)
+    assert "UNIQUE (account_identifier, business_date)" in joined
+    assert "REFERENCES job_alert (id) ON DELETE SET NULL" in joined
+
+
+def test_job_alerts_downgrade_drops_everything_items_before_alerts() -> None:
+    statements = _statements(_insights_sql("downgrade", "0007_job_alerts:0006_skill_insights"))
+    joined = " ; ".join(statements)
+
+    for table in JOB_ALERT_TABLES:
+        assert f"DROP TABLE {table}" in joined
+    for index in JOB_ALERT_INDEXES:
+        assert f"DROP INDEX {index}" in joined
+    # job_alert_item references job_alert, so it goes first.
+    assert joined.index("DROP TABLE job_alert_item") < joined.index("DROP TABLE job_alert ")
+
+
+async def _job_alert_tables() -> set[str]:
+    rows = await _scalar(
+        "SELECT coalesce(array_agg(table_name::text), '{}') FROM information_schema.tables "
+        "WHERE table_name = ANY(:names)",
+        names=list(JOB_ALERT_TABLES),
+    )
+    assert isinstance(rows, list)
+    return set(rows)
+
+
+@pytest.mark.integration
+@requires_db
+async def test_job_alerts_revision_downgrades_and_upgrades_on_a_database() -> None:
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    try:
+        assert await _job_alert_tables() == set(JOB_ALERT_TABLES)
+        result = _alembic("downgrade", "0006_skill_insights")
+        assert result.returncode == 0, result.stderr
+        assert await _job_alert_tables() == set()
+        # The skill-insights tables below it are untouched.
+        assert await _insights_tables() == set(INSIGHTS_TABLES)
+    finally:
+        result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert await _job_alert_tables() == set(JOB_ALERT_TABLES)
