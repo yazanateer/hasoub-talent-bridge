@@ -36,6 +36,33 @@ class ApplicationStatusCounts(BaseModel):
     stale: int
 
 
+JOB_APPLICATION_COUNTS_SEMANTICS = """\
+Job_Application_Count_Contract v1 (admin-dashboard-and-analytics 2.3, 5.2, 5.3).
+
+- `counts` holds one entry per requested job id; a job with no application is
+  `{"interested": 0, "submitted": 0}`, never omitted.
+- `interested` counts the job's applications whose status is not Stale;
+  `submitted` counts, of those, the ones whose submission marker is set.
+- The response carries integers only: no candidate, status or name.
+
+Versioning: additive keys are compatible; removing, renaming or retyping a field
+requires `/internal/v2/job-application-counts`.
+"""
+
+CANDIDATE_ACTIVITY_SEMANTICS = """\
+Candidate_Activity_Contract v1 (admin-dashboard-and-analytics 2.2).
+
+- `last_activity` maps an account id to the time of the newest application
+  status change the Candidate made themselves (`actor_kind = Candidate`).
+- An account without such a change is omitted; changes by HL or the system are
+  never activity.
+- The response carries identifiers and timestamps only: no status, job or name.
+
+Versioning: additive keys are compatible; removing, renaming or retyping a field
+requires `/internal/v2/candidate-activity`.
+"""
+
+
 class JobApplicationCounts(BaseModel):
     """Per Job: applications that are not Stale, and of those the ones submitted."""
 

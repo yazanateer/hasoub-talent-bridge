@@ -23,7 +23,7 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. application-service: dashboard reads and the two internal contracts
+- [x] 1. application-service: dashboard reads and the two internal contracts
   - [x] 1.1 Configuration, schemas and the stalled-application rule
     - Add `DASHBOARD_APPLICATION_ATTENTION_DAYS` (default 14) to `Settings` and `.env.example`.
     - Add `app/schemas/dashboard.py` with `ApplicationAttentionItem`, `ApplicationStatusCounts`, `JobApplicationCounts`, `JobApplicationCountsIn/Read` and `CandidateActivityIn/Read` as in design "Data Models" (`extra="forbid"`, 1 to `MAX_BATCH_IDS` ids on the inputs).
@@ -34,7 +34,7 @@ Conventions for every task:
     - Job title and candidate name come from the existing lookups the admin list already uses; either is `null` when its service is unavailable.
     - Integration tests: 403 for Candidate and Referrer, 401 without a session, no query run in those cases; Stale and terminal statuses never listed; status counts split active, closed and Stale; response JSON has no contact or note keys.
     - _Requirements: 2.1, 2.5, 2.7, 2.8, 2.9, 6.2, 7.1, 7.2, 7.3, 7.4, NFR 2.1, NFR 2.2_
-  - [ ] 1.3 Internal contracts for job counts and candidate activity
+  - [x] 1.3 Internal contracts for job counts and candidate activity
     - `POST /internal/v1/job-application-counts` and `POST /internal/v1/candidate-activity` behind `require_internal_api_key`, following `app/schemas/contract.py` (v1 in the path, additive changes only).
     - Job counts: `interested` excludes Stale; `submitted` counts a set submission marker; every requested id answered, zero when empty. Candidate activity: newest timeline entry with `actor_kind = Candidate` per account; accounts without one are omitted.
     - Tests: wrong or missing key 401 with no read; 101 ids 422; zeros for a job without applications; Stale excluded; an HL override is not candidate activity.
