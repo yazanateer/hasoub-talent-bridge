@@ -112,7 +112,7 @@
       "desired_title": "עד 150 תווים.",
       "key_skills": "עד 50 כישורים, כל אחד עד 60 תווים.",
       "preferred_languages": "עד 20 שפות, כל אחת עד 60 תווים.",
-      "profile_url": "יש להזין כתובת אינטרנט תקינה שמתחילה ב-http:// או https://.",
+      "profile_url": "יש להזין כתובת אינטרנט תקינה שמתחילה ב-\u2066http://\u2069 או \u2066https://\u2069.",
       "summary": "עד 2000 תווים.",
       "already_registered": "כבר נרשמת.",
       "cooling_period_active": "אפשר להירשם מחדש החל מ-{{date}}.",
