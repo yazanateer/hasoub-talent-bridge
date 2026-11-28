@@ -87,7 +87,7 @@ Conventions for every task:
     - Components `SkillGapList`, `SkillGapRow` (expands to Jobs with score, Band and the Band if shown, linking to the job page), `CourseLinkList`, `InsightsFreshness`; route, nav entry `candidate.skills` and page title.
     - Tests: the ok, empty, not approved and no CV states; an estimate that is not available; no warning or block on applying; counts as text; Arabic RTL; layout at 360 px.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.4, 2.6, 5.4, 6.3_
-  - [ ] 5.4 Add `AdminSkillInsightsPage`
+  - [x] 5.4 Add `AdminSkillInsightsPage`
     - Components `CommunitySkillTable` (sortable by every count, hidden counts sorted as below the threshold and shown as "under 5"), `CourseLinkForm` (create, edit, remove, server errors shown); route, nav entry `admin.skills` and page title.
     - Tests: table, sorting, hidden counts, Job list per skill, Candidate counts not clickable, form errors, Arabic RTL, layout at 360 px.
     - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.7, 5.1, 5.2, 5.3_

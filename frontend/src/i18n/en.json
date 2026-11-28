@@ -688,7 +688,8 @@
       "showJobs": "Show the jobs for {{skill}}",
       "hideJobs": "Hide the jobs for {{skill}}",
       "jobsTitle": "Open jobs asking for {{skill}}",
-      "noJobs": "No open job asks for this skill now."
+      "noJobs": "No open job asks for this skill now.",
+      "tableTitle": "Skills the open jobs ask for"
     },
     "courseLinks": {
       "title": "Course links",
@@ -718,8 +719,14 @@
         "title": "The title must be 1 to 120 characters.",
         "tooMany": "This skill already has {{limit}} course links, the most allowed.",
         "notFound": "This course link no longer exists.",
-        "generic": "The change was not saved. Try again."
-      }
+        "generic": "The change was not saved. Try again.",
+        "skillRequired": "Enter a skill.",
+        "urlRequired": "Enter an address."
+      },
+      "addTitle": "New course link",
+      "saving": "Saving...",
+      "editLabel": "Edit {{title}}",
+      "removeLabel": "Remove {{title}}"
     }
   },
   "referrer": {
@@ -1111,6 +1118,7 @@
     "adminReferrerThread": "Referrer thread",
     "adminDeletionRequests": "Deletion requests",
     "adminSearch": "Candidate search and ranking",
+    "adminSkills": "Community skills",
     "adminJobs": "Jobs",
     "adminJobNew": "New job",
     "adminJob": "Job",
@@ -1158,6 +1166,7 @@
       "referrers": "Referrers",
       "applications": "Applications",
       "search": "Candidate search and ranking",
+      "skills": "Community skills",
       "deletion-requests": "Deletion requests"
     },
     "referrer": {

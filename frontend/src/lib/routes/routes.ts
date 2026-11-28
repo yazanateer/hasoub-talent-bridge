@@ -25,7 +25,7 @@ import {
   CANDIDATE_PROFILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
-import { CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
+import { ADMIN_SKILLS_PATH, CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
 import {
   ADMIN_JOB_EDIT_ROUTE,
   ADMIN_JOB_NEW_PATH,
@@ -321,6 +321,12 @@ export const ROUTES: readonly AppRoute[] = [
     access: ADMIN,
     titleKey: "pageTitles.adminSearch",
     navId: "admin.search",
+  },
+  {
+    path: ADMIN_SKILLS_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminSkills",
+    navId: "admin.skills",
   },
   {
     path: ADMIN_JOBS_PATH,

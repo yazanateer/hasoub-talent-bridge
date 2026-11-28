@@ -35,6 +35,7 @@ import CandidateJobDetailPage from "@/pages/CandidateJobDetailPage";
 import CandidateJobsPage from "@/pages/CandidateJobsPage";
 import CandidateMatchesPage from "@/pages/CandidateMatchesPage";
 import CandidateSkillInsightsPage from "@/pages/CandidateSkillInsightsPage";
+import AdminSkillInsightsPage from "@/pages/AdminSkillInsightsPage";
 import CandidateProfilePage from "@/pages/CandidateProfilePage";
 import CandidateRegistrationPage from "@/pages/CandidateRegistrationPage";
 import CandidateSchedulingPage from "@/pages/CandidateSchedulingPage";
@@ -101,6 +102,7 @@ const ELEMENTS: Record<string, ComponentType> = {
   "/admin/referrer-threads/:threadId": AdminReferrerThreadPage,
   "/admin/deletion-requests": AdminDeletionRequestsPage,
   "/admin/search": AdminSearchPage,
+  "/admin/skills": AdminSkillInsightsPage,
   "/admin/jobs": AdminJobsPage,
   "/admin/jobs/new": AdminJobFormPage,
   "/admin/jobs/:jobId": AdminJobDetailPage,
