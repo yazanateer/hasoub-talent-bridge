@@ -1,4 +1,6 @@
+from datetime import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic import ValidationError
@@ -330,3 +332,120 @@ def test_assistant_bounds_are_enforced(field: str, value: float) -> None:
 def test_small_group_threshold_defaults_to_five(bare_env: pytest.MonkeyPatch) -> None:
     """skill-gap-insights 4.4: counts below five Candidates are hidden by default."""
     assert Settings().insights_small_group_threshold == 5
+
+
+# --- job-alerts (task 2.1) -------------------------------------------------------
+
+JOB_ALERT_DB = {"database_url": "postgresql+asyncpg://dummy:dummy@localhost:5432/dummy"}
+
+
+def test_job_alert_defaults(bare_env: pytest.MonkeyPatch) -> None:
+    settings = Settings()
+    assert settings.job_alerts_enabled is False
+    assert settings.job_alert_run_clock == time(9, 0)
+    assert settings.business_timezone == ZoneInfo("Asia/Jerusalem")
+    assert settings.job_alert_max_jobs == 10
+    assert settings.job_alert_send_concurrency == 10
+    assert settings.job_alert_link_secret is None
+    assert settings.job_alert_link_ttl_days == 90
+    assert settings.email_link_base_url == "http://localhost:5173"
+    assert settings.application_service_internal_api_key is None
+    assert settings.identity_internal_api_key is None
+
+
+def test_job_alert_keys_are_read_from_the_environment(bare_env: pytest.MonkeyPatch) -> None:
+    for key, value in {
+        "JOB_ALERTS_ENABLED": "true",
+        "JOB_ALERT_RUN_TIME": "07:30",
+        "BUSINESS_DAY_TIMEZONE": "Europe/London",
+        "JOB_ALERT_MAX_JOBS": "5",
+        "JOB_ALERT_SEND_CONCURRENCY": "3",
+        "JOB_ALERT_LINK_SECRET": "per-env-secret",
+        "JOB_ALERT_LINK_TTL_DAYS": "30",
+        "EMAIL_LINK_BASE_URL": "https://app.test",
+        "APPLICATION_SERVICE_INTERNAL_API_KEY": "app-key",
+        "IDENTITY_INTERNAL_API_KEY": "id-key",
+    }.items():
+        bare_env.setenv(key, value)
+    settings = Settings()
+    assert settings.job_alerts_enabled is True
+    assert settings.job_alert_run_clock == time(7, 30)
+    assert settings.business_timezone == ZoneInfo("Europe/London")
+    assert (settings.job_alert_max_jobs, settings.job_alert_send_concurrency) == (5, 3)
+    assert settings.job_alert_link_secret == "per-env-secret"
+    assert settings.job_alert_link_ttl_days == 30
+    assert settings.email_link_base_url == "https://app.test"
+    assert settings.application_service_internal_api_key == "app-key"
+    assert settings.identity_internal_api_key == "id-key"
+
+
+@pytest.mark.parametrize(
+    "value", ["9:00", "24:00", "09:60", "0900", "09:00:00", " 09:00", "", "nine"]
+)
+def test_a_bad_run_time_stops_startup(bare_env: pytest.MonkeyPatch, value: str) -> None:
+    with pytest.raises(ValidationError, match="JOB_ALERT_RUN_TIME"):
+        Settings.model_validate({**JOB_ALERT_DB, "job_alert_run_time": value})
+
+
+@pytest.mark.parametrize("value", ["00:00", "23:59", "09:00"])
+def test_a_valid_run_time_loads(bare_env: pytest.MonkeyPatch, value: str) -> None:
+    settings = Settings.model_validate({**JOB_ALERT_DB, "job_alert_run_time": value})
+    assert settings.job_alert_run_clock.strftime("%H:%M") == value
+
+
+@pytest.mark.parametrize("value", ["Mars/Olympus", "Asia/Jerusalim", "", "../etc/passwd"])
+def test_an_unknown_timezone_stops_startup(bare_env: pytest.MonkeyPatch, value: str) -> None:
+    with pytest.raises(ValidationError, match="BUSINESS_DAY_TIMEZONE"):
+        Settings.model_validate({**JOB_ALERT_DB, "business_day_timezone": value})
+
+
+@pytest.mark.parametrize("secret", [None, "", "   "])
+def test_enabled_without_a_link_secret_stops_startup(
+    bare_env: pytest.MonkeyPatch, secret: str | None
+) -> None:
+    with pytest.raises(ValidationError, match="JOB_ALERT_LINK_SECRET"):
+        Settings.model_validate(
+            {**JOB_ALERT_DB, "job_alerts_enabled": True, "job_alert_link_secret": secret}
+        )
+
+
+def test_disabled_needs_no_link_secret_and_enabled_with_one_loads(
+    bare_env: pytest.MonkeyPatch,
+) -> None:
+    assert Settings.model_validate(JOB_ALERT_DB).job_alerts_enabled is False
+    enabled = Settings.model_validate(
+        {**JOB_ALERT_DB, "job_alerts_enabled": True, "job_alert_link_secret": "s3cret"}
+    )
+    assert enabled.job_alerts_enabled is True
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("job_alert_max_jobs", 0),
+        ("job_alert_max_jobs", 51),
+        ("job_alert_send_concurrency", 0),
+        ("job_alert_send_concurrency", 101),
+        ("job_alert_link_ttl_days", 0),
+        ("job_alert_link_ttl_days", 366),
+    ],
+)
+def test_job_alert_bounds_are_enforced(
+    bare_env: pytest.MonkeyPatch, field: str, value: int
+) -> None:
+    with pytest.raises(ValidationError):
+        Settings.model_validate({**JOB_ALERT_DB, field: value})
+
+
+def test_env_example_documents_the_job_alert_defaults() -> None:
+    example = Path(__file__).resolve().parents[2] / ".env.example"
+    documented = dict(
+        line.split("=", 1)
+        for line in example.read_text().splitlines()
+        if line and not line.startswith("#") and "=" in line
+    )
+    assert documented["JOB_ALERTS_ENABLED"] == "false"
+    assert documented["JOB_ALERT_RUN_TIME"] == "09:00"
+    assert documented["BUSINESS_DAY_TIMEZONE"] == "Asia/Jerusalem"
+    assert documented["JOB_ALERT_MAX_JOBS"] == "10"
+    assert documented["JOB_ALERT_LINK_TTL_DAYS"] == "90"

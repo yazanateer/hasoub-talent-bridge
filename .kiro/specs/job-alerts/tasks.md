@@ -35,7 +35,7 @@ Conventions for every task:
     - _Requirements: 5.5_
 
 - [ ] 2. ai-matching-service: data, rules and settings
-  - [ ] 2.1 Configuration and pure rules
+  - [x] 2.1 Configuration and pure rules
     - Settings and `.env.example`: `JOB_ALERTS_ENABLED`, `JOB_ALERT_RUN_TIME`, `BUSINESS_DAY_TIMEZONE`, `JOB_ALERT_MAX_JOBS`, `JOB_ALERT_SEND_CONCURRENCY`, `JOB_ALERT_LINK_SECRET`, `JOB_ALERT_LINK_TTL_DAYS`, `EMAIL_LINK_BASE_URL`, `APPLICATION_SERVICE_INTERNAL_API_KEY`, `IDENTITY_INTERNAL_API_KEY`; bad time, unknown timezone or a missing secret while enabled fail at start-up.
     - `app/services/job_alert_rules.py`: `business_date`, `run_is_due`, `choose_jobs`, `is_eligible`. Unit tests on both 2026 daylight-saving dates, around 09:00, the ten-job limit and every lifecycle state.
     - _Requirements: 1.6, 2.1, 2.2, 2.4, 2.5_
