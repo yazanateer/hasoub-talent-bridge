@@ -15,6 +15,8 @@ from app.clients.identity import HttpIdentityClient
 from app.clients.referral_counts import HttpReferralCountSource, build_referral_count_source
 from app.core.clock import utcnow
 from app.core.config import check_settings, get_settings
+from app.core.logging import install_access_log_filter
+from app.core.rate_limit import RateLimiter
 from app.db.session import get_sessionmaker
 from app.services.email_delivery import SqlDeliveryStore
 from app.services.expiry import ExpiryService
@@ -102,6 +104,8 @@ def create_app() -> FastAPI:
     application.state.thread_notifications = thread_notifications
     application.state.thread_after_commit = thread_notifications.on_message
     application.state.digest_dispatcher = digest_dispatcher
+    application.state.public_rate_limiter = RateLimiter(settings.public_jobs_rate_limit_per_minute)
+    install_access_log_filter()
     register_error_handlers(application)
     application.include_router(api_router)
     return application

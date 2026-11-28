@@ -22,6 +22,7 @@ from app.services.errors import (
     ServiceError,
     StatusConflict,
     ThreadWriteFailed,
+    TooManyRequests,
     ValidationFailed,
 )
 
@@ -36,6 +37,7 @@ _STATUS: list[tuple[type[ServiceError], int]] = [
     (DependencyUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
     (ThreadWriteFailed, status.HTTP_503_SERVICE_UNAVAILABLE),
     (OperationNotSupported, status.HTTP_405_METHOD_NOT_ALLOWED),
+    (TooManyRequests, status.HTTP_429_TOO_MANY_REQUESTS),
 ]
 
 
@@ -68,13 +70,18 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
         (code for kind, code in _STATUS if isinstance(exc, kind)),
         status.HTTP_400_BAD_REQUEST,
     )
+    headers: dict[str, str] | None = None
+    if status_code == 401:
+        headers = {"WWW-Authenticate": "Bearer"}
+    elif isinstance(exc, TooManyRequests):
+        headers = {"Retry-After": str(exc.retry_after_seconds)}
     return error_response(
         status_code,
         exc.code,
         exc.message,
         fields=exc.fields if isinstance(exc, ValidationFailed) else None,
         current_status=exc.current_status if isinstance(exc, StatusConflict) else None,
-        headers={"WWW-Authenticate": "Bearer"} if status_code == 401 else None,
+        headers=headers,
     )
 
 

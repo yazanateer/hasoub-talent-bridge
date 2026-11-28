@@ -27,6 +27,7 @@ from app.services.admin_jobs import AdminJobService
 from app.services.candidate_jobs import CandidateJobService
 from app.services.contract_jobs import ContractJobService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
+from app.services.public_jobs import PublicJobService
 from app.services.referrer_jobs import ReferrerJobService
 from app.services.session import Role, Session
 
@@ -127,6 +128,13 @@ def get_referrer_job_service(
         clock,
         count_timeout_seconds=settings.referral_count_timeout_seconds,
     )
+
+
+def get_public_job_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> PublicJobService:
+    return PublicJobService(db, clock)
 
 
 def get_candidate_job_service(
