@@ -32,8 +32,8 @@ Conventions for every task:
     - Integration tests: only Open, unexpired jobs, newest first, stable paging; each filter and the search; 404 `job_not_open` for paused, closed, expired and unknown; response keys exact for an HL job and a Referral job; works with no `Authorization` and ignores one; no `Set-Cookie`; 429 with `Retry-After`; OpenAPI inventory updated.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.3, 2.4, 4.1, 4.2, 4.3, 4.4, 4.5, NFR 2.1, NFR 2.2_
 
-- [ ] 2. ai-matching-service: matches before approval
-  - [ ] 2.1 Match visibility by lifecycle state
+- [x] 2. ai-matching-service: matches before approval
+  - [x] 2.1 Match visibility by lifecycle state
     - `MATCH_VISIBLE_STATES` in `app/services/matching.py` used by `list_self` and `get_self`; record the amendment of matching-and-scoring 3.8 in that spec's `requirements.md`.
     - Tests: Registered, Under_Review and One_on_One_Scheduled with a confirmed CV see their matches and one job's match; no confirmed CV gives `cv_not_confirmed`; Placed and Declined see none; another account's match is never returned.
     - _Requirements: 3.9, 3.10, 5.2_
