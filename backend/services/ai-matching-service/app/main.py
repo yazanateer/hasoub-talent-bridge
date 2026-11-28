@@ -19,7 +19,7 @@ from app.services.model_client import build_model_client
 from app.services.queue import build_queue
 from app.services.tasks import MatchTaskService
 from app.services.text_extraction import TesseractOcr
-from app.wiring import MatchingPeers, job_alert_run, worker_services
+from app.wiring import MatchingPeers, assistant_sources, job_alert_run, worker_services
 from app.worker.job_alert_dispatcher import JobAlertDispatcher
 from app.worker.match_worker import MatchWorker
 from app.worker.parse_worker import ParseWorker
@@ -70,6 +70,8 @@ def create_app() -> FastAPI:
         candidate=candidate_client,
         queue=match_queue,
     )
+    # The Assistant reads other services as the Asker, with the Asker's token.
+    sources = assistant_sources(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -131,6 +133,7 @@ def create_app() -> FastAPI:
         await candidate_client.aclose()
         await identity_client.aclose()
         await profiles.aclose()
+        await sources.aclose()
         for client in (notes, jobs):
             close = getattr(client, "aclose", None)
             if close is not None:
@@ -145,6 +148,7 @@ def create_app() -> FastAPI:
     application.state.queue = queue
     application.state.identity_client = identity_client
     application.state.matching = peers
+    application.state.assistant_sources = sources
     register_error_handlers(application)
     application.include_router(api_router)
     return application

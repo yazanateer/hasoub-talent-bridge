@@ -10,8 +10,9 @@ Values are never model text.
 A job or candidate mention is resolved only against a list the Asker can already
 read; anything ambiguous or unknown yields no entity (2.8). A source that fails
 yields no Facts and marks its Topic unavailable, so the Answer can say that part
-is missing while the rest still answers (8.2). A refusal (401/403) yields no
-Facts and no marker: the Role catalog already keeps such Topics out.
+is missing while the rest still answers (8.2). A refusal (401/403), or a
+job or record this service's MatchService does not know, yields no Facts and no
+marker: the Role catalog already keeps such Topics out.
 """
 
 import uuid
@@ -40,6 +41,7 @@ from app.schemas.assistant_context import (
     ThreadSummary,
 )
 from app.services.assistant.topics import Entity, Topic
+from app.services.errors import Forbidden, NotFound
 from app.services.guidance import CvGuidanceView
 from app.services.matching import MatchAdminView, MatchSelfView, NotConfirmed
 from app.services.model_client import Lang
@@ -262,7 +264,9 @@ class ContextBuilder:
             except SourceUnavailable:
                 unavailable.append(topic)
                 continue
-            except SourceRefused:
+            except (SourceRefused, NotFound, Forbidden):
+                # Not the Asker's to read, or gone (this service's own MatchService
+                # answers so for a job or record without a result): no Facts.
                 continue
             facts.extend(out.facts)
             record_ids |= out.record_ids

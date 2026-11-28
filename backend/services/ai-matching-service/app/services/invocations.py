@@ -15,6 +15,7 @@ calls a model. They do three things the raw clients do not:
   ``RejectedModelInput`` and is recorded with the outcome ``rejected_input``.
 """
 
+import asyncio
 import hashlib
 import logging
 import time
@@ -27,22 +28,36 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.notes import NotesRead
 from app.models.model_invocation import ModelInvocation
+from app.services.assistant.topics import Topic
 from app.services.embeddings import EmbeddingClient
-from app.services.grounding import Explanation, GuidanceItem, ground_explanation, ground_guidance
+from app.services.grounding import (
+    Explanation,
+    GroundedAnswer,
+    GuidanceItem,
+    ground_answer,
+    ground_explanation,
+    ground_guidance,
+)
 from app.services.model_client import (
+    AnswerFact,
+    AnswerHelp,
     JobRef,
     Lang,
     ModelClient,
     ProfileFacts,
     QueryIntent,
+    RouteDraft,
     StubModelClient,
 )
 from app.services.scorer import Gap, ScoreBreakdown
+from app.services.session import Role
 
 logger = logging.getLogger(__name__)
 
 # The only keys an invocation row may carry: identifiers, never content.
-INPUT_ID_KEYS = frozenset({"record_id", "job_id", "query_hash", "language", "count"})
+INPUT_ID_KEYS = frozenset(
+    {"record_id", "job_id", "query_hash", "language", "count", "role", "topics"}
+)
 _MAX_ID_LENGTH = 64
 
 OUTCOME_OK = "ok"
@@ -245,6 +260,80 @@ class LoggedModelClient(_Logged):
             return intent
         await self._record("parse_query", ids, started, OUTCOME_OK)
         return intent
+
+    # --- the Assistant (ai-help-assistant 6.4) -----------------------------------------
+    # The Question, the Facts and the Answer are never recorded: only the Role, the
+    # language, the Topics and how many Facts there were, plus the one record or job
+    # an Answer is about when there is exactly one.
+
+    async def route_question(
+        self,
+        *,
+        question: str,
+        role: Role,
+        topics: Sequence[Topic],
+        language: Lang,
+        timeout_seconds: float,
+    ) -> RouteDraft:
+        ids: dict[str, str | int | None] = {"role": role.value, "language": language}
+        started = self._timer()
+        try:
+            draft = await asyncio.wait_for(
+                self._model.route_question(
+                    question=question, role=role, topics=topics, language=language
+                ),
+                timeout=timeout_seconds,
+            )
+        except Exception:
+            await self._record("assistant_route", ids, started, OUTCOME_ERROR)
+            raise
+        await self._record("assistant_route", ids, started, OUTCOME_OK)
+        return draft
+
+    async def answer(
+        self,
+        *,
+        question: str,
+        language: Lang,
+        facts: Sequence[AnswerFact],
+        help: Sequence[AnswerHelp],
+        dont_know: AnswerHelp,
+        fallback_route: str | None,
+        timeout_seconds: float,
+        role: Role,
+        topics: Sequence[Topic],
+        record_ids: Sequence[str] = (),
+        job_ids: Sequence[str] = (),
+    ) -> GroundedAnswer:
+        """The model's Answer, grounded before it is returned (3.1 to 3.5)."""
+        ids: dict[str, str | int | None] = {
+            "role": role.value,
+            "language": language,
+            "topics": ",".join(topic.value for topic in topics) or None,
+            "count": len(facts),
+            "record_id": record_ids[0] if len(record_ids) == 1 else None,
+            "job_id": job_ids[0] if len(job_ids) == 1 else None,
+        }
+        started = self._timer()
+        try:
+            draft = await asyncio.wait_for(
+                self._model.answer(question=question, language=language, facts=facts, help=help),
+                timeout=timeout_seconds,
+            )
+        except Exception:
+            await self._record("assistant_answer", ids, started, OUTCOME_ERROR)
+            raise
+        grounded = ground_answer(
+            draft,
+            facts=facts,
+            help=help,
+            language=language,
+            dont_know=dont_know,
+            fallback_route=fallback_route,
+        )
+        outcome = f"grounded_dropped:{grounded.dropped}" if grounded.dropped else OUTCOME_OK
+        await self._record("assistant_answer", ids, started, outcome)
+        return grounded
 
 
 class LoggedEmbeddingClient(_Logged):
