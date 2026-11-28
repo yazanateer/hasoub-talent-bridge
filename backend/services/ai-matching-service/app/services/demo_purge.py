@@ -79,6 +79,13 @@ SPEC = PurgeSpec(
         # Course links a demo HL_Admin created, and their history (skill-gap-insights).
         Root("course_link", ("actor_account_identifier",), "accounts"),
         Root("course_link_event", ("actor_account_identifier",), "accounts"),
+        # A demo Candidate's alert setting, alerts and alert items (job-alerts); items
+        # are found directly too, since an item need not point at an alert.
+        Root("job_alert_setting", ("account_identifier",), "accounts"),
+        Root("job_alert_setting", ("record_id",), "records"),
+        Root("job_alert", ("account_identifier",), "accounts"),
+        Root("job_alert_item", ("account_identifier",), "accounts"),
+        Root("job_alert_item", ("job_id",), "jobs"),
     ),
     ignored={
         "model_invocation": "operational latency and outcome log; ids only, no content",
@@ -87,6 +94,7 @@ SPEC = PurgeSpec(
         "community_skill_stat": "skill counts with no person or job id; rebuilt from the "
         "remaining data by the next insights refresh",
         "insights_run": "refresh times and totals only; no person or job id",
+        "job_alert_run": "Alert_Run dates and sent/skipped/failed counts only; no person or job id",
     },
 )
 

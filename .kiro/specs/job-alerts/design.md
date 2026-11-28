@@ -306,6 +306,12 @@ Pydantic schemas (`app/schemas/job_alerts.py`): `JobAlertSettingSelf {enabled}`,
 last_sent_at}`, `StopIn {token}`, `StopOut {result}`. Separate self and admin shapes,
 per `structure.md`. None has an email or a name.
 
+Local demo purge (found in task 2.2; the service's purge test requires every table
+to be purged or deliberately ignored): `job_alert_setting` by account and by record,
+`job_alert` by account, and `job_alert_item` by account and by job (an item need not
+point at an alert) are removed for demo accounts and demo jobs. `job_alert_run` is
+ignored: dates and counts only, no person or job id.
+
 An item is never moved out of `sent`, `suppressed` or `applied`; only `pending` items
 change state. That is what makes "never sent twice" (1.2) and "not sent after being
 off" (4.4) hold. A paused job keeps its `pending` items, so reopening it sends them
