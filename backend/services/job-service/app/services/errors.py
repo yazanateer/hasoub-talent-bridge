@@ -102,3 +102,21 @@ class DependencyUnavailable(ServiceError):
 
     code = "dependency_unavailable"
     message = "A required service is temporarily unavailable. Try again shortly."
+
+
+class TooManyRequests(ServiceError):
+    """429: the public job routes' per-address limit was reached (public-job-board 4.5)."""
+
+    code = "too_many_requests"
+    message = "Too many requests. Try again in a minute."
+
+    def __init__(self, retry_after_seconds: int, message: str | None = None) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+
+
+class JobNotOpen(NotFound):
+    """404 on the public job page: paused, closed, expired or unknown (public-job-board 2.4)."""
+
+    code = "job_not_open"
+    message = "This job is no longer open."

@@ -121,12 +121,20 @@ class JobQueryService:
         self._db = db
 
     async def list_jobs(
-        self, *, scope: JobScope, filters: JobFilters, page: PageRequest
+        self,
+        *,
+        scope: JobScope,
+        filters: JobFilters,
+        page: PageRequest,
+        extra: Sequence[ColumnElement[bool]] = (),
     ) -> JobPage:
-        """One page ordered ``created_at DESC, id DESC``; ``next_cursor`` is None at the end."""
+        """One page ordered ``created_at DESC, id DESC``; ``next_cursor`` is None at the end.
+
+        ``extra`` clauses can only narrow the scope further.
+        """
         if not 1 <= page.limit <= MAX_PAGE_SIZE:
             raise ValidationFailed(["limit"], f"The page size must be 1 to {MAX_PAGE_SIZE}.")
-        query = select(Job).where(scope.to_sql(), *filter_clauses(filters, scope))
+        query = select(Job).where(scope.to_sql(), *filter_clauses(filters, scope), *extra)
         if page.cursor is not None:
             created_at, job_id = decode_cursor(page.cursor)
             query = query.where(tuple_(Job.created_at, Job.id) < tuple_(created_at, job_id))
