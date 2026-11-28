@@ -68,7 +68,13 @@ flowchart LR
    pattern as candidate-service's `DigestDispatcher`). It ticks at start-up and every
    60 seconds. A tick does nothing unless `JOB_ALERTS_ENABLED` is true.
 2. **Baseline (once).** If `job_alert_run` has no baseline row, the tick runs the
-   baseline in one transaction (1.8) and records it.
+   baseline in one transaction (1.8) and records it. Decided in task 3.2: the
+   baseline suppresses every stored Match on an Open job, in any band and stale or
+   not, for every candidate snapshot. A pair that is Possible fit at launch and turns
+   Recommended later is still a job that was open at launch, which 1.8 says is never
+   sent. The baseline row's `skipped` holds the number of pairs it suppressed; its
+   `sent` and `failed` stay 0. A job that was paused or closed at the baseline gets no
+   item, so it is new if it reopens (1.7).
 3. **Due?** The run for business date *d* (today in `BUSINESS_DAY_TIMEZONE`) is due when
    the local time is at or after `JOB_ALERT_RUN_TIME` and `job_alert_run` has no finished
    row for *d*. A Postgres advisory lock (`pg_try_advisory_lock`) lets one instance run

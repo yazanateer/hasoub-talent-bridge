@@ -62,7 +62,7 @@ Conventions for every task:
     - `app/clients/applications.py` (`AppliedJobsClient`, batches of 100, fixed-message error) and `get_contact` on `app/clients/identity.py`; fakes in `tests/fakes.py`.
     - Tests with `httpx.MockTransport`: batching, 401 and 5xx map to the unavailable error, 404 contact is `None`, no URL in error messages.
     - _Requirements: 1.4, NFR 2.2_
-  - [ ] 3.2 Baseline and discovery
+  - [x] 3.2 Baseline and discovery
     - `JobAlertRunService.baseline` and the discover step: one `INSERT … SELECT … ON CONFLICT DO NOTHING`, `pending` when the setting is on, `suppressed` when off; baseline recorded once.
     - Tests: baseline suppresses current pairs and is not repeated; only non-stale Recommended Matches on Open jobs for `is_eligible` candidates are discovered; an existing item is never changed.
     - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.8, 4.4_
