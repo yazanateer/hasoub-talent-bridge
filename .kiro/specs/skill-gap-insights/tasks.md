@@ -72,7 +72,7 @@ Conventions for every task:
   - [x] 4.1 Add `app/api/insights.py` and include it in the router
     - `GET /insights/me` (Candidate, `self_checked`); `GET /admin/insights/skills`, `GET /admin/insights/skills/{skill}/jobs`, `GET|POST /admin/insights/course-links`, `PUT|DELETE /admin/insights/course-links/{id}` (HL_Admin); errors `invalid_course_url`, `unknown_skill`, `too_many_course_links`, `not_found` through `app/api/errors.py`.
     - _Requirements: 1.5, 1.6, 1.8, 4.5, 4.6, 5.1, 5.2, 5.3, 5.6_
-  - [ ] 4.2 Test the API boundaries
+  - [x] 4.2 Test the API boundaries
     - Every admin route refuses Candidate and Referrer sessions with no data; course link routes end to end; a spy Model_Client_Interface records zero calls across all insights routes; the insights package imports nothing from `app/clients/notes.py`; OpenAPI lists the new routes.
     - _Requirements: 4.6, 5.6, 6.1, 6.5, 6.6_
 

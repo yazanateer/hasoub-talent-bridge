@@ -110,7 +110,9 @@ class _NoDatabase:
 
 
 @pytest.mark.parametrize("session", [CANDIDATE, REFERRER])
-async def test_only_an_admin_may_change_links_and_nothing_is_read_first(session: Session) -> None:
+async def test_only_an_admin_may_list_or_change_links_and_nothing_is_read_first(
+    session: Session,
+) -> None:
     service = CourseLinkService(_NoDatabase())  # type: ignore[arg-type]
 
     with pytest.raises(Forbidden):
@@ -119,6 +121,8 @@ async def test_only_an_admin_may_change_links_and_nothing_is_read_first(session:
         await service.update(session=session, link_id=uuid.uuid4(), title="Python", url=URL)
     with pytest.raises(Forbidden):
         await service.remove(session=session, link_id=uuid.uuid4())
+    with pytest.raises(Forbidden):
+        await service.list_all(session=session)
 
 
 # --- against Postgres, rolled back per test ------------------------------------
