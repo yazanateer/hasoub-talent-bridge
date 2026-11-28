@@ -122,6 +122,10 @@ today's admin pages. The two internal routes are service-to-service only, authen
 
 Each is added to the owning service's `Settings` and `.env.example`. A timezone name that
 `zoneinfo` does not know fails at start-up, not on the first request.
+*Implementation note (2026-11-28):* on Windows, `zoneinfo` has no system time-zone
+database, so the `tzdata` package is needed there (issue #151). It is not added to the
+services' dependencies by this spec; until it is, a Windows developer installs it locally
+with `uv pip install tzdata`. Linux CI and the AWS images are not affected.
 `DASHBOARD_APPLICATION_ATTENTION_DAYS` is separate from the existing `NUDGE_ATTENTION_AFTER_DAYS`
 (spec 8): that one sets `needs_attention_since` for Submitted applications only, while 2.1 also
 covers Interviewing and Offer.

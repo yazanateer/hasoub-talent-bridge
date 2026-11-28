@@ -11,6 +11,10 @@ from shared.email.templates import TemplateRenderer
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
 from app.clients.ai_matching import HttpAiMatchingClient
+from app.clients.application_activity import (
+    HttpCandidateActivitySource,
+    build_candidate_activity_source,
+)
 from app.clients.identity import HttpIdentityClient, ServiceRecipientResolver
 from app.core.config import check_internal_api_key, check_thread_settings, get_settings
 from app.db.session import get_sessionmaker
@@ -46,6 +50,9 @@ def create_app() -> FastAPI:
         timeout_seconds=settings.ai_matching_client_timeout_seconds,
         internal_key=settings.internal_service_key,
     )
+
+    # admin-dashboard-and-analytics: application activity for the inactive rule.
+    candidate_activity_source = build_candidate_activity_source(settings)
 
     # Resolved once per process; an unknown NOTIFIER or EMAIL_SENDER fails startup.
     email_engine = DeliveryEngine(
@@ -95,6 +102,8 @@ def create_app() -> FastAPI:
         await reminder_trigger.stop()
         await identity_client.aclose()
         await ai_matching_client.aclose()
+        if isinstance(candidate_activity_source, HttpCandidateActivitySource):
+            await candidate_activity_source.aclose()
 
     application = FastAPI(
         title="Candidate Service",
@@ -104,6 +113,7 @@ def create_app() -> FastAPI:
     )
     application.state.identity_client = identity_client
     application.state.ai_matching_client = ai_matching_client
+    application.state.candidate_activity_source = candidate_activity_source
     application.state.email_engine = email_engine
     application.state.scheduling_notifier = scheduling_notifier
     application.state.reminder_dispatcher = reminder_dispatcher

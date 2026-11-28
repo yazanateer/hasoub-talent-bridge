@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_matching import AiMatchingClient
+from app.clients.application_activity import CandidateActivitySource
 from app.clients.identity import (
     IdentityClient,
     IdentityRecipientResolver,
@@ -23,6 +24,7 @@ from app.services.application_integration import (
 )
 from app.services.candidates import CandidateService
 from app.services.cv import CvService
+from app.services.dashboard import DashboardService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
 from app.services.matching_export import MatchingExportService
 from app.services.meeting_outcomes import OutcomeService
@@ -204,3 +206,23 @@ def get_outcome_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> OutcomeService:
     return OutcomeService(db, candidates, notifier, clock)
+
+
+def get_candidate_activity_source(request: Request) -> CandidateActivitySource:
+    source: CandidateActivitySource = request.app.state.candidate_activity_source
+    return source
+
+
+def get_dashboard_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+    activity: CandidateActivitySource = Depends(get_candidate_activity_source),  # noqa: B008
+) -> DashboardService:
+    return DashboardService(
+        db,
+        clock=clock,
+        tz=settings.business_tz,
+        inactive_days=settings.dashboard_candidate_inactive_days,
+        activity=activity,
+    )

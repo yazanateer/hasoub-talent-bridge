@@ -40,24 +40,24 @@ Conventions for every task:
     - Tests: wrong or missing key 401 with no read; 101 ids 422; zeros for a job without applications; Stale excluded; an HL override is not candidate activity.
     - _Requirements: 2.2, 2.3, 5.2, 5.3, 7.5, NFR 2.1_
 
-- [ ] 2. candidate-service: queues, Today, pipeline and candidate analytics
-  - [ ] 2.1 Configuration and the business day
+- [x] 2. candidate-service: queues, Today, pipeline and candidate analytics
+  - [x] 2.1 Configuration and the business day
     - Add `DASHBOARD_CANDIDATE_INACTIVE_DAYS` (14), `BUSINESS_DAY_TIMEZONE` (`Asia/Jerusalem`), `CANDIDATE_ACTIVITY_SOURCE_KIND`, `CANDIDATE_ACTIVITY_TIMEOUT_SECONDS` to `Settings` and `.env.example`; an unknown timezone fails at start-up.
     - Pure helpers: the UTC window of "today" in the business timezone (zoneinfo), and the calendar month of an instant in it. Unit tests on both 2026 daylight-saving change dates and for a 23:30 local meeting.
     - _Requirements: 3.1, 6.3, NFR 3.2_
-  - [ ] 2.2 CandidateActivitySource client
+  - [x] 2.2 CandidateActivitySource client
     - `app/clients/application_activity.py`: `http` and `unavailable` kinds, batches of 100, fixed-message `CandidateActivityUnavailableError`, mirroring `job-service/app/clients/referral_counts.py`. Unit tests with a fake transport for batching, timeout and a malformed body.
     - _Requirements: 2.2, 7.6_
-  - [ ] 2.3 Registered queue, inactive candidates and Today
+  - [x] 2.3 Registered queue, inactive candidates and Today
     - `DashboardService.registered_queue`, `.inactive_candidates`, `.today` in `app/services/dashboard.py`; router `app/api/admin_dashboard.py` at `/admin/dashboard` with `GET /queue/registered`, `GET /attention/candidates`, `GET /today`.
     - Queue oldest first by the latest entry into Registered. Inactive: Approved_Active, current, not erased, last Candidate_Activity (timeline entries by the Candidate, or the activity source) or else the Approved_Active entry older than the threshold; `503 activity_unavailable` when the source fails. Today: Confirmed meetings starting inside today's window, by start time, with the candidate name.
     - Integration tests: ordering including a re-registered record; HL actions do not reset activity; a cancelled meeting and one on the next local day are excluded; role and session refusals; no contact or note keys in any response.
     - _Requirements: 1.1, 1.4, 2.2, 2.5, 2.8, 3.1, 3.2, 3.3, 3.5, 7.1, 7.2, 7.3, 7.4, 7.6_
-  - [ ] 2.4 Pipeline counts and pages
+  - [x] 2.4 Pipeline counts and pages
     - `.pipeline_counts` and `.pipeline_page` with `GET /pipeline/counts` and `GET /pipeline` (`state`, `q`, `include_declined`, `limit`, `cursor`). Keyset paging as in `list_candidates`; counts over the whole filter without the cursor; Declined hidden unless asked; `entered_state_at`, `last_activity_at` and `activity_partial`. No File_View_Audit entry is written.
     - Integration tests: with 120 records across every state the counts equal the sum over all pages, with and without Declined; name search; `activity_partial` when the source is down.
     - _Requirements: 4.1, 4.3, 4.5, 4.6, 4.7, 4.8, 7.6_
-  - [ ] 2.5 Candidate analytics
+  - [x] 2.5 Candidate analytics
     - `.candidate_analytics` with `GET /analytics/candidates?from=&to=`: by state, placed per month (every month of the period, zeros included), median days from the latest approval before placement to placement, `null` below three placements; `422 invalid_period` for an end before the start or a period over 36 months; default the last twelve months.
     - Unit tests for the median (odd, even, under three, approved twice) and integration tests for the month series.
     - _Requirements: 6.1, 6.3, 6.4, 6.6, 6.9_

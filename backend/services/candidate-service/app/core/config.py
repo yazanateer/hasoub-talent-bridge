@@ -3,6 +3,7 @@ import re
 from datetime import timedelta
 from functools import lru_cache
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +25,12 @@ MAX_AUDIT_LOG_PAGE_SIZE = 100
 # Local-development shared secret for identity-service's `/internal` API
 # (one-on-one-scheduling). Refused at startup outside APP_ENV=dev.
 DEV_INTERNAL_API_KEY = "local-dev-identity-internal-key"
+# Local-development key presented on application-service's /internal/v1/* contracts.
+DEV_APPLICATION_INTERNAL_API_KEY = "local-dev-application-internal-key"
+# CANDIDATE_ACTIVITY_SOURCE_KIND values (admin-dashboard-and-analytics 2.2).
+CANDIDATE_ACTIVITY_SOURCE_KINDS = ("unavailable", "http")
+# Upper bound on the application-service request timeout.
+MAX_APPLICATION_TIMEOUT_SECONDS = 10.0
 # REMINDER_TRIGGER values (one-on-one-scheduling); a cloud trigger is added by
 # infra-baseline (spec 12).
 KNOWN_REMINDER_TRIGGERS = ("local", "disabled")
@@ -189,6 +196,45 @@ class Settings(BaseSettings, EmailSettings):
     thread_notification_window_minutes: str | None = None
     # Frontend origin the Thread_Link in notification emails is built from (16.7).
     frontend_base_url: str | None = None
+
+    # admin-dashboard-and-analytics. An Approved_Active Candidate with no activity
+    # for this many days needs attention (2.2); "today", the Today panel and the
+    # months of the analytics are counted in BUSINESS_DAY_TIMEZONE (3.1, 6.3).
+    dashboard_candidate_inactive_days: int = Field(default=14, gt=0)
+    business_day_timezone: str = "Asia/Jerusalem"
+    # Candidate_Activity_Source: `unavailable` (default) or `http`, application-
+    # service's Candidate_Activity_Contract consumed by app/clients/application_activity.py.
+    candidate_activity_source_kind: str = "unavailable"
+    candidate_activity_timeout_seconds: float = Field(
+        default=3.0, gt=0, le=MAX_APPLICATION_TIMEOUT_SECONDS
+    )
+    application_service_base_url: str = "http://localhost:8004"
+    application_internal_api_key: str = DEV_APPLICATION_INTERNAL_API_KEY
+
+    @field_validator("business_day_timezone")
+    @classmethod
+    def _known_timezone(cls, value: str) -> str:
+        # Fails at start-up, never on the first request (admin-dashboard design).
+        try:
+            ZoneInfo(value.strip())
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"Unknown BUSINESS_DAY_TIMEZONE {value!r}") from exc
+        return value.strip()
+
+    @field_validator("candidate_activity_source_kind")
+    @classmethod
+    def _known_activity_source(cls, value: str) -> str:
+        name = value.strip().lower()
+        if name not in CANDIDATE_ACTIVITY_SOURCE_KINDS:
+            raise ValueError(
+                f"CANDIDATE_ACTIVITY_SOURCE_KIND={value!r} is not known; "
+                f"expected one of: {', '.join(CANDIDATE_ACTIVITY_SOURCE_KINDS)}"
+            )
+        return name
+
+    @property
+    def business_tz(self) -> ZoneInfo:
+        return ZoneInfo(self.business_day_timezone)
 
     @field_validator("reminder_trigger")
     @classmethod
