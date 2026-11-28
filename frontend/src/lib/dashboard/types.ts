@@ -124,7 +124,5 @@ export interface ApplicationStatusCounts {
 }
 
 /** The rules of the Needs_Attention list (requirement 2.6). */
-export type AttentionRule =
-  | "application_stalled"
-  | "candidate_inactive"
-  | JobAttentionRule;
+type CandidateRule = "application_stalled" | "candidate_inactive";
+export type AttentionRule = CandidateRule | JobAttentionRule;
