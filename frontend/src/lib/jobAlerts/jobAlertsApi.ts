@@ -45,3 +45,22 @@ export async function fetchCandidateJobAlerts(
 export function isNoRecordYet(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 404;
 }
+
+/** The Stop_Link's answer: "stopped", or "invalid" for any link that cannot be used. */
+export type StopResult = "stopped" | "invalid";
+
+/**
+ * Posts a Stop_Link token (job-alerts 4.2). The server answers 400 with the same
+ * neutral body for every bad link (4.5); that is "invalid", not an error. Any
+ * other failure (network, 5xx) is thrown, so the page can offer a retry.
+ */
+export async function stopJobAlerts(token: string): Promise<StopResult> {
+  try {
+    await api.post(`${AI}/job-alerts/stop`, { token });
+    return "stopped";
+  } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    if (status === 400 || status === 422) return "invalid";
+    throw error;
+  }
+}
