@@ -5,7 +5,9 @@ import { CandidateProfileForm } from "@/components/CandidateProfileForm";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { LoadingState } from "@/components/patterns/PageStates";
+import { takeReturnLocation } from "@/lib/auth/returnLocation";
 import { CANDIDATE_PROFILE_PATH } from "@/lib/candidates/paths";
+import { CANDIDATE_JOBS_PATH } from "@/lib/jobs/paths";
 import {
   useCandidateRecord,
   useRegisterCandidate,
@@ -46,7 +48,14 @@ export function CandidateRegistrationPage() {
           submittingLabel={t("candidate.register.submitting")}
           onSubmit={async (profile) => {
             await registerCandidate.mutateAsync(profile);
-            void navigate(CANDIDATE_PROFILE_PATH, { replace: true });
+            // Back to the job chosen on the public board, if any (public-job-board 3.4).
+            const back = takeReturnLocation();
+            void navigate(
+              back?.startsWith(`${CANDIDATE_JOBS_PATH}/`)
+                ? back
+                : CANDIDATE_PROFILE_PATH,
+              { replace: true },
+            );
           }}
         />
       </div>

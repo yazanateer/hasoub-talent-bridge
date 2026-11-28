@@ -38,22 +38,22 @@ Conventions for every task:
     - Tests: Registered, Under_Review and One_on_One_Scheduled with a confirmed CV see their matches and one job's match; no confirmed CV gives `cv_not_confirmed`; Placed and Declined see none; another account's match is never returned.
     - _Requirements: 3.9, 3.10, 5.2_
 
-- [ ] 3. Frontend: the board and the public job page
-  - [ ] 3.1 API hooks and the job card
+- [x] 3. Frontend: the board and the public job page
+  - [x] 3.1 API hooks and the job card
     - `src/lib/jobs/publicJobsApi.ts` with `usePublicJobs` (infinite) and `usePublicJob`; `src/components/jobs/PublicJobCard.tsx` with the referral chip and `dir="auto"` text.
     - Tests: hooks call the right path and parameters; the card shows each field, the chip only for referral jobs, and no link to the company.
     - _Requirements: 1.2, 1.3, 6.2_
-  - [ ] 3.2 PublicJobBoard on the HomePage
+  - [x] 3.2 PublicJobBoard on the HomePage
     - `src/components/jobs/PublicJobBoard.tsx` (search, location, remote and seniority filters, list, "Load more" with focus on the first new card, empty and error states with register and sign-in); `HomePage.tsx` shows the shortened hero and the board to Visitors, redirect unchanged for signed-in users.
     - Tests: filters change the request; empty state; error state keeps the actions; load more appends and moves focus; signed-in redirect unchanged; RTL rendering; 375 px has no horizontal overflow class issues.
     - _Requirements: 1.1, 1.4, 1.5, 1.6, 1.7, 1.8, 5.1, 6.1, 6.3, NFR 3.1_
-  - [ ] 3.3 PublicJobPage and the return to the job
+  - [x] 3.3 PublicJobPage and the return to the job
     - `src/pages/PublicJobPage.tsx` at `/jobs/:jobId` (public in `access.ts`): fields, the two actions storing `/candidate/jobs/:jobId` with `rememberReturnLocation(…, {force: true})` before navigating, "no longer open" view, page title, redirect of a signed-in Candidate; `CandidateRegistrationPage` consumes the stored location after the profile step.
     - Tests: each action stores the location and navigates; sign-in returns a Candidate to the job and an HL_Admin or Referrer to their home; a foreign value is ignored; registration returns after the profile step; "no longer open" view; page title.
     - _Requirements: 2.1, 2.2, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 3.7, 3.8, 6.4_
 
-- [ ] 4. Frontend: the candidate job page before approval
-  - [ ] 4.1 Not-yet-approved branch
+- [x] 4. Frontend: the candidate job page before approval
+  - [x] 4.1 Not-yet-approved branch
     - `CandidateJobDetailPage.tsx`: on `browsing_not_available` read the public job, show the approval message with the next step and no apply action; show the own Match band from `/matches/me/jobs/:id`, or the upload-CV invitation on `cv_not_confirmed`, or "match unavailable" on error.
     - Tests: Approved_Active unchanged with apply; not approved shows the message, no apply, the band; no confirmed CV shows the invitation; matching down shows the job without a band; RTL rendering.
     - _Requirements: 3.5, 3.6, 3.9, 3.10, 5.2_

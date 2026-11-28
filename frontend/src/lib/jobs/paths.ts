@@ -25,3 +25,10 @@ export function adminJobEditPath(jobId: string): string {
 export function candidateJobPath(jobId: string): string {
   return `/candidate/jobs/${jobId}`;
 }
+
+/** The public job page a Visitor reaches from the board (public-job-board 2.5). */
+export const PUBLIC_JOB_ROUTE = "/jobs/:jobId";
+
+export function publicJobPath(jobId: string): string {
+  return `/jobs/${jobId}`;
+}
