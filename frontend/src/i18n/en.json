@@ -1556,5 +1556,25 @@
       "noReferralJobs": "No referral jobs yet."
     },
     "days": "{{count}} days"
+  },
+  "jobAlerts": {
+    "setting": {
+      "title": "Job alerts",
+      "label": "Email me new jobs that match my profile well",
+      "help": "At most one email a day, only for jobs with a Recommended match level. You can also turn alerts off from the link in any alert email.",
+      "loadError": "Your job alert setting could not be loaded.",
+      "saveError": "Your choice was not saved. Try again.",
+      "notYet": "Job alerts start once your CV is confirmed."
+    },
+    "admin": {
+      "title": "Job alerts",
+      "on": "On",
+      "off": "Off",
+      "line": "{{state}} · {{sent}}",
+      "lastSent": "last sent {{date}}",
+      "neverSent": "none sent yet",
+      "loading": "Loading…",
+      "unavailable": "Unavailable"
+    }
   }
 }
