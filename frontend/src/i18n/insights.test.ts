@@ -109,6 +109,18 @@ describe("insights i18n scope", () => {
     }
   });
 
+  // In a right-to-left string, "https://" without isolation is shown as
+  // "//:https". U+2066 (left-to-right isolate) and U+2069 (pop) keep it whole.
+  it.each(["ar", "he"] as const)(
+    "%s isolates every https:// as left-to-right text",
+    (lang) => {
+      for (const [key, text] of STRINGS[lang]) {
+        const bare = text.replace(/⁦https:\/\/⁩/g, "");
+        expect(bare.includes("https://"), `${lang} ${key}`).toBe(false);
+      }
+    },
+  );
+
   it("has the keys the pages use", () => {
     const needed = [
       "candidate.title",
