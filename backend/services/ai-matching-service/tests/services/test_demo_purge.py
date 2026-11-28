@@ -22,7 +22,16 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine
 
 from app import cli
-from app.models import CommunitySkillStat, CourseLink, CourseLinkEvent, InsightsRun
+from app.models import (
+    CommunitySkillStat,
+    CourseLink,
+    CourseLinkEvent,
+    InsightsRun,
+    JobAlert,
+    JobAlertItem,
+    JobAlertRun,
+    JobAlertSetting,
+)
 from app.services.demo_purge import (
     SPEC,
     DemoPurgeRefused,
@@ -305,3 +314,71 @@ async def test_purge_removes_course_links_and_history_of_demo_admins_only(
     assert await db_session.get(CommunitySkillStat, skill) is not None
     assert await db_session.get(InsightsRun, run_id) is not None
     assert await purge(db_session, load_metadata(), SPEC, {"accounts": {demo}}) == {}
+
+
+@pytest.mark.integration
+@requires_db
+async def test_purge_removes_job_alert_rows_of_demo_candidates_and_jobs_only(
+    db_session: AsyncSession,
+) -> None:
+    """job-alerts 2.2: settings, alerts and items of demo accounts and demo jobs go."""
+    tag = uuid.uuid4().hex[:8]
+    demo, real = f"acc-demo-{tag}", f"acc-real-{tag}"
+    demo_job, real_job = f"job-demo-{tag}", f"job-real-{tag}"
+    now = datetime(2026, 11, 28, 7, tzinfo=UTC)
+    day = datetime(2026, 11, 28).date()
+    demo_alert = JobAlert(
+        id=uuid.uuid4(), account_identifier=demo, business_date=day, state="sent", created_at=now
+    )
+    real_alert = JobAlert(
+        id=uuid.uuid4(), account_identifier=real, business_date=day, state="sent", created_at=now
+    )
+
+    def setting(account: str) -> JobAlertSetting:
+        return JobAlertSetting(
+            account_identifier=account,
+            record_id=f"rec-{account}",
+            enabled=True,
+            changed_at=now,
+            created_at=now,
+        )
+
+    def item(account: str, job: str, alert: JobAlert | None = None) -> JobAlertItem:
+        return JobAlertItem(
+            account_identifier=account,
+            job_id=job,
+            state="sent" if alert else "pending",
+            discovered_at=now,
+            job_alert_id=alert.id if alert else None,
+        )
+
+    db_session.add_all([demo_alert, real_alert, setting(demo), setting(real)])
+    await db_session.flush()
+    db_session.add_all(
+        [
+            item(demo, real_job, demo_alert),  # a demo Candidate's item on a real job
+            item(demo, f"job-other-{tag}"),  # pending, pointing at no alert
+            item(real, demo_job),  # a real Candidate's item on a demo job
+            item(real, real_job, real_alert),  # stays
+            JobAlertRun(business_date=day, started_at=now, sent=2),
+        ]
+    )
+    await db_session.flush()
+
+    counts = await purge(
+        db_session, load_metadata(), SPEC, {"accounts": {demo}, "jobs": {demo_job}}
+    )
+
+    assert counts == {"job_alert_setting": 1, "job_alert": 1, "job_alert_item": 3}
+    left = (
+        await db_session.execute(
+            select(JobAlertItem.account_identifier, JobAlertItem.job_id).where(
+                JobAlertItem.account_identifier.in_([demo, real])
+            )
+        )
+    ).all()
+    assert left == [(real, real_job)]
+    assert await db_session.get(JobAlertSetting, real) is not None
+    assert await db_session.get(JobAlert, real_alert.id) is not None
+    # Run dates and counts carry no person or job id and stay.
+    assert await db_session.get(JobAlertRun, day) is not None

@@ -11,6 +11,15 @@ from app.models.insights import (
     CourseLinkEventImmutable,
     InsightsRun,
 )
+from app.models.job_alert import (
+    ALERT_STATES,
+    BASELINE_DATE,
+    ITEM_STATES,
+    JobAlert,
+    JobAlertItem,
+    JobAlertRun,
+    JobAlertSetting,
+)
 from app.models.job_snapshot import JobSnapshot
 from app.models.match_result import MatchResult
 from app.models.match_task import MatchTask
@@ -27,6 +36,13 @@ from app.models.shortlist import JobShortlist, OverrideLog, OverrideLogImmutable
 from app.models.structured_extraction import ExtractedField, StructuredExtraction
 
 __all__ = [
+    "ALERT_STATES",
+    "BASELINE_DATE",
+    "ITEM_STATES",
+    "JobAlert",
+    "JobAlertItem",
+    "JobAlertRun",
+    "JobAlertSetting",
     "EMBEDDING_COLUMN_DIMENSION",
     "AssistantUsage",
     "Band",
