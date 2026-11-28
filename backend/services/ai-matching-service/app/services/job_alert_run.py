@@ -22,8 +22,9 @@ import uuid
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from typing import Any, Protocol
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Select, and_, case, delete, func, literal, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -44,7 +45,7 @@ from app.models.job_snapshot import JobSnapshot
 from app.models.match_result import MatchResult
 from app.models.matching_enums import Band
 from app.services.job_alert_email import AlertJob
-from app.services.job_alert_rules import choose_jobs
+from app.services.job_alert_rules import business_date, choose_jobs, run_is_due
 from app.services.matching import APPROVED_ACTIVE
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,9 @@ logger = logging.getLogger(__name__)
 Clock = Callable[[], datetime]
 SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 BATCH_SIZE = 100
+# pg_try_advisory_lock key of the Alert_Run: one instance runs it at a time (5.3).
+# The bytes of "jobalert" as a signed 64-bit integer.
+RUN_LOCK_KEY = int.from_bytes(b"jobalert", "big", signed=True)
 _ITEM_COLUMNS = ["account_identifier", "job_id", "state", "discovered_at"]
 
 
@@ -129,6 +133,40 @@ class JobAlertRunService:
         self._max_jobs = max_jobs
         self._concurrency = concurrency
         self._clock = clock
+
+    # --- the tick (design "Run, step by step", steps 1 to 3) ----------------------------
+
+    async def tick(self, *, timezone: ZoneInfo, run_time: time) -> RunOutcome | None:
+        """Run the baseline once, then today's run when it is due; None when nothing ran.
+
+        Only the instance that takes the advisory lock goes on; another one ticking
+        at the same moment skips (5.3). The run is due from ``run_time`` local time
+        until that day's run has finished, so a late start still runs the day (2.4,
+        2.6). The lock is a session lock on a connection of its own, held for the
+        whole tick and released before it returns.
+        """
+        now = self._clock()
+        async with self._sessions() as lock:
+            if not await lock.scalar(select(func.pg_try_advisory_lock(RUN_LOCK_KEY))):
+                await lock.rollback()
+                return None
+            try:
+                await self.baseline()
+                day = business_date(now, timezone)
+                if not run_is_due(now, timezone, run_time, await self._finished(day)):
+                    return None
+                return await self.run(day)
+            finally:
+                await lock.rollback()
+                await lock.scalar(select(func.pg_advisory_unlock(RUN_LOCK_KEY)))
+                await lock.commit()
+
+    async def _finished(self, day: date) -> bool:
+        async with self._sessions() as db:
+            finished_at = await db.scalar(
+                select(JobAlertRun.finished_at).where(JobAlertRun.business_date == day)
+            )
+        return finished_at is not None
 
     # --- baseline (1.8) -----------------------------------------------------------------
 

@@ -74,7 +74,7 @@ Conventions for every task:
     - `JobAlertRunService.run(day)`: batches, applied check, unique alert row, pick up to ten by score still Recommended and Open, contact read, send, record sent or failed; run row finished with counts.
     - Tests: one email with all jobs by score, at most ten and the "more" count (2.2, 2.5); none, no email (2.3); applied, paused, closed, demoted jobs not sent (1.3, 1.4, 1.5); reopened job sent (1.7); a job is never sent twice (1.2); off from the next run (4.3); failed send keeps items pending and they go out next run (5.2); run repeated sends nothing more (5.3); a missed day catches up with one email (2.6); peers down skip the batch; only candidates are alerted (5.4); logs have no email or name.
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 4.3, 5.1, 5.2, 5.3, 5.4, NFR 1.2, NFR 2.2_
-  - [ ] 3.5 Dispatcher
+  - [x] 3.5 Dispatcher
     - `app/worker/job_alert_dispatcher.py` ticking at start-up and every 60 s, idle when disabled, advisory lock, started and stopped with the app lifespan.
     - Tests: due at 09:00 local and not before; two concurrent ticks run once; disabled does nothing; the first tick after a late start runs the day.
     - _Requirements: 2.4, 2.6, 5.3_

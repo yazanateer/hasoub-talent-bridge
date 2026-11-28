@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.email.settings import EmailSettings
 
 # Minimum characters of directly extracted text before OCR_Fallback is skipped,
 # applied when OCR_SUFFICIENCY_THRESHOLD is absent or invalid
@@ -63,7 +64,9 @@ class BandThresholds:
             )
 
 
-class Settings(BaseSettings):
+class Settings(BaseSettings, EmailSettings):
+    # EMAIL_* keys (transactional-email) are inherited from EmailSettings; the
+    # Job_Alert email uses them (job-alerts 3.5).
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str
@@ -152,8 +155,8 @@ class Settings(BaseSettings):
     # HMAC key of the Stop_Link token; no code default, required while enabled.
     job_alert_link_secret: str | None = None
     job_alert_link_ttl_days: int = Field(default=90, ge=1, le=365)
-    # Frontend origin for links in the email (same name as candidate-service).
-    email_link_base_url: str = "http://localhost:5173"
+    # EMAIL_LINK_BASE_URL, the frontend origin for links in the email, comes from
+    # EmailSettings, as in the other services.
     # Keys for the applied-jobs contract and the identity contact read.
     application_service_internal_api_key: str | None = None
     identity_internal_api_key: str | None = None
