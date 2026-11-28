@@ -92,7 +92,7 @@ async def test_get_contact_success_sends_the_internal_key() -> None:
 
     recipient = await _client(httpx.MockTransport(handler)).get_contact(ACCOUNT)
     assert recipient == Recipient(email="sara@example.com", locale="he")
-    assert seen[0].url.path == f"/internal/v1/accounts/{ACCOUNT}/contact"
+    assert seen[0].url.path == f"/internal/accounts/{ACCOUNT}/contact"
     assert seen[0].headers["X-Internal-Api-Key"] == "the-key"
     # The address never appears in a repr, so it cannot slip into a log line.
     assert "sara@example.com" not in repr(recipient)

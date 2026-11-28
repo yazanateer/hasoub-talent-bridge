@@ -5,7 +5,7 @@ reads identity-service's database, and nothing fetched here is stored (8.9).
 
 - ``GET /auth/me`` with the caller's bearer token: the caller's ``id`` and
   ``role``; 401 for a missing, invalid or expired token or a non-Active account.
-- ``GET /internal/v1/accounts/{id}/contact`` with ``X-Internal-Api-Key``: the
+- ``GET /internal/accounts/{id}/contact`` with ``X-Internal-Api-Key``: the
   email address and preferred locale of an Active account; 404 otherwise.
 
 Every error message is a fixed string: httpx errors embed the request URL, an
@@ -120,7 +120,7 @@ class HttpIdentityClient:
     async def get_contact(self, account_id: uuid.UUID) -> Recipient:
         try:
             response = await self._http.get(
-                f"/internal/v1/accounts/{account_id}/contact",
+                f"/internal/accounts/{account_id}/contact",
                 headers={INTERNAL_KEY_HEADER: self._internal_api_key},
             )
         except httpx.HTTPError as exc:
