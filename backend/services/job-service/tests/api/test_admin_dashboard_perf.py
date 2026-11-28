@@ -10,7 +10,6 @@ from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from app.clients.job_application_counts import JobApplicationCounts
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -20,6 +19,7 @@ from app.api.deps import (
     get_current_session,
     get_job_application_count_source,
 )
+from app.clients.job_application_counts import JobApplicationCounts
 from app.db.session import get_session
 from app.main import create_app
 from app.models.enums import EmploymentType, JobSource, JobStatus, Seniority
