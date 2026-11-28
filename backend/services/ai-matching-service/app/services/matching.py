@@ -47,6 +47,12 @@ from app.services.session import Role, Session
 APPROVED_ACTIVE = "Approved_Active"
 # Lifecycle states that are not ranked for a job (4.3).
 NOT_RANKED = ("Declined", "Placed")
+# Lifecycle states in which a Candidate sees their own scores (matching-and-scoring
+# 3.8 as amended by public-job-board 3.9): every state before and at approval.
+# Placed and Declined see none.
+MATCH_VISIBLE_STATES = frozenset(
+    {"Registered", "Under_Review", "One_on_One_Scheduled", APPROVED_ACTIVE}
+)
 
 _BAND_ORDER = case(
     (MatchResult.band == Band.RECOMMENDED, 0),
@@ -322,12 +328,12 @@ class MatchService:
         """The caller's own scores for the open jobs, best first.
 
         ``NotConfirmed`` until a CV version is confirmed (1.9). Empty while the
-        candidate is not Approved_Active (3.8).
+        candidate is Placed or Declined (3.8, amended by public-job-board 3.9).
         """
         candidate = await self._own_snapshot(session)
         if candidate is None or candidate.facts_version_id is None:
             return NotConfirmed()
-        if candidate.lifecycle_state != APPROVED_ACTIVE:
+        if candidate.lifecycle_state not in MATCH_VISIBLE_STATES:
             return []
         rows = await self._db.execute(
             select(MatchResult, JobSnapshot)
@@ -348,7 +354,7 @@ class MatchService:
         candidate = await self._own_snapshot(session)
         if candidate is None or candidate.facts_version_id is None:
             return NotConfirmed()
-        if candidate.lifecycle_state != APPROVED_ACTIVE:
+        if candidate.lifecycle_state not in MATCH_VISIBLE_STATES:
             raise NotFound()
         row = (
             await self._db.execute(

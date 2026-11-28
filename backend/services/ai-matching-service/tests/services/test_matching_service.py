@@ -374,17 +374,46 @@ async def test_a_candidate_without_confirmed_facts_is_told_so(env: Env) -> None:
     assert await env.service.list_self(session=_session("acc-nobody")) == NotConfirmed()
 
 
-@pytest.mark.parametrize("state", ["Registered", "Under_Review", "One_on_One_Scheduled", "Placed"])
-async def test_scores_are_not_exposed_while_not_approved_active(env: Env, state: str) -> None:
-    """3.8"""
+@pytest.mark.parametrize("state", ["Registered", "Under_Review", "One_on_One_Scheduled"])
+async def test_scores_are_shown_before_approval_once_the_cv_is_confirmed(
+    env: Env, state: str
+) -> None:
+    """3.8 as amended by public-job-board 3.9."""
     account = f"acc-{uuid.uuid4()}"
     record_id = await env.candidate(account=account, lifecycle_state=state)
     job_id = await env.job(**STRONG_JOB)
     await env.service.compute(record_id=record_id, job_id=job_id)
 
+    views = await env.service.list_self(session=_session(account))
+    assert isinstance(views, list) and [v.job.job_id for v in views] == [job_id]
+    view = await env.service.get_self(session=_session(account), job_id=job_id)
+    assert isinstance(view, MatchSelfView) and view.band is Band.RECOMMENDED
+
+
+@pytest.mark.parametrize("state", ["Placed", "Declined"])
+async def test_scores_are_not_exposed_once_placed_or_declined(env: Env, state: str) -> None:
+    """3.8"""
+    account = f"acc-{uuid.uuid4()}"
+    record_id = await env.candidate(account=account, lifecycle_state="Approved_Active")
+    job_id = await env.job(**STRONG_JOB)
+    await env.service.compute(record_id=record_id, job_id=job_id)
+    profile = env.world.records[record_id]
+    env.world.records[record_id] = profile.model_copy(update={"lifecycle_state": state})
+    await env.sync.sync_candidate(record_id)
+
     assert await env.service.list_self(session=_session(account)) == []
     with pytest.raises(NotFound):
         await env.service.get_self(session=_session(account), job_id=job_id)
+
+
+async def test_an_unconfirmed_candidate_before_approval_is_told_so(env: Env) -> None:
+    """public-job-board 3.10"""
+    account = f"acc-{uuid.uuid4()}"
+    await env.candidate(account=account, lifecycle_state="Registered", facts=None)
+    job_id = await env.job(**STRONG_JOB)
+
+    assert await env.service.list_self(session=_session(account)) == NotConfirmed()
+    assert await env.service.get_self(session=_session(account), job_id=job_id) == NotConfirmed()
 
 
 async def test_a_candidate_can_only_ever_reach_their_own_results(env: Env) -> None:

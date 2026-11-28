@@ -217,6 +217,10 @@ what to improve before I apply.
    Candidate against other Candidates.
 8. WHILE a Candidate is not in lifecycle state Approved_Active THE Platform SHALL
    not expose Job scores to that Candidate.
+   *(Amended 2026-11-28 by public-job-board 3.9: a Candidate in Registered,
+   Under_Review or One_on_One_Scheduled with a confirmed CV sees their own scores;
+   Placed and Declined see none. Job-specific CV guidance still needs
+   Approved_Active.)*
 
 ### Requirement 4: Admin ranking per job and the below-threshold override
 
