@@ -12,6 +12,10 @@ from app.api.errors import register_error_handlers
 from app.api.router import api_router
 from app.clients.candidate import HttpCandidateClient
 from app.clients.identity import HttpIdentityClient
+from app.clients.job_application_counts import (
+    HttpJobApplicationCountSource,
+    build_job_application_count_source,
+)
 from app.clients.referral_counts import HttpReferralCountSource, build_referral_count_source
 from app.core.clock import utcnow
 from app.core.config import check_settings, get_settings
@@ -47,6 +51,7 @@ def create_app() -> FastAPI:
         base_url=settings.candidate_service_base_url,
         timeout_seconds=settings.candidate_client_timeout_seconds,
     )
+    job_application_count_source = build_job_application_count_source(settings)
     referral_count_source = build_referral_count_source(
         settings.referral_count_source_kind, settings
     )
@@ -89,6 +94,8 @@ def create_app() -> FastAPI:
         await candidate_client.aclose()
         if isinstance(referral_count_source, HttpReferralCountSource):
             await referral_count_source.aclose()
+        if isinstance(job_application_count_source, HttpJobApplicationCountSource):
+            await job_application_count_source.aclose()
 
     application = FastAPI(
         title="Job Service",
@@ -99,6 +106,7 @@ def create_app() -> FastAPI:
     application.state.identity_client = identity_client
     application.state.candidate_client = candidate_client
     application.state.referral_count_source = referral_count_source
+    application.state.job_application_count_source = job_application_count_source
     application.state.expiry_service = expiry_service
     application.state.expiry_trigger = expiry_trigger
     application.state.thread_notifications = thread_notifications

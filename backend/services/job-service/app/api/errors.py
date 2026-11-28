@@ -22,6 +22,7 @@ from app.services.errors import (
     ServiceError,
     StatusConflict,
     ThreadWriteFailed,
+    TooManyJobs,
     TooManyRequests,
     ValidationFailed,
 )
@@ -38,6 +39,7 @@ _STATUS: list[tuple[type[ServiceError], int]] = [
     (ThreadWriteFailed, status.HTTP_503_SERVICE_UNAVAILABLE),
     (OperationNotSupported, status.HTTP_405_METHOD_NOT_ALLOWED),
     (TooManyRequests, status.HTTP_429_TOO_MANY_REQUESTS),
+    (TooManyJobs, status.HTTP_413_CONTENT_TOO_LARGE),
 ]
 
 
