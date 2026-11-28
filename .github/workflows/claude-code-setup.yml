@@ -1,0 +1,51 @@
+# Claude Code Setup on every new pull request from a branch in this repo.
+# Runs the claude-code-setup plugin (anthropics/claude-plugins-official): it reads
+# the repository and posts one comment recommending Claude Code automations
+# (hooks, skills, MCP servers, subagents). It is read-only: it changes no file and
+# its comment is advice, not a review or an approval.
+# Runs once per pull request (opened, reopened, ready for review), not on every
+# push: the recommendations are about the whole repository, not the diff.
+# Authenticates with CLAUDE_CODE_OAUTH_TOKEN, like the other Claude workflows.
+name: Claude Code Setup
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+concurrency:
+  group: claude-setup-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  recommend:
+    # Forks get no secrets, and a draft is not ready yet.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          plugin_marketplaces: "https://github.com/anthropics/claude-plugins-official.git"
+          plugins: "claude-code-setup@claude-plugins-official"
+          prompt: |
+            Use the claude-automation-recommender skill to recommend Claude Code
+            automations for this repository. Read AGENTS.md, CLAUDE.md, .claude/ and
+            .github/workflows/ first and do not recommend what already exists.
+            Change no file. Post the recommendations as one comment on pull request
+            #${{ github.event.pull_request.number }} with
+            `gh pr comment ${{ github.event.pull_request.number }} --body "..."`.
+          claude_args: >-
+            --max-turns 25
+            --allowedTools "Read,Glob,Grep,Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(gh pr comment:*)"
