@@ -232,6 +232,13 @@ What Najwa and Rinan open every morning. Must be faster than scrolling WhatsApp.
 | 4 | Legal check on scraping sources before Phase 2 | Assign |
 | 5 | Confirm with client: three languages at launch is what they want, or Arabic first | Client |
 
+**Addendum (2026-11-28, `public-job-board`, approved by Tasnem):** open jobs are public:
+title, company, location, seniority, closing date and a "Referral available" marker,
+never the referrer or the referral link. Applying and referrals still need an approved
+Candidate, and applications still happen on the company's site. A Candidate who is not
+yet approved and has confirmed their CV sees their own match bands. This amends §5.2
+("Registered Candidates cannot browse").
+
 ## 14. Phasing
 
 **Version 1 (this document)**
