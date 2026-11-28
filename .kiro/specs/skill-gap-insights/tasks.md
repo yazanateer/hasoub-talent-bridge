@@ -83,7 +83,7 @@ Conventions for every task:
   - [x] 5.2 Add the `insights.*` strings and the wording test
     - Keys in `frontend/src/i18n/en.json`, `ar.json`, `he.json`; a Vitest test fails if any `insights.*` string in any language promises acceptance, an interview, a referral or a hire, or tells the Candidate to add a skill without experience; every key exists in all three files.
     - _Requirements: 2.5, 3.2, 3.3_
-  - [ ] 5.3 Add `CandidateSkillInsightsPage`
+  - [x] 5.3 Add `CandidateSkillInsightsPage`
     - Components `SkillGapList`, `SkillGapRow` (expands to Jobs with score, Band and the Band if shown, linking to the job page), `CourseLinkList`, `InsightsFreshness`; route, nav entry `candidate.skills` and page title.
     - Tests: the ok, empty, not approved and no CV states; an estimate that is not available; no warning or block on applying; counts as text; Arabic RTL; layout at 360 px.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.4, 2.6, 5.4, 6.3_

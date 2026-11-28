@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   FileText,
   FolderOpen,
+  GraduationCap,
   House,
   type LucideIcon,
   MessagesSquare,
@@ -32,6 +33,7 @@ import {
   CANDIDATE_FILE_PATH,
   CANDIDATE_PROFILE_PATH,
 } from "@/lib/candidates/paths";
+import { CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
 import {
   ADMIN_JOBS_PATH,
   CANDIDATE_JOBS_PATH,
@@ -91,6 +93,7 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
       availability: "candidateBrowsing",
     }),
     entry("candidate.matches", CANDIDATE_MATCHES_PATH, Sparkles),
+    entry("candidate.skills", CANDIDATE_SKILLS_PATH, GraduationCap),
     entry("candidate.scheduling", CANDIDATE_SCHEDULING_PATH, CalendarClock),
     entry("candidate.threads", CANDIDATE_THREADS_PATH, MessagesSquare),
   ],

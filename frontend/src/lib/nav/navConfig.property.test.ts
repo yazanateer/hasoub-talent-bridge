@@ -22,6 +22,7 @@ const EXPECTED = {
     "candidate.jobs",
     "candidate.applications",
     "candidate.matches",
+    "candidate.skills",
     "candidate.scheduling",
     "candidate.threads",
   ],

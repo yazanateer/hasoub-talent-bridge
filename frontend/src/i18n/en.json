@@ -1088,6 +1088,7 @@
     "candidateThreads": "Threads",
     "candidateThread": "Thread",
     "candidateMatches": "My matches",
+    "candidateSkills": "Skills to learn",
     "candidateJobs": "Jobs",
     "candidateJob": "Job",
     "candidateApplications": "My applications",
@@ -1143,6 +1144,7 @@
       "jobs": "Jobs",
       "applications": "My applications",
       "matches": "My matches",
+      "skills": "Skills to learn",
       "scheduling": "My one-on-one",
       "threads": "Threads"
     },

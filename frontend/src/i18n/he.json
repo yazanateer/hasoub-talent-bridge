@@ -1088,6 +1088,7 @@
     "candidateThreads": "שרשורים",
     "candidateThread": "שרשור",
     "candidateMatches": "ההתאמות שלי",
+    "candidateSkills": "מיומנויות ללמוד",
     "candidateJobs": "משרות",
     "candidateJob": "משרה",
     "candidateApplications": "המועמדויות שלי",
@@ -1143,6 +1144,7 @@
       "jobs": "משרות",
       "applications": "המועמדויות שלי",
       "matches": "ההתאמות שלי",
+      "skills": "מיומנויות ללמוד",
       "scheduling": "פגישת האחד-על-אחד שלי",
       "threads": "שרשורים"
     },

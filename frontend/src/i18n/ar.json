@@ -1088,6 +1088,7 @@
     "candidateThreads": "المحادثات",
     "candidateThread": "محادثة",
     "candidateMatches": "وظائفي المطابقة",
+    "candidateSkills": "مهارات للتعلّم",
     "candidateJobs": "الوظائف",
     "candidateJob": "وظيفة",
     "candidateApplications": "طلباتي",
@@ -1143,6 +1144,7 @@
       "jobs": "الوظائف",
       "applications": "طلباتي",
       "matches": "وظائفي المطابقة",
+      "skills": "مهارات للتعلّم",
       "scheduling": "لقائي الفردي",
       "threads": "المحادثات"
     },
