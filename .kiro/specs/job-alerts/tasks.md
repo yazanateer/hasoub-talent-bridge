@@ -84,7 +84,7 @@ Conventions for every task:
     - `useJobAlertSetting` (GET and PUT) and the switch on `AccountPage.tsx` for Candidates; the "Job alerts: on / off · last sent" line on the admin candidate record, "unavailable" on error; `jobAlerts.*` keys in three locales.
     - Tests: toggle calls PUT and shows the new state; the line in both states and the unavailable state; RTL rendering.
     - _Requirements: 4.1, 6.1, NFR 3.1_
-  - [ ] 4.2 Stop_Link page
+  - [x] 4.2 Stop_Link page
     - `JobAlertStopPage.tsx` at `/job-alerts/stop`, public: one POST on load, the confirmation or the neutral message, a link to the account page.
     - Tests: valid and invalid outcomes; it POSTs exactly once; no token shows the neutral message without a request; RTL rendering.
     - _Requirements: 4.2, 4.5, NFR 3.1_

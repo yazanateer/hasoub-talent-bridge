@@ -43,6 +43,7 @@ import {
   REFERRER_JOB_NEW_PATH,
   REFERRER_JOBS_PATH,
 } from "@/lib/jobs/paths";
+import { JOB_ALERT_STOP_PATH } from "@/lib/jobAlerts/paths";
 import {
   ADMIN_JOB_RANKING_ROUTE,
   ADMIN_SEARCH_PATH,
@@ -127,6 +128,12 @@ export const ROUTES: readonly AppRoute[] = [
     path: PUBLIC_JOB_ROUTE,
     access: "public",
     titleKey: "pageTitles.publicJob",
+  },
+  {
+    // job-alerts 4.2: the Stop_Link from every Job_Alert email; no sign-in.
+    path: JOB_ALERT_STOP_PATH,
+    access: "public",
+    titleKey: "pageTitles.jobAlertStop",
   },
   { path: ACCOUNT_PATH, access: "any", titleKey: "pageTitles.account" },
   {
