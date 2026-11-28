@@ -888,6 +888,7 @@ or `redirect`.
 | `/auth/google/callback` | public | missing page | public | google-sign-in 5.3: Google sends the browser back here |
 | `/auth/google/role` | public | missing page | public | google-sign-in 5.3: Role choice after a first Google sign-in |
 | `/jobs/:jobId` | public | missing page | public | public-job-board 2: one open job for Visitors, with register and sign-in |
+| `/job-alerts/stop` | public | missing page | public | job-alerts 4.2: the Stop_Link from a Job_Alert email; one POST on load, the confirmation or the neutral message |
 | `*` | public, any | missing page | public | Not-found page (R5.15) |
 | `/account` | any | layout alignment required | menu:account | Remove role links (R8.11); email via `BidiText` |
 | `/not-authorized` | any | layout alignment required | redirect | Render inside the shell with the user's nav |

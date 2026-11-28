@@ -1131,7 +1131,8 @@
     "publicJob": "Job",
     "adminPipeline": "Pipeline",
     "adminJobsOverview": "Jobs overview",
-    "adminAnalytics": "Analytics"
+    "adminAnalytics": "Analytics",
+    "jobAlertStop": "Job alerts"
   },
   "shell": {
     "breadcrumbs": "Breadcrumbs",
@@ -1575,6 +1576,15 @@
       "neverSent": "none sent yet",
       "loading": "Loading…",
       "unavailable": "Unavailable"
+    },
+    "stop": {
+      "title": "Job alerts",
+      "pending": "Turning job alerts off…",
+      "stopped": "You will no longer get job alerts.",
+      "stoppedHint": "You can turn them back on from your account page.",
+      "invalid": "This link can't be used. You can change job alerts on your account page.",
+      "unavailable": "Job alerts could not be turned off right now. Try again.",
+      "accountLink": "Go to your account page"
     }
   }
 }
