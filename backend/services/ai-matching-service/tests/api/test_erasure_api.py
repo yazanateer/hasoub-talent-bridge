@@ -191,3 +191,169 @@ def test_the_candidate_service_body_matches_the_published_schema() -> None:
     new = {**old, "account_identifier": "acc-2"}
     assert ErasureRequestIn.model_validate(old).account_identifier is None
     assert ErasureRequestIn.model_validate(new).account_identifier == "acc-2"
+
+
+# --- job-alerts 2.5: erasure deletes the account's alert data (5.5) ------------------
+
+
+async def _alert_rows(db: AsyncSession, account: str) -> dict[str, int]:
+    from app.models import JobAlert, JobAlertItem, JobAlertSetting
+
+    counts: dict[str, int] = {}
+    for name, model in (
+        ("setting", JobAlertSetting),
+        ("item", JobAlertItem),
+        ("alert", JobAlert),
+    ):
+        query = select(func.count()).select_from(model).where(model.account_identifier == account)
+        counts[name] = int(await db.scalar(query) or 0)
+    return counts
+
+
+async def _alert_data(db: AsyncSession, account: str) -> None:
+    """A setting, an alert with a sent item, and a pending item, for one account."""
+    from datetime import UTC, datetime
+
+    from app.models import JobAlert, JobAlertItem, JobAlertSetting
+
+    now = datetime(2026, 11, 28, 7, tzinfo=UTC)
+    alert = JobAlert(
+        id=uuid.uuid4(),
+        account_identifier=account,
+        business_date=now.date(),
+        state="sent",
+        job_ids=["job-1"],
+        created_at=now,
+        sent_at=now,
+    )
+    db.add_all(
+        [
+            JobAlertSetting(
+                account_identifier=account,
+                record_id=f"rec-{account}",
+                enabled=True,
+                changed_at=now,
+                created_at=now,
+            ),
+            alert,
+        ]
+    )
+    await db.flush()
+    db.add_all(
+        [
+            JobAlertItem(
+                account_identifier=account,
+                job_id="job-1",
+                state="sent",
+                discovered_at=now,
+                job_alert_id=alert.id,
+            ),
+            JobAlertItem(
+                account_identifier=account, job_id="job-2", state="pending", discovered_at=now
+            ),
+        ]
+    )
+    await db.commit()
+
+
+async def test_erasure_with_the_account_removes_its_alert_data_only(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    version = str(uuid.uuid4())
+    candidate = FakeCandidateService({URL: PDF})
+    await _worker(db_session, candidate).handle((await _job(db_session, version)).id)
+    await _alert_data(db_session, "acc-gone")
+    await _alert_data(db_session, "acc-stays")
+    body = {
+        "erasure_id": "e-ja",
+        "record_id": "r-ja",
+        "cv_version_ids": [version],
+        "account_identifier": "acc-gone",
+    }
+
+    first = await client.post("/erasure-requests", json=body)
+    repeat = await client.post("/erasure-requests", json=body)
+
+    assert first.status_code == repeat.status_code == 200
+    assert first.json() == repeat.json()
+    assert await _alert_rows(db_session, "acc-gone") == {"setting": 0, "item": 0, "alert": 0}
+    assert await _alert_rows(db_session, "acc-stays") == {"setting": 1, "item": 2, "alert": 1}
+    assert set((await _artifact_counts(db_session, version)).values()) == {0}
+
+
+async def test_erasure_without_the_account_leaves_alert_data_alone(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    await _alert_data(db_session, "acc-1")
+    body = {"erasure_id": "e-old", "record_id": "r-old", "cv_version_ids": [str(uuid.uuid4())]}
+    assert (await client.post("/erasure-requests", json=body)).status_code == 200
+    assert await _alert_rows(db_session, "acc-1") == {"setting": 1, "item": 2, "alert": 1}
+
+
+async def test_an_account_with_no_cv_versions_is_still_erased(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    await _alert_data(db_session, "acc-1")
+    body = {
+        "erasure_id": "e-0",
+        "record_id": "r-0",
+        "cv_version_ids": [],
+        "account_identifier": "acc-1",
+    }
+    response = await client.post("/erasure-requests", json=body)
+    assert response.status_code == 200
+    assert response.json() == {"erasure_id": "e-0", "erased_cv_version_ids": []}
+    assert await _alert_rows(db_session, "acc-1") == {"setting": 0, "item": 0, "alert": 0}
+
+
+async def test_artifacts_and_alert_data_go_in_one_transaction(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If the alert rows cannot be erased, the artifacts are not erased either."""
+    version = str(uuid.uuid4())
+    candidate = FakeCandidateService({URL: PDF})
+    await _worker(db_session, candidate).handle((await _job(db_session, version)).id)
+    await _alert_data(db_session, "acc-1")
+    before = await _artifact_counts(db_session, version)
+
+    async def failing(self: ArtifactErasureService, account_identifier: str) -> None:
+        raise RuntimeError("alert erasure failed")
+
+    monkeypatch.setattr(ArtifactErasureService, "_erase_job_alerts", failing)
+    with pytest.raises(RuntimeError):
+        await ArtifactErasureService(db_session).erase(
+            cv_version_ids=[version], account_identifier="acc-1"
+        )
+
+    assert await _artifact_counts(db_session, version) == before
+    assert await db_session.get(ErasedCvVersion, version) is None
+    assert await _alert_rows(db_session, "acc-1") == {"setting": 1, "item": 2, "alert": 1}
+
+
+async def test_nothing_is_left_for_a_later_run_and_the_stop_link_is_dead(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """After erasure no pending item or setting remains for a run to pick up (5.5).
+
+    The Alert_Run itself is built in task group 3; its own test covers the email.
+    """
+    from datetime import UTC, datetime
+
+    from app.services.job_alert_settings import JobAlertSettingService, StopOutcome
+    from app.services.job_alert_token import sign_stop_token
+
+    await _alert_data(db_session, "acc-1")
+    now = datetime(2026, 11, 28, 7, tzinfo=UTC)
+    link = sign_stop_token("acc-1", secret="s3cret", now=now, ttl_days=90)
+    body = {
+        "erasure_id": "e-1",
+        "record_id": "r-1",
+        "cv_version_ids": [],
+        "account_identifier": "acc-1",
+    }
+    assert (await client.post("/erasure-requests", json=body)).status_code == 200
+
+    assert await _alert_rows(db_session, "acc-1") == {"setting": 0, "item": 0, "alert": 0}
+    service = JobAlertSettingService(db_session, link_secret="s3cret", clock=lambda: now)
+    assert await service.stop(link) is StopOutcome.INVALID
+    assert await _alert_rows(db_session, "acc-1") == {"setting": 0, "item": 0, "alert": 0}
