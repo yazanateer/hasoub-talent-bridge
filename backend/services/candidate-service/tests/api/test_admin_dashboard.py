@@ -262,23 +262,40 @@ async def test_activity_unavailable_is_503_for_that_rule_only(h: Harness) -> Non
 
 
 async def test_today_lists_confirmed_meetings_of_the_local_day_by_start(h: Harness) -> None:
-    record = await h.record("Meeting", S.ONE_ON_ONE_SCHEDULED)
-    late = await h.meeting(
-        record, datetime(2026, 11, 28, 23, 30, tzinfo=TZ), MeetingStatus.CONFIRMED
+    # At most one Confirmed meeting per record exists, so each meeting has its own.
+    async def meet(name: str, start: datetime, status: MeetingStatus) -> tuple[str, uuid.UUID]:
+        record = await h.record(name, S.ONE_ON_ONE_SCHEDULED)
+        return str(record.id), await h.meeting(record, start, status)
+
+    late_record, late = await meet(
+        "Late", datetime(2026, 11, 28, 23, 30, tzinfo=TZ), MeetingStatus.CONFIRMED
     )
-    early = await h.meeting(
-        record, datetime(2026, 11, 28, 9, 0, tzinfo=TZ), MeetingStatus.CONFIRMED
+    early_record, early = await meet(
+        "Early", datetime(2026, 11, 28, 9, 0, tzinfo=TZ), MeetingStatus.CONFIRMED
     )
-    await h.meeting(record, datetime(2026, 11, 28, 11, 0, tzinfo=TZ), MeetingStatus.CANCELLED)
-    await h.meeting(record, datetime(2026, 11, 29, 0, 30, tzinfo=TZ), MeetingStatus.CONFIRMED)
-    await h.meeting(record, datetime(2026, 11, 27, 23, 59, tzinfo=TZ), MeetingStatus.CONFIRMED)
+    others = [
+        (
+            await meet(
+                "Cancelled", datetime(2026, 11, 28, 11, 0, tzinfo=TZ), MeetingStatus.CANCELLED
+            )
+        )[0],
+        (await meet("Tomorrow", datetime(2026, 11, 29, 0, 30, tzinfo=TZ), MeetingStatus.CONFIRMED))[
+            0
+        ],
+        (
+            await meet(
+                "Yesterday", datetime(2026, 11, 27, 23, 59, tzinfo=TZ), MeetingStatus.CONFIRMED
+            )
+        )[0],
+    ]
 
     response = await h.get("/today")
 
     assert response.status_code == 200
-    mine = [i for i in response.json() if i["record_id"] == str(record.id)]
+    ours = {early_record, late_record, *others}
+    mine = [i for i in response.json() if i["record_id"] in ours]
     assert [i["meeting_id"] for i in mine] == [str(early), str(late)]
-    assert mine[0]["candidate_name"] == f"Meeting {h.tag}"
+    assert mine[0]["candidate_name"] == f"Early {h.tag}"
     assert mine[0]["format"] == "video" and mine[0]["duration_minutes"] == 30
     assert "meet.example" not in response.text
 

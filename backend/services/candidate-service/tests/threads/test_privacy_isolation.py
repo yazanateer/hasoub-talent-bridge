@@ -112,7 +112,9 @@ def test_every_outbound_call_is_enumerated() -> None:
     found = _public_async_methods(HttpIdentityClient) | _public_async_methods(HttpAiMatchingClient)
     assert found == set(OUTBOUND), "cover the new outbound call in this privacy suite"
     clients = {p.name for p in (APP_DIR / "clients").glob("*.py")} - {"__init__.py"}
-    assert clients == {"identity.py", "ai_matching.py"}
+    # application_activity.py (admin-dashboard-and-analytics) sends account ids only,
+    # never thread content: see tests/clients/test_application_activity.py.
+    assert clients == {"identity.py", "ai_matching.py", "application_activity.py"}
 
 
 def test_every_internal_endpoint_is_enumerated() -> None:
