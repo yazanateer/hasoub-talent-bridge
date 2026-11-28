@@ -51,7 +51,9 @@ describe("PublicJobBoard", () => {
     expect(cards[0]).toHaveTextContent("Referral available");
     expect(cards[0]).toHaveTextContent("Haifa");
     expect(cards[0]).toHaveTextContent("Mid-level");
-    expect(cards[0]).toHaveTextContent("Closes");
+    expect(
+      screen.getByRole("columnheader", { name: "Closes" }),
+    ).toBeInTheDocument();
     expect(cards[1]).not.toHaveTextContent("Referral available");
     expect(cards[1]).toHaveTextContent("Remote");
   });

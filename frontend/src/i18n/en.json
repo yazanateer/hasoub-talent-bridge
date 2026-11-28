@@ -1429,6 +1429,7 @@
     "filters": "Filter jobs",
     "search": "Title, company or skill",
     "closes": "Closes {{date}}",
+    "closesColumn": "Closes",
     "empty": "There are no open jobs right now. Register or sign in to be ready when new ones arrive.",
     "emptyFiltered": "No jobs match your search. Try other words.",
     "error": "The jobs could not be loaded. Try again.",

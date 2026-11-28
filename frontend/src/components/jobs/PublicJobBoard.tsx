@@ -75,13 +75,13 @@ export function PublicJobBoard() {
   const active = Boolean(q || location || isRemote || seniority);
 
   // After "Load more", focus moves to the first new card (NFR 3.1).
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLTableSectionElement>(null);
   const focusFrom = useRef<number | null>(null);
   useEffect(() => {
     const from = focusFrom.current;
     if (from === null || items.length <= from) return;
     focusFrom.current = null;
-    listRef.current?.querySelectorAll<HTMLAnchorElement>("li a")[from]?.focus();
+    listRef.current?.querySelectorAll<HTMLAnchorElement>("tr a")[from]?.focus();
   }, [items.length]);
 
   return (
@@ -192,13 +192,35 @@ export function PublicJobBoard() {
           testId="public-jobs-empty"
         />
       ) : (
-        <ul ref={listRef} className="bg-card divide-y rounded-lg border">
-          {items.map((job) => (
-            <li key={job.id} className="min-w-0">
-              <PublicJobCard job={job} />
-            </li>
-          ))}
-        </ul>
+        <div className="bg-card overflow-x-auto rounded-lg border">
+          <table className="w-full min-w-[40rem] text-sm">
+            <caption className="sr-only">{t("publicJobs.title")}</caption>
+            <thead className="text-muted-foreground border-b">
+              <tr>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("jobs.fields.title")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("jobs.fields.companyName")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("jobs.fields.location")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("jobs.fields.seniority")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("publicJobs.closesColumn")}
+                </th>
+              </tr>
+            </thead>
+            <tbody ref={listRef}>
+              {items.map((job) => (
+                <PublicJobCard key={job.id} job={job} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {jobs.hasNextPage && (
         <Button
