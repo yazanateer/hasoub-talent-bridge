@@ -24,7 +24,7 @@ Conventions for every task:
 ## Tasks
 
 - [ ] 1. Contracts published by other services
-  - [ ] 1.1 application-service: applied-jobs contract
+  - [x] 1.1 application-service: applied-jobs contract
     - `POST /internal/v1/applied-jobs` behind `require_internal_api_key`; schemas `AppliedJobsIn` (`extra="forbid"`, 1 to `MAX_BATCH_IDS` `account_ids`) and `AppliedJobsRead` in `app/schemas/contract.py`; logic in `app/services/applied_jobs.py`; router `app/api/internal_applied_jobs.py`, included in `app/api/router.py`.
     - Every requested id answered, empty list when none; every status counts, Stale and closed included.
     - Tests: wrong or missing key 401 with no read; 101 ids 422; extra key 422; empty lists; Stale and Withdrawn counted; the OpenAPI path inventory updated.

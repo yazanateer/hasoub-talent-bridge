@@ -114,6 +114,7 @@ async def test_a_referrer_gets_nothing_not_even_a_count(api: Api) -> None:
         ("GET", "/admin/applications", None),
         ("GET", f"/admin/applications?job_id={job.id}", None),
         ("POST", "/internal/v1/referral-counts", {"job_ids": [str(job.id)]}),
+        ("POST", "/internal/v1/applied-jobs", {"account_ids": [str(me.account_id)]}),
     ):
         response = await api.client.request(method, path, json=body, headers=referrer)
         assert response.status_code in (401, 403), path
@@ -136,6 +137,8 @@ def test_openapi_publishes_separate_candidate_and_admin_schemas() -> None:
         "TimelineAdminRead",
         "ReferralCountsIn",
         "ReferralCountsRead",
+        "AppliedJobsIn",
+        "AppliedJobsRead",
         "ApplicationAttentionItem",
         "ApplicationStatusCounts",
         "ErrorResponse",
@@ -157,6 +160,7 @@ def test_openapi_publishes_separate_candidate_and_admin_schemas() -> None:
         "/admin/dashboard/attention/applications",
         "/admin/dashboard/analytics/applications",
         "/internal/v1/referral-counts",
+        "/internal/v1/applied-jobs",
     }
     apply_responses = paths["/candidate/applications"]["post"]["responses"]
     assert {"200", "201", "401", "403", "404", "409", "422", "503"} <= set(apply_responses)

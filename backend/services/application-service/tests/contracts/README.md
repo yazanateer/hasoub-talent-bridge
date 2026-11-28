@@ -3,6 +3,7 @@
 | File | Owner | Role here |
 |------|-------|-----------|
 | `referral_counts_v1.json` | application-service (this service) | Golden shape of the Referral_Count_Contract v1; guarded by `tests/services/test_referral_counts.py`. job-service keeps a copy for its client tests. |
+| `applied_jobs_v1.json` | application-service (this service) | Golden shape of the Applied_Jobs_Contract v1 (job-alerts); guarded by `tests/services/test_applied_jobs.py`. ai-matching-service will keep a copy for its client tests. |
 | `job_read_contract_v1.json` | job-service | Copy of `backend/services/job-service/tests/contract/fixtures/job_read_contract.v1.batch.example.json`; the mock body in `tests/clients/test_job_client.py`. |
 | `applications_lookup_v1.json` | candidate-service | Copy of `backend/services/candidate-service/tests/contracts/applications_lookup_v1.json`; the mock body in `tests/clients/test_candidate_client.py`. |
 | `applications_placement_v1.json` | candidate-service | Copy of `backend/services/candidate-service/tests/contracts/applications_placement_v1.json`; the mock body in `tests/clients/test_candidate_client.py`. |
