@@ -194,7 +194,7 @@ export function PublicJobBoard() {
       ) : (
         <ul
           ref={listRef}
-          className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
           {items.map((job) => (
             <li key={job.id} className="min-w-0">
