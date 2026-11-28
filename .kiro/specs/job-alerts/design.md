@@ -172,6 +172,20 @@ class JobAlertSettingService:
 
 Every method re-checks the role; the router also has the role dependency (NFR 2.1).
 
+Decided in task 2.4, where the above left it open:
+
+- `set_own` for a Candidate with no snapshot yet (no confirmed CV): 404 `not_found`.
+  `record_id` is required and only the snapshot knows it; the setting can be chosen
+  once the CV is confirmed, and the account page shows the switch from then on.
+- The suppression on turning on runs only on a change from off to on. Run on every
+  "on", it would hide a pair found while on that is still waiting for the next run.
+- `stop` for a valid link whose account has no row yet but has a snapshot creates the
+  row `off`; an account with neither is `Invalid`.
+- `get_for_admin` finds the account from the record's snapshot, or from the setting
+  row when the snapshot is gone; neither is 404. `last_sent_at` is the newest `sent_at`
+  of a `sent` alert; no row reads as `enabled: true`.
+- The `job-alerts` tag joins the tags whose validation errors use the error envelope.
+
 ### Stop_Link token (`app/services/job_alert_token.py`)
 
 `base64url(payload) + "." + base64url(HMAC-SHA256(secret, payload))`, payload
