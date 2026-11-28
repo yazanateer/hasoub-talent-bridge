@@ -1128,7 +1128,10 @@
     "adminApplication": "طلب",
     "googleCallback": "تسجيل الدخول عبر Google",
     "googleRole": "اختر صفة الانضمام",
-    "publicJob": "وظيفة"
+    "publicJob": "وظيفة",
+    "adminPipeline": "مسار المرشحين",
+    "adminJobsOverview": "نظرة على الوظائف",
+    "adminAnalytics": "التحليلات"
   },
   "shell": {
     "breadcrumbs": "مسار التنقل",
@@ -1168,7 +1171,10 @@
       "applications": "الطلبات",
       "search": "البحث عن المرشحين وترتيبهم",
       "skills": "مهارات المجتمع",
-      "deletion-requests": "طلبات الحذف"
+      "deletion-requests": "طلبات الحذف",
+      "pipeline": "مسار المرشحين",
+      "jobs-overview": "نظرة على الوظائف",
+      "analytics": "التحليلات"
     },
     "referrer": {
       "home": "الرئيسية",
@@ -1445,5 +1451,109 @@
       "bandIsGuide": "الفئة دليل وليست شرطًا. يمكنك التقديم على أي وظيفة مهما كانت النتيجة.",
       "noCvYet": "ارفع سيرتك الذاتية وأكّدها لترى مدى ملاءمة هذه الوظيفة لك."
     }
+  },
+  "dashboard": {
+    "unavailable": "غير متاح حاليًا.",
+    "exportCsv": "تصدير CSV",
+    "home": {
+      "intro": "ما يحتاجه فريق HL الآن: قوائم الانتظار، والعناصر التي تحتاج متابعة، ولقاءات اليوم."
+    },
+    "queues": {
+      "none": "لا شيء بالانتظار.",
+      "waitingSince": "بالانتظار منذ {{date}}",
+      "meetingOn": "لقاء شخصي في {{date}}",
+      "registered": "مسجّلون ({{count}})",
+      "referrers": "موصون بانتظار الموافقة ({{count}})",
+      "writeUps": "ملخصات مطلوبة ({{count}})"
+    },
+    "attention": {
+      "title": "يحتاج متابعة",
+      "filter": "عرض",
+      "allRules": "الكل",
+      "none": "لا شيء يحتاج متابعة.",
+      "stalled": "{{status}} منذ {{days}} دون تغيير",
+      "inactive": "دون نشاط منذ {{days}}",
+      "noInterest": "مفتوحة منذ {{days}} دون اهتمام",
+      "expiring": "تنتهي خلال {{days}}",
+      "unnamedApplication": "طلب",
+      "unavailable": {
+        "application_stalled": "فحص الطلبات غير متاح.",
+        "candidate_inactive": "فحص المرشحين غير متاح.",
+        "job_no_interest": "فحص الوظائف دون اهتمام غير متاح.",
+        "job_expiring": "فحص الوظائف القريبة من الانتهاء غير متاح."
+      }
+    },
+    "rules": {
+      "application_stalled": "طلب دون تغيير",
+      "candidate_inactive": "مرشح غير نشط",
+      "job_no_interest": "وظيفة دون اهتمام",
+      "job_expiring": "وظيفة قريبة من الانتهاء"
+    },
+    "today": {
+      "title": "اليوم",
+      "none": "لا لقاءات اليوم.",
+      "detail": "{{minutes}} دقيقة · {{format}} · {{owner}}",
+      "you": "أنت",
+      "anotherAdmin": "مسؤول آخر"
+    },
+    "pipeline": {
+      "title": "مسار المرشحين",
+      "intro": "كل مرشح حسب حالته. افتح ملف المرشح لاتخاذ إجراء.",
+      "countsLabel": "المرشحون حسب الحالة",
+      "filters": "تصفية المسار",
+      "state": "الحالة",
+      "allStates": "كل الحالات",
+      "search": "الاسم",
+      "showDeclined": "عرض المرفوضين",
+      "viewLabel": "طريقة العرض",
+      "views": {
+        "board": "لوحة",
+        "table": "جدول"
+      },
+      "name": "الاسم",
+      "inState": "في هذه الحالة",
+      "lastActivity": "آخر نشاط",
+      "since": "منذ {{date}}",
+      "noActivity": "لا نشاط بعد",
+      "partial": "نشاط الطلبات غير متاح؛ آخر نشاط يعتمد على الملف فقط.",
+      "empty": "لا مرشحين مطابقين."
+    },
+    "jobs": {
+      "title": "نظرة على الوظائف",
+      "intro": "كل وظيفة مع عدد المهتمين والطلبات المقدّمة. افتح وظيفة لترى ترتيب المرشحين.",
+      "filters": "تصفية الوظائف",
+      "sort": "ترتيب حسب",
+      "sorts": {
+        "expiry": "تاريخ الانتهاء",
+        "interested": "المهتمون",
+        "submitted": "المقدَّمة"
+      },
+      "interested": "المهتمون",
+      "submitted": "المقدَّمة",
+      "expired": "منتهية",
+      "countUnavailable": "—",
+      "countsUnavailable": "أعداد الطلبات غير متاحة حاليًا؛ الترتيب حسب العدد متوقف.",
+      "empty": "لا وظائف مطابقة."
+    },
+    "analytics": {
+      "title": "التحليلات",
+      "intro": "أرقام الفترة المختارة. يمكن تصدير كل قسم كملف CSV.",
+      "period": "الفترة",
+      "from": "من",
+      "to": "إلى",
+      "count": "العدد",
+      "status": "الحالة",
+      "month": "الشهر",
+      "placed": "توظيفات",
+      "byState": "المرشحون حسب الحالة",
+      "applications": "الطلبات حسب الحالة",
+      "applicationsNote": "الطلبات المتروكة تظهر منفصلة عن الحالات النشطة.",
+      "placements": "التوظيفات شهريًا",
+      "median": "الوسيط {{days}} يومًا من الموافقة حتى التوظيف",
+      "medianNotEnough": "لا توجد توظيفات كافية بعد لعرض الوسيط.",
+      "referralJobs": "وظائف التوصية حسب الطلبات المقدّمة",
+      "noReferralJobs": "لا وظائف توصية بعد."
+    },
+    "days": "{{count}} يوم"
   }
 }

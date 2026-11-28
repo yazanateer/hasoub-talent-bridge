@@ -925,6 +925,9 @@ or `redirect`.
 | `/admin/search` | HL_Admin | navigation integration required | nav:admin.search | Add entry and link from `/admin/candidates`; no request change (R11.10-11.11) |
 | `/admin/skills` | HL_Admin | new page | nav:admin.skills | skill-gap-insights 5.4: `AdminSkillInsightsPage` |
 | `/admin/jobs` | HL_Admin | layout alignment required | nav:admin.jobs | `JobStatusBadge` wrapper; per-row "Ranking" link |
+| `/admin/pipeline` | HL_Admin | new page | nav:admin.pipeline | admin-dashboard-and-analytics 4: `AdminPipelinePage` |
+| `/admin/jobs/overview` | HL_Admin | new page | nav:admin.jobs-overview | admin-dashboard-and-analytics 5: `AdminJobsOverviewPage` |
+| `/admin/analytics` | HL_Admin | new page | nav:admin.analytics | admin-dashboard-and-analytics 6: `AdminAnalyticsPage` |
 | `/admin/jobs/new` | HL_Admin | layout alignment required | parent:/admin/jobs | Breadcrumbs; form pattern |
 | `/admin/jobs/:jobId` | HL_Admin | layout alignment required | parent:/admin/jobs | Breadcrumbs; "Ranking" link |
 | `/admin/jobs/:jobId/edit` | HL_Admin | layout alignment required | parent:/admin/jobs/:jobId | Breadcrumbs; form pattern |

@@ -1128,7 +1128,10 @@
     "adminApplication": "Application",
     "googleCallback": "Signing in with Google",
     "googleRole": "Choose how you are joining",
-    "publicJob": "Job"
+    "publicJob": "Job",
+    "adminPipeline": "Pipeline",
+    "adminJobsOverview": "Jobs overview",
+    "adminAnalytics": "Analytics"
   },
   "shell": {
     "breadcrumbs": "Breadcrumbs",
@@ -1168,7 +1171,10 @@
       "applications": "Applications",
       "search": "Candidate search and ranking",
       "skills": "Community skills",
-      "deletion-requests": "Deletion requests"
+      "deletion-requests": "Deletion requests",
+      "pipeline": "Pipeline",
+      "jobs-overview": "Jobs overview",
+      "analytics": "Analytics"
     },
     "referrer": {
       "home": "Home",
@@ -1445,5 +1451,109 @@
       "bandIsGuide": "The band is a guide, not a gate. You can apply to any job at any score.",
       "noCvYet": "Upload and confirm your CV to see how well this job fits you."
     }
+  },
+  "dashboard": {
+    "unavailable": "Unavailable right now.",
+    "exportCsv": "Export CSV",
+    "home": {
+      "intro": "What needs HL now: queues, items that need attention and today's one-on-ones."
+    },
+    "queues": {
+      "none": "Nothing waiting.",
+      "waitingSince": "Waiting since {{date}}",
+      "meetingOn": "One-on-one on {{date}}",
+      "registered": "Registered ({{count}})",
+      "referrers": "Referrers to approve ({{count}})",
+      "writeUps": "Write-ups due ({{count}})"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "filter": "Show",
+      "allRules": "All",
+      "none": "Nothing needs attention.",
+      "stalled": "{{status}} for {{days}} without a change",
+      "inactive": "No activity for {{days}}",
+      "noInterest": "Open for {{days}} with no interest",
+      "expiring": "Expires in {{days}}",
+      "unnamedApplication": "Application",
+      "unavailable": {
+        "application_stalled": "Applications check unavailable.",
+        "candidate_inactive": "Candidates check unavailable.",
+        "job_no_interest": "Jobs without interest check unavailable.",
+        "job_expiring": "Expiring jobs check unavailable."
+      }
+    },
+    "rules": {
+      "application_stalled": "Application without a change",
+      "candidate_inactive": "Inactive candidate",
+      "job_no_interest": "Job without interest",
+      "job_expiring": "Job about to expire"
+    },
+    "today": {
+      "title": "Today",
+      "none": "No one-on-ones today.",
+      "detail": "{{minutes}} min · {{format}} · {{owner}}",
+      "you": "You",
+      "anotherAdmin": "Another admin"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "intro": "Every candidate by state. Open a candidate's file to act.",
+      "countsLabel": "Candidates per state",
+      "filters": "Filter the pipeline",
+      "state": "State",
+      "allStates": "All states",
+      "search": "Name",
+      "showDeclined": "Show declined",
+      "viewLabel": "View",
+      "views": {
+        "board": "Board",
+        "table": "Table"
+      },
+      "name": "Name",
+      "inState": "In this state",
+      "lastActivity": "Last activity",
+      "since": "Since {{date}}",
+      "noActivity": "No activity yet",
+      "partial": "Application activity is unavailable; last activity shows the file only.",
+      "empty": "No candidates match."
+    },
+    "jobs": {
+      "title": "Jobs overview",
+      "intro": "Every job with its interest and submitted applications. Open a job to see its ranking.",
+      "filters": "Filter jobs",
+      "sort": "Sort by",
+      "sorts": {
+        "expiry": "Expiry date",
+        "interested": "Interested",
+        "submitted": "Submitted"
+      },
+      "interested": "Interested",
+      "submitted": "Submitted",
+      "expired": "Expired",
+      "countUnavailable": "—",
+      "countsUnavailable": "Application counts are unavailable right now; sorting by a count is off.",
+      "empty": "No jobs match."
+    },
+    "analytics": {
+      "title": "Analytics",
+      "intro": "Figures for the selected period. Each panel can be exported as CSV.",
+      "period": "Period",
+      "from": "From",
+      "to": "To",
+      "count": "Count",
+      "status": "Status",
+      "month": "Month",
+      "placed": "Placed",
+      "byState": "Candidates per state",
+      "applications": "Applications per status",
+      "applicationsNote": "Stale is shown apart from the active statuses.",
+      "placements": "Placements per month",
+      "median": "Median {{days}} days from approval to placement",
+      "medianNotEnough": "Not enough placements yet to show a median.",
+      "referralJobs": "Referral jobs by submitted applications",
+      "noReferralJobs": "No referral jobs yet."
+    },
+    "days": "{{count}} days"
   }
 }

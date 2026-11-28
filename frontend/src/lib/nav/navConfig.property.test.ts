@@ -28,15 +28,18 @@ const EXPECTED = {
   ],
   HL_Admin: [
     "admin.home",
+    "admin.pipeline",
     "admin.new-registrations",
     "admin.review",
     "admin.candidates",
     "admin.scheduling",
     "admin.jobs",
+    "admin.jobs-overview",
     "admin.referrers",
     "admin.applications",
     "admin.search",
     "admin.skills",
+    "admin.analytics",
     "admin.deletion-requests",
   ],
   Referrer: [
@@ -102,11 +105,14 @@ describe("Property 1: navigation entries depend on Role only (8.1-8.6)", () => {
     );
   });
 
-  it("has no dashboard, pipeline or analytics entry (8.14)", () => {
+  it("has pipeline and analytics entries for HL_Admin only (8.14 as amended by admin-dashboard-and-analytics)", () => {
     for (const role of ROLES) {
-      for (const def of NAV_BY_ROLE[role]) {
-        expect(def.id).not.toMatch(/dashboard|pipeline|analytics/);
-      }
+      const ids = NAV_BY_ROLE[role]
+        .map((def) => def.id)
+        .filter((id) => /dashboard|pipeline|analytics/.test(id));
+      expect(ids).toEqual(
+        role === "HL_Admin" ? ["admin.pipeline", "admin.analytics"] : [],
+      );
     }
   });
 });

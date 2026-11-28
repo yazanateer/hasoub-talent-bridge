@@ -29,15 +29,18 @@ const EXPECTED: Record<Role, string[]> = {
   ],
   HL_Admin: [
     "Admin home",
+    "Pipeline",
     "New registrations",
     "Review queue",
     "Candidates",
     "Scheduling",
     "Jobs",
+    "Jobs overview",
     "Referrers",
     "Applications",
     "Candidate search and ranking",
     "Community skills",
+    "Analytics",
     "Deletion requests",
   ],
   Referrer: ["Home", "My profile", "My referral jobs", "Threads"],
@@ -80,8 +83,12 @@ describe("navigation per Role (requirements 8.1-8.4, 8.14, 11.9, 11.10, 13.1)", 
         );
         for (const label of foreign) expect(labels).not.toContain(label);
       }
-      for (const label of labels) {
-        expect(label).not.toMatch(/dashboard|pipeline|analytics/i);
+      // 8.14 as amended by admin-dashboard-and-analytics: the pipeline and
+      // analytics pages are HL_Admin's only.
+      if (role !== "HL_Admin") {
+        for (const label of labels) {
+          expect(label).not.toMatch(/dashboard|pipeline|analytics/i);
+        }
       }
     },
   );
