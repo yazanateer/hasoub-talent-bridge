@@ -20,3 +20,12 @@ uv run python tests/contracts/refresh_assistant_contracts.py
 
 The script runs each service in its own project (`uv run --project`) and asks
 FastAPI for its OpenAPI document; services never import each other.
+
+## Contract fixtures (job-alerts)
+
+| File | Owner | Role here |
+|------|-------|-----------|
+| `applied_jobs_v1.json` | application-service | Copy of `backend/services/application-service/tests/contracts/applied_jobs_v1.json`, guarded there by `tests/services/test_applied_jobs.py`; the mock body in `tests/clients/test_applications.py`. |
+
+Never edit the copy by hand: change application-service's file (and its provider
+guard test) first, then re-copy.
