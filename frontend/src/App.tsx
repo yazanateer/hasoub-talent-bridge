@@ -21,7 +21,10 @@ import AdminJobRankingPage from "@/pages/AdminJobRankingPage";
 import AdminJobsPage from "@/pages/AdminJobsPage";
 import AdminCandidatesPage from "@/pages/AdminCandidatesPage";
 import AdminNewRegistrationsPage from "@/pages/AdminNewRegistrationsPage";
+import AdminAnalyticsPage from "@/pages/AdminAnalyticsPage";
+import AdminJobsOverviewPage from "@/pages/AdminJobsOverviewPage";
 import AdminPage from "@/pages/AdminPage";
+import AdminPipelinePage from "@/pages/AdminPipelinePage";
 import AdminReferrerAccountPage from "@/pages/AdminReferrerAccountPage";
 import AdminReferrerQueuePage from "@/pages/AdminReferrerQueuePage";
 import AdminReferrerThreadPage from "@/pages/AdminReferrerThreadPage";
@@ -92,6 +95,9 @@ const ELEMENTS: Record<string, ComponentType> = {
   "/referrer/threads": ReferrerThreadsPage,
   "/referrer/threads/:threadId": ReferrerThreadPage,
   "/admin": AdminPage,
+  "/admin/pipeline": AdminPipelinePage,
+  "/admin/jobs/overview": AdminJobsOverviewPage,
+  "/admin/analytics": AdminAnalyticsPage,
   "/admin/new-registrations": AdminNewRegistrationsPage,
   "/admin/review": AdminReviewQueuePage,
   "/admin/candidates": AdminCandidatesPage,

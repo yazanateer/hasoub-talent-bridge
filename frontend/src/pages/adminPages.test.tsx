@@ -392,34 +392,7 @@ describe("Scheduling overview (requirement 7)", () => {
   });
 });
 
-describe("Admin home (design 3.11, requirement 8.11)", () => {
-  it("shows the three counts as text and no navigation links", async () => {
-    candidates.fetchRegisteredCount.mockResolvedValue(4);
-    referrers.fetchApprovalQueue.mockResolvedValue([
-      {} as referrersApi.ReferrerProfileAdmin,
-    ]);
-    scheduling.fetchPendingOutcome.mockResolvedValue([
-      meeting("m", "r", "2026-11-01T08:00:00Z"),
-      meeting("n", "r", "2026-11-01T09:00:00Z"),
-    ]);
-    renderWithProviders(<App />, "/admin");
-    expect(
-      await screen.findByRole("heading", { name: "Admin home" }),
-    ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        screen.getByTestId("admin-count-newRegistrations"),
-      ).toHaveTextContent("4"),
-    );
-    expect(
-      screen.getByTestId("admin-count-pendingReferrers"),
-    ).toHaveTextContent("1");
-    expect(screen.getByTestId("admin-count-awaitingWriteUp")).toHaveTextContent(
-      "2",
-    );
-    const main = document.getElementById("main-content")!;
-    expect(within(main).queryAllByRole("link")).toHaveLength(0);
-  });
+describe("Admin home brand band (brand-theme 3.1)", () => {
   it("shows the brand band above the page's one level-one heading", async () => {
     renderWithProviders(<App />, "/admin");
     const heading = await screen.findByRole("heading", {

@@ -73,24 +73,24 @@ Conventions for every task:
     - Integration tests for each rule boundary, the expired mark, sorting by expiry and by each count, counts unavailable, identity unavailable, and role and session refusals.
     - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.8, 2.9, 5.1, 5.2, 5.3, 5.4, 5.6, 6.5, 7.1, 7.2, 7.3, 7.6_
 
-- [ ] 4. Frontend: the four Admin_Workspace pages
-  - [ ] 4.1 Dashboard data layer and CSV helper
+- [x] 4. Frontend: the four Admin_Workspace pages
+  - [x] 4.1 Dashboard data layer and CSV helper
     - `src/lib/dashboard/`: `types.ts` mirroring the schemas, `dashboardApi.ts` (axios calls), `useDashboard.ts` (one TanStack Query hook per endpoint, refetch on window focus), `businessDay.ts` (formatting with `VITE_BUSINESS_DAY_TIMEZONE`, documented in `.env.example`) and `csv.ts` (`toCsv`, `neutralise`, quoting, UTF-8 BOM).
     - Tests for `csv.ts`: neutralises `=`, `+`, `-`, `@`; quotes commas, quotes and newlines; BOM present; parsing the output returns the input rows.
     - _Requirements: 6.7, 6.10, NFR 3.2_
-  - [ ] 4.2 Home_Dashboard
+  - [x] 4.2 Home_Dashboard
     - Rewrite `src/pages/AdminPage.tsx`, keeping the Brand_Band above the page: three queue panels (registered, referrers from the existing queue hook, write-ups from the existing pending-outcome hook), the Needs_Attention panel merging the three attention queries with a rule filter, and Today with the owner's email (or "You") from the existing accounts read. Each panel has its own loading, error ("unavailable") and empty state; links only, no mutation.
     - Tests: one rejected query shows "unavailable" in its panel and the other four render; empty queues show zero; links to the candidate record and the referrer page; the rule filter; no dashboard module imports `useMutation`; Hebrew and Arabic render right to left.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.5, 2.6, 2.9, 3.2, 3.4, 3.6, 7.6, NFR 3.1, NFR 4.1_
-  - [ ] 4.3 Pipeline_View
+  - [x] 4.3 Pipeline_View
     - `src/pages/AdminPipelinePage.tsx` at `/admin/pipeline` with a `navConfig.ts` entry: counts per state, board and table views (choice kept in `localStorage`), state filter, name search, "show declined", "Load more", rows linking to the candidate file, no transition control.
     - Tests: the choice survives a remount; counts stay correct while paging; the link target; RTL rendering.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, NFR 3.1_
-  - [ ] 4.4 Jobs_View
+  - [x] 4.4 Jobs_View
     - `src/pages/AdminJobsOverviewPage.tsx` at `/admin/jobs/overview` with a nav entry: the overview table through `DataTable`, source and status filters, sort by expiry and each count (count sorts disabled when counts are unavailable), expired mark, rows linking to `/admin/jobs/{id}/ranking`.
     - Tests: filters and sorts, counts unavailable, expired mark, link target.
     - _Requirements: 5.1, 5.2, 5.4, 5.5, 5.6, 7.6_
-  - [ ] 4.5 Analytics_View and CSV export
+  - [x] 4.5 Analytics_View and CSV export
     - `src/pages/AdminAnalyticsPage.tsx` at `/admin/analytics` with a nav entry: period picker (default twelve months), candidates per state, applications per status with Stale apart, placements per month as a bar list with printed values and a hidden table, median or "not enough data", referral jobs by submitted; one "Export CSV" per metric serialising exactly the rendered rows.
     - Tests: CSV content equals the rendered rows for each metric; the median's empty state; numbers present as text; RTL rendering.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, NFR 1.2, NFR 3.1, NFR 3.2, NFR 4.1_
