@@ -20,8 +20,9 @@ def test_revisions_form_one_linear_chain() -> None:
     # they must chain one after the other, never fork into two heads.
     script = ScriptDirectory.from_config(Config(str(SERVICE_DIR / "alembic.ini")))
     chain = [rev.revision for rev in script.walk_revisions()]
-    assert script.get_heads() == ["0011_audit_view_type_threads"]
+    assert script.get_heads() == ["0012_deletion_downstream_account"]
     assert chain == [
+        "0012_deletion_downstream_account",
         "0011_audit_view_type_threads",
         "0010_thread_timeline_events",
         "0009_thread_notification_state",
@@ -57,4 +58,4 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0011_audit_view_type_threads"
+    assert version == "0012_deletion_downstream_account"

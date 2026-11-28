@@ -29,7 +29,7 @@ Conventions for every task:
     - Every requested id answered, empty list when none; every status counts, Stale and closed included.
     - Tests: wrong or missing key 401 with no read; 101 ids 422; extra key 422; empty lists; Stale and Withdrawn counted; the OpenAPI path inventory updated.
     - _Requirements: 1.4, NFR 2.1_
-  - [ ] 1.2 Erasure request carries the account
+  - [x] 1.2 Erasure request carries the account
     - ai-matching-service `ErasureRequestIn` gains optional `account_identifier`; candidate-service's erasure client sends it. Old requests without the field still pass.
     - Tests: contract test in both services; a request without the field is accepted unchanged.
     - _Requirements: 5.5_

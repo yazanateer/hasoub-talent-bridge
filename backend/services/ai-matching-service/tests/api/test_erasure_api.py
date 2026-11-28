@@ -152,3 +152,42 @@ async def test_worker_skips_a_queued_job_for_an_erased_version(db_session: Async
     counts = await _artifact_counts(db_session, version)
     assert counts["raw_extraction"] == counts["structured_extraction"] == 0
     assert candidate.reports == []
+
+
+async def test_the_optional_account_identifier_is_accepted(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """job-alerts 1.2: the field is additive; the answer is the same with or without it."""
+    version = str(uuid.uuid4())
+    base = {"erasure_id": "e-acc", "record_id": "r-acc", "cv_version_ids": [version]}
+    without = await client.post("/erasure-requests", json=base)
+    with_account = await client.post(
+        "/erasure-requests", json={**base, "account_identifier": "acc-1"}
+    )
+    assert without.status_code == with_account.status_code == 200
+    assert without.json() == with_account.json()
+    assert await db_session.get(ErasedCvVersion, version) is not None
+
+
+@pytest.mark.parametrize("account", ["", "a" * 65, 7])
+async def test_a_malformed_account_identifier_is_refused(
+    client: AsyncClient, account: object
+) -> None:
+    body = {
+        "erasure_id": "e-bad",
+        "record_id": "r",
+        "cv_version_ids": [],
+        "account_identifier": account,
+    }
+    response = await client.post("/erasure-requests", json=body)
+    assert response.status_code == 422
+
+
+def test_the_candidate_service_body_matches_the_published_schema() -> None:
+    """Contract: the exact bodies candidate-service sends, with and without the field."""
+    from app.schemas.erasure import ErasureRequestIn
+
+    old = {"erasure_id": "e-1", "record_id": "r-1", "cv_version_ids": ["v1", "v2"]}
+    new = {**old, "account_identifier": "acc-2"}
+    assert ErasureRequestIn.model_validate(old).account_identifier is None
+    assert ErasureRequestIn.model_validate(new).account_identifier == "acc-2"

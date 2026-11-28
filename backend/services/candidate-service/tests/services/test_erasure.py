@@ -155,11 +155,14 @@ async def test_full_erasure_removes_every_marker_and_notifies(db_session: AsyncS
     [call] = env.ai.erasure_requests
     assert call.erasure_id == str(req) and call.record_id == str(rid)
     assert len(call.cv_version_ids) == 2
+    # The account goes downstream although the record was overwritten (job-alerts 1.2).
+    assert call.account_identifier == "me"
     [notice] = env.notifier.erasures
     assert notice.contact_email == MARKED_FIELDS["contact_email"] and notice.locale == "he"
     row = await db_session.get(DeletionRequest, req, populate_existing=True)
     assert row is not None and row.pending_notification_email is None
     assert row.downstream_cv_version_ids is None
+    assert row.downstream_account_identifier is None
     tombstone = await db_session.get(ErasureTombstone, rid)
     assert tombstone is not None
     assert (tombstone.fulfilled_by, tombstone.deletion_request_id) == ("admin-1", req)
@@ -205,6 +208,7 @@ async def test_ai_matching_down_then_retry_repeats_only_the_downstream_call(
     pending = await env.erasure.fulfil(session=ADMIN, request_id=req)
     assert pending.status is DeletionStatus.COMPLETED_PENDING_DOWNSTREAM
     assert pending.downstream_cv_version_ids and len(pending.downstream_cv_version_ids) == 2
+    assert pending.downstream_account_identifier == "me"
     assert MARK not in await env.dump(rid)  # local erasure is kept (13.7)
     assert env.notifier.erasures == []
 
@@ -215,7 +219,30 @@ async def test_ai_matching_down_then_retry_repeats_only_the_downstream_call(
     assert env.store.deleted == deleted_before  # files were not touched again
     assert len(env.ai.erasure_requests) == 2
     assert env.ai.erasure_requests[0] == env.ai.erasure_requests[1]
+    assert env.ai.erasure_requests[1].account_identifier == "me"
     assert len(env.notifier.erasures) == 1
+    row = await db_session.get(DeletionRequest, req, populate_existing=True)
+    assert row is not None and row.downstream_account_identifier is None
+
+
+async def test_a_request_pending_from_before_retries_without_the_account(
+    db_session: AsyncSession,
+) -> None:
+    """A request left pending before the column existed has no account: still retried."""
+    env = Env(db_session)
+    _, req = await env.seed()
+    env.ai.available = False
+    await env.erasure.fulfil(session=ADMIN, request_id=req)
+    row = await db_session.get(DeletionRequest, req, populate_existing=True)
+    assert row is not None
+    row.downstream_account_identifier = None
+    await db_session.commit()
+
+    env.ai.available = True
+    done = await env.erasure.retry(session=ADMIN, request_id=req)
+
+    assert done.status is DeletionStatus.COMPLETED
+    assert env.ai.erasure_requests[-1].account_identifier is None
 
 
 async def test_storage_failure_keeps_erasing_and_retry_finishes(db_session: AsyncSession) -> None:
