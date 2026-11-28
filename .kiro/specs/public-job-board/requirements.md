@@ -106,6 +106,11 @@ land back on it, so that I don't have to find it again.
    open their own home page, not the Return_Target.
 8. IF the Return_Target is not an address of this platform THEN THE Platform SHALL ignore
    it and open the account's home page.
+9. WHEN a Candidate who is not an Approved_Candidate and has a confirmed CV opens a Job or
+   their matches page THEN THE Platform SHALL show their Match band for the Job, as
+   approved Candidates see it, with the rule that a band is a guide and never a gate.
+10. IF a Candidate who is not an Approved_Candidate has no confirmed CV THEN THE Platform
+    SHALL show no Match and SHALL invite them to upload a CV.
 
 ### Requirement 4: What stays private
 
@@ -134,8 +139,8 @@ work, so that nothing I use today moves.
 1. WHEN a signed-in Candidate, Referrer or HL_Admin opens the front page THEN THE Platform
    SHALL show their role's home page as it does today.
 2. THE Platform SHALL keep every existing job page and rule for signed-in roles as
-   defined in referrers-and-jobs, except that Requirement 3.6 lets a not-yet-approved
-   Candidate read one Job's Public_Job_Fields.
+   defined in referrers-and-jobs, except that Requirements 3.6 and 3.9 let a
+   not-yet-approved Candidate read one Job's Public_Job_Fields and see their matches.
 
 ### Requirement 6: Languages, layout and search engines
 
@@ -181,11 +186,11 @@ language and readable on my phone.
 - Applying, asking for a referral or seeing matches without an account.
 - Company accounts.
 
-## Open Questions
+## Decisions
 
-1. **Referral jobs on the public board.** Proposed: yes, listed with "Referral
-   available", never with the Referrer or the link (1.3, 4.2). The alternative is to
-   show referral jobs only to signed-in Candidates.
-2. **Not-yet-approved Candidates.** Proposed: they may read a job's public details and
-   see that applying opens after approval (3.6), but they do not see matches yet. The
-   roadmap proposed letting them see matches; that can be added later.
+Answered by Tasnem on 2026-11-28:
+
+1. **Referral jobs on the public board:** yes, listed with "Referral available", never with
+   the Referrer or the link (1.3, 4.2).
+2. **Not-yet-approved Candidates see their matches:** yes, once their CV is confirmed
+   (3.9, 3.10). Applying still opens only after HL approval (3.6).
