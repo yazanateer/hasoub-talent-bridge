@@ -70,7 +70,7 @@ Conventions for every task:
     - Template `backend/shared/shared/email/templates/job_alert/` in en, ar and he, plain text with a one-line subject (amended 2026-11-28: the shared capability is plain text only, see design); `JobAlertNotifier` in `app/services/job_alert_email.py`; the `hasoub-shared-notifications` dependency and the SQL delivery store with its migration.
     - Tests: each locale renders with its direction; no digit score; the guide sentence present; links to the job, the matches page, the Stop_Link and the account page; the context has no note, write-up, assessment or other-candidate field.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, NFR 3.1, NFR 3.2_
-  - [ ] 3.4 Send step and the run
+  - [x] 3.4 Send step and the run
     - `JobAlertRunService.run(day)`: batches, applied check, unique alert row, pick up to ten by score still Recommended and Open, contact read, send, record sent or failed; run row finished with counts.
     - Tests: one email with all jobs by score, at most ten and the "more" count (2.2, 2.5); none, no email (2.3); applied, paused, closed, demoted jobs not sent (1.3, 1.4, 1.5); reopened job sent (1.7); a job is never sent twice (1.2); off from the next run (4.3); failed send keeps items pending and they go out next run (5.2); run repeated sends nothing more (5.3); a missed day catches up with one email (2.6); peers down skip the batch; only candidates are alerted (5.4); logs have no email or name.
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 4.3, 5.1, 5.2, 5.3, 5.4, NFR 1.2, NFR 2.2_
