@@ -28,15 +28,18 @@ const EXPECTED = {
   ],
   HL_Admin: [
     "admin.home",
+    "admin.pipeline",
     "admin.new-registrations",
     "admin.review",
     "admin.candidates",
     "admin.scheduling",
     "admin.jobs",
+    "admin.jobs-overview",
     "admin.referrers",
     "admin.applications",
     "admin.search",
     "admin.skills",
+    "admin.analytics",
     "admin.deletion-requests",
   ],
   Referrer: [
