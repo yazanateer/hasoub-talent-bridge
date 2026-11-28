@@ -22,12 +22,12 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. job-service: the public read API
-  - [ ] 1.1 Public schemas and the rate limiter
+- [x] 1. job-service: the public read API
+  - [x] 1.1 Public schemas and the rate limiter
     - `app/schemas/job_public.py` with `JobPublicRead` and `JobPublicListItem` as in the design; `app/core/rate_limit.py` (fixed window per client address, bounded and pruned, trusted proxy hops); settings `PUBLIC_JOBS_RATE_LIMIT_PER_MINUTE` and `PUBLIC_JOBS_TRUSTED_PROXY_HOPS` in `Settings` and `.env.example`.
     - Tests: schema field sets are exactly the public fields; `referral_available` from the source; limiter allows up to the limit, refuses after, resets next minute, prunes, honours trusted hops only.
     - _Requirements: 4.1, 4.2, 4.5_
-  - [ ] 1.2 PublicJobService and routes
+  - [x] 1.2 PublicJobService and routes
     - `app/services/public_jobs.py` reusing the open predicate and keyset paging of `job_queries`; filters `q`, `location`, `is_remote`, `seniority`; router `app/api/public_jobs.py` at `/public/jobs` with the rate-limit dependency, `Cache-Control`, no query string in the access log; included in `app/api/router.py`.
     - Integration tests: only Open, unexpired jobs, newest first, stable paging; each filter and the search; 404 `job_not_open` for paused, closed, expired and unknown; response keys exact for an HL job and a Referral job; works with no `Authorization` and ignores one; no `Set-Cookie`; 429 with `Retry-After`; OpenAPI inventory updated.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.3, 2.4, 4.1, 4.2, 4.3, 4.4, 4.5, NFR 2.1, NFR 2.2_

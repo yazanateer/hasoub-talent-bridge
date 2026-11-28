@@ -95,6 +95,11 @@ class Settings(BaseSettings, EmailSettings):
     application_service_base_url: str = "http://localhost:8004"
     application_internal_api_key: str = DEV_APPLICATION_INTERNAL_API_KEY
 
+    # Public job board (public-job-board 4.5): requests per client address per
+    # minute on /public/jobs*, and how many X-Forwarded-For hops to trust.
+    public_jobs_rate_limit_per_minute: int = Field(default=120, gt=0)
+    public_jobs_trusted_proxy_hops: int = Field(default=0, ge=0)
+
     # Expiry sweep (referrers-and-jobs 9.2).
     expiry_sweep_trigger: str = "local"
     expiry_sweep_interval_seconds: int = Field(default=300, gt=0)
