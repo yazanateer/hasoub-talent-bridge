@@ -21,6 +21,9 @@ class World:
     jobs: dict[str, dict[str, Any]] = field(default_factory=dict)
     applications: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
     threads: dict[str, dict[str, Any]] = field(default_factory=dict)
+    course_links: list[dict[str, Any]] = field(default_factory=list)
+    # False: no insights refresh has run, as before the match worker gets to it.
+    insights_computed: bool = True
     creates: list[str] = field(default_factory=list)
     password: str = "demo-local-only-2026"
 
@@ -202,6 +205,25 @@ def handler(world: World) -> httpx.MockTransport:
                 return _json(200, [{"job": {"job_id": j}} for j in world.jobs])
             if path.endswith("/ranking"):
                 return _json(404, {"error": {"code": "not_found"}})
+            if path == "/admin/insights/course-links" and method == "GET":
+                return _json(200, world.course_links)
+            if path == "/admin/insights/course-links" and method == "POST":
+                link = {"id": str(uuid.uuid4()), **body}
+                world.course_links.append(link)
+                return _json(201, link)
+            if path == "/admin/insights/skills":
+                skills = sorted(
+                    {s.lower() for j in world.jobs.values() for s in j["required_skills"]}
+                )
+                return _json(
+                    200,
+                    {
+                        "skills": [{"skill": s} for s in skills],
+                        "open_jobs": len(world.jobs),
+                        "eligible_candidates": 2,
+                        "computed_at": "2026-11-28T12:00:00Z" if world.insights_computed else None,
+                    },
+                )
         return _json(500, {"error": {"code": "unhandled", "path": path}})
 
     return httpx.MockTransport(handle)

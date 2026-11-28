@@ -20,8 +20,11 @@ from demo.dataset import (
     ACTIVE,
     ADMIN_EMAIL,
     CANDIDATES,
+    COURSE_LINKS,
     DECLINE_MESSAGE,
+    HL_JOB_SKILLS,
     HL_JOB_TITLE,
+    REFERRAL_JOB_SKILLS,
     REFERRAL_JOB_TITLE,
     REFERRERS,
     STRONG,
@@ -329,7 +332,10 @@ def ensure_confirmed_cv(
         report.note(f"Candidate {candidate.spec.email}: CV confirmed", created=True)
 
 
-def _job_body(title: str, link: str) -> dict[str, Any]:
+def _job_body(
+    title: str, link: str, skills: tuple[tuple[str, ...], tuple[str, ...]]
+) -> dict[str, Any]:
+    required, nice = skills
     return {
         "title": title,
         "company_name": "Example Cloud Ltd",
@@ -341,8 +347,8 @@ def _job_body(title: str, link: str) -> dict[str, Any]:
             "Build and run Python services with FastAPI and PostgreSQL. You will design "
             "REST APIs, own database schemas and improve CI."
         ),
-        "required_skills": ["Python", "FastAPI", "PostgreSQL"],
-        "nice_to_have_skills": ["Docker", "React"],
+        "required_skills": list(required),
+        "nice_to_have_skills": list(nice),
         "application_link": link,
         "expiry_date": (date.today() + timedelta(days=60)).isoformat(),
     }
@@ -360,7 +366,9 @@ def ensure_jobs(
         hl = expect(
             services.job.post(
                 "/admin/jobs",
-                json=_job_body(HL_JOB_TITLE, "https://careers.example.org/jobs/backend-demo"),
+                json=_job_body(
+                    HL_JOB_TITLE, "https://careers.example.org/jobs/backend-demo", HL_JOB_SKILLS
+                ),
                 headers=admin,
             ),
             "post the demo HL job",
@@ -374,7 +382,9 @@ def ensure_jobs(
             services.job.post(
                 "/referrer/jobs",
                 json=_job_body(
-                    REFERRAL_JOB_TITLE, "https://careers.example.org/jobs/platform-demo"
+                    REFERRAL_JOB_TITLE,
+                    "https://careers.example.org/jobs/platform-demo",
+                    REFERRAL_JOB_SKILLS,
                 ),
                 headers=referrer,
             ),
@@ -484,6 +494,69 @@ def ensure_matches(
     )
 
 
+def ensure_course_links(services: Services, admin: Headers, report: Report) -> None:
+    """Two example Course_Links (skill-gap-insights 6.1), each created once."""
+    existing = expect(
+        services.ai.get("/admin/insights/course-links", headers=admin), "list course links"
+    )
+    present = {(link["skill"], link["title"]) for link in existing}
+    for link in COURSE_LINKS:
+        if (link.skill, link.title) in present:
+            continue
+        expect(
+            services.ai.post(
+                "/admin/insights/course-links",
+                json={"skill": link.skill, "title": link.title, "url": link.url},
+                headers=admin,
+            ),
+            f"add the demo course link for {link.skill}",
+            201,
+        )
+        report.note(f"Course link '{link.title}' for {link.skill}", created=True)
+
+
+def ensure_community_insights(
+    services: Services,
+    admin: Headers,
+    job_id: str,
+    wait_seconds: float,
+    sleep: Sleep,
+    report: Report,
+) -> None:
+    """Wait for a Community_Insights refresh to have run (skill-gap-insights 6.1).
+
+    The match worker schedules one INSIGHTS_REFRESH after the match tasks the
+    seed caused, and the reconciler schedules one on every pass; there is no
+    public route that runs one. If none has run within the wait, a ranking
+    recompute schedules match tasks again, and with them a refresh.
+    """
+
+    def computed() -> dict[str, Any] | None:
+        response = services.ai.get("/admin/insights/skills", params={"lang": "en"}, headers=admin)
+        body = response.json() if response.status_code == 200 else {}
+        if isinstance(body, dict) and body.get("computed_at") and body.get("skills"):
+            return body
+        return None
+
+    for attempt in range(2):
+        deadline = time.monotonic() + wait_seconds
+        while time.monotonic() < deadline:
+            found = computed()
+            if found:
+                report.note(
+                    f"Community insights: {len(found['skills'])} skills, "
+                    f"{found['open_jobs']} open jobs, {found['eligible_candidates']} candidates"
+                )
+                return
+            sleep(3)
+        if attempt == 0:
+            services.ai.post(f"/admin/jobs/{job_id}/ranking/recompute", headers=admin)
+    raise StepFailed(
+        "community insights were not computed: check that ai-matching-service's match "
+        "worker is running (MATCH_QUEUE_KIND) and its logs."
+    )
+
+
 def seed(
     services: Services,
     config: DemoConfig,
@@ -506,4 +579,6 @@ def seed(
     ensure_thread(services, admin, active, report)
     ensure_matches(services, admin, active, hl_job, config.wait_seconds, sleep, report)
     ensure_matches(services, admin, strong, hl_job, config.wait_seconds, sleep, report)
+    ensure_course_links(services, admin, report)
+    ensure_community_insights(services, admin, referral_job, config.wait_seconds, sleep, report)
     return report

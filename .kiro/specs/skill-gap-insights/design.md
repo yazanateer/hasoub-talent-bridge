@@ -429,7 +429,10 @@ The community path is the same shape with `CommunityStatsService.read()` over
   - Human_Only_Notes: the insights code reads no notes table or client; a test asserts the module
     imports nothing from `app/clients/notes.py` (6.5).
   - Performance: 1,000 Candidates and 500 Jobs seeded; `/insights/me` under 2 s and
-    `/admin/insights/skills` under 3 s on a development laptop (NFR 1).
+    `/admin/insights/skills` under 3 s on a development laptop (NFR 1). The 500,000 stored
+    results are generated inside Postgres, then one refresh runs. Generating them takes far
+    longer than the checks, so the test is marked `performance` and runs only with
+    `RUN_PERFORMANCE_TESTS=1` (`uv run pytest -m performance -s`), not on every CI run.
 - **Frontend (Vitest):** pages render the four candidate states and the admin table; hidden
   counts show the "under 5" text; sorting; course link form errors; every count is text; a test
   over `insights.*` in all three languages fails if a string promises acceptance, an interview, a
@@ -437,6 +440,12 @@ The community path is the same shape with `CommunityStatsService.read()` over
   RTL snapshot in Arabic and Hebrew; layout at 360 px (NFR 2).
 - **Manual:** run in Local_Mode with the demo seed and check both pages in Arabic on a phone
   width (NFR 2, NFR 3).
+- **Demo seed** (`backend/demo`, public contracts only): the demo CV shows every skill of the
+  HL demo Job, so the referral demo Job asks for Kubernetes and AWS (and Terraform as a plus),
+  which gives demo Candidates real gaps. The seed adds two example Course_Links for those skills
+  through `POST /admin/insights/course-links`. No public route runs a refresh, so the seed waits
+  for the one the match worker schedules after the seed's match tasks, and asks for a ranking
+  recompute once if none has run within the wait.
 
 ## Requirements Traceability
 
