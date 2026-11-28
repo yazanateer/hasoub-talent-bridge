@@ -90,7 +90,7 @@ Conventions for every task:
     - _Requirements: 4.2, 4.5, NFR 3.1_
 
 - [ ] 5. Cross-service checks and wiring
-  - [ ] 5.1 End-to-end test
+  - [x] 5.1 End-to-end test
     - In `backend/tests/e2e`: a job created after launch that scores Recommended reaches the local mail sink in the candidate's language; its Stop_Link turns alerts off and the next run sends nothing.
     - _Requirements: 1.1, 3.2, 4.2, 4.3_
   - [ ] 5.2 Performance check and wiring

@@ -19,7 +19,7 @@ Logs carry account identifiers and counts only, never an email or a name (NFR 2.
 import asyncio
 import logging
 import uuid
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
@@ -146,20 +146,48 @@ class JobAlertRunService:
         whole tick and released before it returns.
         """
         now = self._clock()
+
+        async def due_run() -> RunOutcome | None:
+            await self.baseline()
+            day = business_date(now, timezone)
+            if not run_is_due(now, timezone, run_time, await self._finished(day)):
+                return None
+            return await self.run(day)
+
+        return await self._locked(due_run)
+
+    async def run_now(self, day: date, *, baseline: bool = False) -> RunOutcome | None:
+        """Run ``day`` now, whatever the time (the operator command ``job-alerts-run``).
+
+        Under the same advisory lock as the tick, so it never races a dispatcher;
+        None when another run holds the lock. ``baseline`` runs the one-time
+        baseline first (a no-op once done). Repeating a day sends nothing more
+        (5.3), so a missed or failed day can be run again safely.
+        """
+
+        async def forced_run() -> RunOutcome:
+            if baseline:
+                await self.baseline()
+            return await self.run(day)
+
+        return await self._locked(forced_run)
+
+    async def _locked[T](self, work: Callable[[], Awaitable[T]]) -> T | None:
+        """``work`` under the run's advisory lock, on a connection of its own; None if taken.
+
+        The lock is a session lock: it belongs to the connection that took it. So it
+        is released on that same connection before the session ends its transaction;
+        ending it first would hand the connection back to the pool still holding the
+        lock, and the release would run on another connection and do nothing.
+        """
         async with self._sessions() as lock:
             if not await lock.scalar(select(func.pg_try_advisory_lock(RUN_LOCK_KEY))):
                 await lock.rollback()
                 return None
             try:
-                await self.baseline()
-                day = business_date(now, timezone)
-                if not run_is_due(now, timezone, run_time, await self._finished(day)):
-                    return None
-                return await self.run(day)
+                return await work()
             finally:
-                await lock.rollback()
-                await lock.scalar(select(func.pg_advisory_unlock(RUN_LOCK_KEY)))
-                await lock.commit()
+                await _release(lock)
 
     async def _finished(self, day: date) -> bool:
         async with self._sessions() as db:
@@ -496,6 +524,18 @@ class JobAlertRunService:
                     .values(state="failed", job_ids=job_ids)
                 )
             await db.commit()
+
+
+async def _release(lock: AsyncSession) -> None:
+    """Release the run lock on the connection that holds it, or close that connection."""
+    try:
+        await lock.scalar(select(func.pg_advisory_unlock(RUN_LOCK_KEY)))
+        await lock.commit()
+    except Exception:
+        # Closing the connection releases every lock it holds; never leave one behind.
+        logger.exception("job alert run lock not released; closing its connection")
+        connection = await lock.connection()
+        await connection.invalidate()
 
 
 async def _insert_items(db: AsyncSession, pairs: Select[str, str, str, datetime]) -> int:
