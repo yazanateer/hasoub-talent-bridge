@@ -3,7 +3,7 @@
 import pytest
 
 from demo import seed as seed_module
-from demo.client import Services
+from demo.client import Services, StepFailed
 from demo.config import load_config
 from demo.dataset import ADMIN_EMAIL, CANDIDATES, REFERRERS
 from tests.fake_services import World, handler
@@ -44,6 +44,11 @@ def test_seed_twice_creates_the_dataset_once(world: World) -> None:
         "Pending_Approval",
     }
     assert sorted(a["status"] for a in world.applications.values()) == ["Interested", "Submitted"]
+    # Two course links, for skills the referral job asks for and the demo CV lacks.
+    assert sorted(link["skill"] for link in world.course_links) == ["aws", "kubernetes"]
+    referral = next(j for j in world.jobs.values() if "referral" in j["title"])
+    assert {"Kubernetes", "AWS"} <= set(referral["required_skills"])
+    assert "Community insights:" in " ".join(first.lines)
 
     world.creates.clear()
     second = seed_module.seed(services, services.config, sleep=lambda _: None)
@@ -56,6 +61,7 @@ def test_seed_twice_creates_the_dataset_once(world: World) -> None:
         len(world.applications),
         len(world.threads),
     )
+    assert len(world.course_links) == 2
 
 
 def test_dataset_uses_documentation_addresses_and_three_scripts() -> None:
@@ -84,3 +90,14 @@ def test_the_strong_candidate_is_approved_and_shows_the_hl_jobs_skills_in_contex
     assert STRONG.summary is not None
     for skill in ("Python", "FastAPI", "PostgreSQL"):  # the HL demo job's required skills
         assert skill in STRONG.summary
+
+
+def test_seed_asks_for_a_recompute_once_then_names_the_missing_refresh(world: World) -> None:
+    world.insights_computed = False
+    services = _services(world)
+
+    with pytest.raises(StepFailed, match="community insights were not computed"):
+        seed_module.seed(services, services.config, sleep=lambda _: None)
+
+    recomputes = [c for c in world.creates if c.endswith("/ranking/recompute")]
+    assert len(recomputes) == 1

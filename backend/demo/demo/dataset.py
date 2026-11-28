@@ -98,6 +98,32 @@ REFERRERS = (
 
 HL_JOB_TITLE = "Backend Engineer (Python) - demo"
 REFERRAL_JOB_TITLE = "Platform Engineer - demo referral"
+# The demo CV shows every skill of the HL job. The referral job also asks for
+# skills it does not show, so Skill_Insights has gaps to show (skill-gap-insights).
+HL_JOB_SKILLS = (("Python", "FastAPI", "PostgreSQL"), ("Docker", "React"))
+REFERRAL_JOB_SKILLS = (("Python", "Kubernetes", "AWS"), ("Docker", "Terraform"))
+
+
+@dataclass(frozen=True)
+class DemoCourseLink:
+    skill: str
+    title: str
+    url: str
+
+
+# Example HasoubLabs courses for two of those gaps, on the documentation domain.
+COURSE_LINKS = (
+    DemoCourseLink(
+        "kubernetes",
+        "Kubernetes basics (demo workshop)",
+        "https://courses.example.org/kubernetes-basics",
+    ),
+    DemoCourseLink(
+        "aws",
+        "AWS for developers (demo course)",
+        "https://courses.example.org/aws-for-developers",
+    ),
+)
 THREAD_SUBJECT = "Welcome to Hasoub Talent Bridge"
 DECLINE_MESSAGE = (
     "Thank you for registering. We cannot offer a place right now; you may register "

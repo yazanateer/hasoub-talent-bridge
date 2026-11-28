@@ -27,6 +27,10 @@ requires_db = pytest.mark.skipif(
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "integration: marks tests that require a database")
+    config.addinivalue_line(
+        "markers",
+        "performance: full-size timing checks; run with RUN_PERFORMANCE_TESTS=1 -m performance",
+    )
 
 
 @pytest.fixture

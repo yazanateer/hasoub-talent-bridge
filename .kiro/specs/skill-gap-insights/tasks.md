@@ -93,7 +93,7 @@ Conventions for every task:
     - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.7, 5.1, 5.2, 5.3_
 
 - [ ] 6. Demo and wiring
-  - [ ] 6.1 Add demo data and the performance check
+  - [x] 6.1 Add demo data and the performance check
     - The demo seed adds two example Course_Links and runs one `INSIGHTS_REFRESH`, so both pages show data in Local_Mode; a marked performance test seeds 1,000 Eligible_Candidates and 500 Open_Jobs and asserts `/insights/me` under 2 s and `/admin/insights/skills` under 3 s.
     - _Requirements: 5.1, NFR 1, NFR 3_
   - [ ] 6.2 Wire everything together
