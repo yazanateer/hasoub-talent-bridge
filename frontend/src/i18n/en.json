@@ -635,6 +635,93 @@
       "jobUnknown": "Job"
     }
   },
+  "insights": {
+    "candidate": {
+      "title": "Skills to learn next",
+      "intro": "Skills that open jobs ask for and that your confirmed details do not show yet, the most requested first.",
+      "honesty": "Add a skill to your CV only after you have real experience with it, then confirm the updated CV.",
+      "applyAnyJob": "You can apply to any job, whatever your score.",
+      "basedOn": "Open jobs counted: {{count}}",
+      "computedAt": "Last computed: {{date}}",
+      "updating": "Some of these results are being updated.",
+      "empty": "The open jobs show no missing skills for your profile.",
+      "notApproved": "Your skill insights appear here once HasoubLabs has approved your registration.",
+      "notConfirmed": "Review and confirm your CV first. The insights use only the details you have confirmed.",
+      "reviewCv": "Go to your CV",
+      "requiredJobs": "Jobs that require it: {{count}}",
+      "niceToHaveJobs": "Jobs where it is a plus: {{count}}",
+      "bandLift": "Estimate: jobs that would move to a higher band: {{count}}",
+      "bandLiftUnavailable": "Estimate not available for this skill",
+      "estimateNote": "An estimate of the band only, worked out with the same rules as your scores.",
+      "showJobs": "Show the jobs for {{skill}}",
+      "hideJobs": "Hide the jobs for {{skill}}",
+      "severity": {
+        "required": "Required",
+        "nice_to_have": "Nice to have"
+      },
+      "score": "Your score: {{score}} / 100",
+      "band": "Band: {{band}}",
+      "bandIfShown": "With this skill shown: {{band}}",
+      "bandIfShownUnavailable": "With this skill shown: not available",
+      "openJob": "Open the job",
+      "courses": "Courses and workshops from HasoubLabs"
+    },
+    "admin": {
+      "title": "Skills across the community",
+      "intro": "Which skills the open jobs ask for, and how many eligible candidates do not show them. No candidate is named.",
+      "basedOn": "Open jobs: {{jobs}}. Eligible candidates: {{candidates}}.",
+      "computedAt": "Last computed: {{date}}",
+      "notComputed": "Not computed yet.",
+      "updating": "These numbers are being updated.",
+      "empty": "No open job asks for a skill yet.",
+      "belowThreshold": "under {{threshold}}",
+      "belowThresholdHint": "Counts from 1 to {{max}} are hidden so that no candidate can be identified.",
+      "sortBy": "Sort by",
+      "columns": {
+        "skill": "Skill",
+        "jobsRequired": "Jobs: required",
+        "jobsNiceToHave": "Jobs: nice to have",
+        "candidatesRequiredGap": "Candidates missing it (required)",
+        "candidatesAnyGap": "Candidates missing it (any)",
+        "candidatesHave": "Candidates who show it"
+      },
+      "showJobs": "Show the jobs for {{skill}}",
+      "hideJobs": "Hide the jobs for {{skill}}",
+      "jobsTitle": "Open jobs asking for {{skill}}",
+      "noJobs": "No open job asks for this skill now."
+    },
+    "courseLinks": {
+      "title": "Course links",
+      "intro": "Link a HasoubLabs course or workshop to a skill. Candidates missing that skill see it. At most {{limit}} links per skill.",
+      "empty": "No course links yet.",
+      "skill": "Skill",
+      "linkTitle": "Title",
+      "url": "Address",
+      "urlHint": "A full address starting with https://",
+      "add": "Add a course link",
+      "edit": "Edit",
+      "remove": "Remove",
+      "save": "Save",
+      "cancel": "Cancel",
+      "removeTitle": "Remove this course link?",
+      "removeBody": "“{{title}}” will no longer be shown for {{skill}}. The change is recorded.",
+      "added": "Course link added.",
+      "saved": "Course link saved.",
+      "removed": "Course link removed.",
+      "errors": {
+        "not_https": "The address must start with https://.",
+        "no_host": "The address must include a site name.",
+        "has_user_info": "The address must not include a user name or password.",
+        "too_long": "The address is too long. Use at most 2,048 characters.",
+        "malformed": "This is not a valid address.",
+        "unknownSkill": "No known skill or open job has this name.",
+        "title": "The title must be 1 to 120 characters.",
+        "tooMany": "This skill already has {{limit}} course links, the most allowed.",
+        "notFound": "This course link no longer exists.",
+        "generic": "The change was not saved. Try again."
+      }
+    }
+  },
   "referrer": {
     "profile": {
       "title": "Your referrer profile",
