@@ -225,6 +225,35 @@ describe("Home_Dashboard (admin-dashboard-and-analytics 1, 2, 3)", () => {
     );
   });
 
+  it("names the format of each meeting whose write-up is due", async () => {
+    // A scheduling meeting's format is { kind, detail }, unlike Today's kind-only rows.
+    scheduling.fetchPendingOutcome.mockResolvedValue([
+      {
+        id: "m9",
+        record_id: "r9",
+        status: "Held",
+        start: "2026-11-27T09:00:00Z",
+        duration_minutes: 30,
+        format: { kind: "phone", detail: "+972 50 000 0000" },
+        owner_admin_account_id: "admin-me",
+        cancel_reason: null,
+        cancelled_by_role: null,
+        reschedule_requests: [],
+        outcome: null,
+      },
+    ] as unknown as Awaited<
+      ReturnType<typeof schedulingApi.fetchPendingOutcome>
+    >);
+    renderWithProviders(<App />, "/admin");
+
+    const writeUps = await screen.findByTestId("queue-write-ups");
+    await waitFor(() => expect(writeUps).toHaveTextContent("Phone call"));
+    expect(writeUps).not.toHaveTextContent("[object Object]");
+    expect(writeUps).not.toHaveTextContent("scheduling.format");
+    // The phone number is the meeting's detail; the dashboard shows the kind only.
+    expect(writeUps).not.toHaveTextContent("+972");
+  });
+
   it("shows zeros and empty states when nothing is waiting", async () => {
     dashboard.fetchRegisteredQueue.mockResolvedValue([]);
     referrers.fetchApprovalQueue.mockResolvedValue([]);
