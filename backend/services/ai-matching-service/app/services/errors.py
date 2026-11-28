@@ -5,6 +5,7 @@ The API layer maps each to one HTTP status and the shared error envelope
 FastAPI. Messages are fixed strings that never embed an internal address.
 """
 
+from datetime import datetime
 from typing import Any
 
 
@@ -123,3 +124,63 @@ class TooManyCourseLinks(ServiceError):
     @property
     def detail(self) -> dict[str, Any]:
         return {"limit": self.limit}
+
+
+# --- ai-help-assistant ------------------------------------------------------------
+
+
+class AssistantDisabled(ServiceError):
+    """404: the Assistant is switched off (ASSISTANT_ENABLED=false) (5.5)."""
+
+    code = "assistant_disabled"
+    message = "The assistant is not available."
+
+
+class QuestionEmptyError(ServiceError):
+    """422: a Question with no text after trimming (5.4)."""
+
+    code = "question_empty"
+    message = "Write a question first."
+
+    def __init__(self) -> None:
+        super().__init__(field="question")
+
+
+class QuestionTooLongError(ServiceError):
+    """422: a Question longer than ASSISTANT_QUESTION_MAX_CHARS (5.4)."""
+
+    code = "question_too_long"
+    message = "The question is too long."
+
+    def __init__(self, *, max_chars: int) -> None:
+        super().__init__(field="question")
+        self.max_chars = max_chars
+
+    @property
+    def detail(self) -> dict[str, Any]:
+        return {"max_chars": self.max_chars}
+
+
+class DailyLimitReachedError(ServiceError):
+    """429: the account asked its daily number of Questions (5.3).
+
+    ``detail.retry_after`` is the next local midnight, when the allowance renews.
+    """
+
+    code = "daily_limit_reached"
+    message = "You have asked all your questions for today."
+
+    def __init__(self, *, retry_after: datetime) -> None:
+        super().__init__()
+        self.retry_after = retry_after
+
+    @property
+    def detail(self) -> dict[str, Any]:
+        return {"retry_after": self.retry_after.isoformat()}
+
+
+class AssistantUnavailable(ServiceError):
+    """503: the model failed or exceeded its timeout; the Question still counts (8.1)."""
+
+    code = "assistant_unavailable"
+    message = "The assistant cannot answer right now. Try again shortly."

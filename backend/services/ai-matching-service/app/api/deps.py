@@ -42,6 +42,8 @@ from app.wiring import (
 )
 
 _bearer = HTTPBearer(auto_error=False, description="Access token issued by identity-service")
+# The same scheme for a route that also forwards the caller's token (the Assistant).
+bearer = _bearer
 
 
 def get_queue(request: Request) -> JobQueue:

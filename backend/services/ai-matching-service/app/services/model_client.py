@@ -590,8 +590,9 @@ class StubModelClient:
         ]
         chosen = [topic for _, _, topic in sorted(scored, key=lambda item: (-item[0], item[1]))]
         # "What is..." is in most Questions; general help joins only when nothing
-        # more specific was asked.
-        if chosen and chosen[0] is not Topic.HOW_IT_WORKS and Topic.HOW_IT_WORKS in chosen:
+        # more specific was asked, also when it ties with a specific topic and the
+        # topic order puts it first ("What is my status?").
+        if Topic.HOW_IT_WORKS in chosen and len(chosen) > 1:
             chosen.remove(Topic.HOW_IT_WORKS)
         chosen = chosen[:MAX_TOPICS]
         action = max(

@@ -12,20 +12,25 @@ from fastapi.responses import JSONResponse
 
 from app.schemas.errors import ErrorBody, ErrorResponse
 from app.services.errors import (
+    AssistantDisabled,
+    AssistantUnavailable,
     AuthenticationRequired,
     BelowThresholdConfirmation,
+    DailyLimitReachedError,
     DependencyUnavailable,
     Forbidden,
     InvalidCourseTitle,
     InvalidCourseUrl,
     NotFound,
+    QuestionEmptyError,
+    QuestionTooLongError,
     ServiceError,
     TooManyCourseLinks,
     UnknownSkill,
 )
 
 # Routes with these tags answer request validation errors in the envelope.
-_ENVELOPE_TAGS = frozenset({"matching", "insights", "job-alerts"})
+_ENVELOPE_TAGS = frozenset({"matching", "insights", "job-alerts", "assistant"})
 
 _STATUS: list[tuple[type[ServiceError], int]] = [
     (AuthenticationRequired, status.HTTP_401_UNAUTHORIZED),
@@ -38,6 +43,12 @@ _STATUS: list[tuple[type[ServiceError], int]] = [
     (UnknownSkill, status.HTTP_422_UNPROCESSABLE_CONTENT),
     (TooManyCourseLinks, status.HTTP_409_CONFLICT),
     (DependencyUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
+    # ai-help-assistant, "Error Handling"
+    (AssistantDisabled, status.HTTP_404_NOT_FOUND),
+    (QuestionEmptyError, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    (QuestionTooLongError, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    (DailyLimitReachedError, status.HTTP_429_TOO_MANY_REQUESTS),
+    (AssistantUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE),
 ]
 
 
