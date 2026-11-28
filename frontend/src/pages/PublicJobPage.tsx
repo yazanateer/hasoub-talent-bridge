@@ -31,7 +31,8 @@ export function PublicJobPage() {
   const { jobId } = useParams();
   const navigate = useNavigate();
   const { session, isLoading } = useSession();
-  const job = usePublicJob(session ? undefined : jobId);
+  // Asked only for a Visitor: a signed-in user is sent elsewhere (3.7).
+  const job = usePublicJob(isLoading || session ? undefined : jobId);
 
   if (isLoading) return <LoadingState />;
   if (session) {

@@ -139,8 +139,7 @@ describe("PublicJobBoard", () => {
     expect(
       await screen.findByRole("heading", { name: "وظائف مفتوحة" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Engineer 1" }).closest("[dir]"),
-    ).toHaveAttribute("dir", "auto");
+    const link = await screen.findByRole("link", { name: "Engineer 1" });
+    expect(link.querySelector("[dir]")).toHaveAttribute("dir", "auto");
   });
 });

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n";
@@ -78,7 +78,9 @@ describe("PublicJobPage", () => {
     for (const link of screen.queryAllByRole("link")) {
       expect(link.getAttribute("href") ?? "").not.toMatch(/^https?:/);
     }
-    expect(document.title).toContain("Backend Engineer · Acme");
+    await waitFor(() =>
+      expect(document.title).toContain("Backend Engineer · Acme"),
+    );
   });
 
   it.each([
