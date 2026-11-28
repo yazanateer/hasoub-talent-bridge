@@ -150,6 +150,9 @@ class Stack:
     frontend: str
     # Each service's uvicorn process, so a test can stop one (admin-dashboard 5.1).
     processes: dict[str, "subprocess.Popen[bytes]"] = field(default_factory=dict)
+    # The environment each service runs with, so a test can run that service's
+    # operator command with the same settings (job-alerts 5.1).
+    envs: dict[str, dict[str, str]] = field(default_factory=dict)
 
     def __getattr__(self, name: str) -> httpx.Client:
         clients = self.__dict__.get("clients", {})
@@ -180,6 +183,21 @@ class Stack:
         )
         response.raise_for_status()
         return dict(response.json())
+
+    def run_cli(self, service: str, *args: str) -> str:
+        """Run ``python -m app.cli <args>`` in ``service`` with its own settings; its stdout."""
+        result = subprocess.run(
+            ["uv", "run", "python", "-m", "app.cli", *args],
+            cwd=SERVICES_DIR / SERVICE_DIRS[service],
+            env=self.envs[service],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=300,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"app.cli {' '.join(args)} failed:\n{result.stderr[-2000:]}")
+        return result.stdout
 
     def hl_recipients(self) -> list[dict[str, str]]:
         response = self.clients["identity"].get(
@@ -276,12 +294,14 @@ def start_stack(
     }
     processes: list[subprocess.Popen[bytes]] = []
     by_service: dict[str, subprocess.Popen[bytes]] = {}
+    service_envs: dict[str, dict[str, str]] = {}
     clients: dict[str, httpx.Client] = {}
     try:
         for svc in services:
             cwd = SERVICES_DIR / SERVICE_DIRS[svc]
             documented = env_example(cwd) if from_env_example else {}
             env = {**documented, **common, **envs.get(svc, {}), "DATABASE_URL": urls[svc]}
+            service_envs[svc] = env
             run(["uv", "run", "alembic", "upgrade", "head"], cwd, env)
             if svc == "identity" and seed_admin:
                 run(["uv", "run", "python", "-m", "app.cli", "seed-admin"], cwd, env)
@@ -299,7 +319,12 @@ def start_stack(
             svc: httpx.Client(base_url=base_url(port), timeout=20) for svc, port in ports.items()
         }
         yield Stack(
-            clients=clients, ports=ports, smtp=catcher, frontend=frontend, processes=by_service
+            clients=clients,
+            ports=ports,
+            smtp=catcher,
+            frontend=frontend,
+            processes=by_service,
+            envs=service_envs,
         )
     finally:
         for client in clients.values():

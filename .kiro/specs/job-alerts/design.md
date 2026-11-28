@@ -169,6 +169,18 @@ class JobAlertRunService:
 Runs outside any request; opens its own sessions; never holds a transaction across a
 peer call (the convention of the other services).
 
+### Operator command (`python -m app.cli job-alerts-run`)
+
+Added in task 5.1, approved 2026-11-29: the end-to-end test needs to start a run on
+demand, and an operator may need to re-run a missed day. `job-alerts-run [--date
+YYYY-MM-DD] [--baseline]` runs one business day now (today in `BUSINESS_DAY_TIMEZONE` by
+default) through `JobAlertRunService.run_now`, under the same advisory lock as the tick,
+so it never races a dispatcher; it exits 3 when the lock is taken. `--baseline` runs the
+one-time baseline first (a no-op once done). It refuses (exit 2) while
+`JOB_ALERTS_ENABLED` is false. Re-running a day sends nothing more (5.3). The e2e harness
+keeps each service's environment (`Stack.envs`) and runs a service's command with it
+(`Stack.run_cli`).
+
 ### `app/services/job_alert_settings.py` — `JobAlertSettingService`
 
 ```python
