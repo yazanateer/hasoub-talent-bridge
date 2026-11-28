@@ -16,7 +16,7 @@ export function PublicJobCard({ job }: { job: PublicJobCardData }) {
   const { t, i18n } = useTranslation();
   return (
     <tr
-      className="border-b last:border-b-0 hover:bg-muted/50"
+      className="hover:bg-muted/50 border-b last:border-b-0"
       data-testid="public-job-card"
     >
       <td className="px-3 py-2.5 align-top">
