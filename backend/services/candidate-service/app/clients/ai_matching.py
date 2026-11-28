@@ -89,6 +89,9 @@ class ErasureRequest(BaseModel):
     erasure_id: str
     record_id: str
     cv_version_ids: list[str]
+    # job-alerts 1.2: lets ai-matching-service erase what it keys by account.
+    # Left out of the body when unknown (requests fulfilled before it existed).
+    account_identifier: str | None = None
 
 
 class ErasureAck(BaseModel):
@@ -171,7 +174,9 @@ class HttpAiMatchingClient:
 
     async def erase_artifacts(self, req: ErasureRequest) -> ErasureAck:
         try:
-            response = await self._http.post("/erasure-requests", json=req.model_dump())
+            response = await self._http.post(
+                "/erasure-requests", json=req.model_dump(exclude_none=True)
+            )
         except httpx.HTTPError as exc:
             raise AiMatchingUnavailableError(_FAILED) from exc
         if response.status_code != httpx.codes.OK:

@@ -257,6 +257,9 @@ class ErasureService:
             request.pending_notification_email = record.contact_email or None
             request.pending_notification_locale = locale
             request.downstream_cv_version_ids = [str(vid) for vid in version_ids]
+            # The record's identifier is overwritten in the local step, so the
+            # downstream call (and any retry of it) reads it from here.
+            request.downstream_account_identifier = record.account_identifier
             request.fulfilled_by = session.account_identifier
             apply_transition(request, DeletionStatus.ERASING, now)
             await self._db.flush()
@@ -377,6 +380,7 @@ class ErasureService:
             erasure_id=str(request.id),
             record_id=str(request.record_id),
             cv_version_ids=list(request.downstream_cv_version_ids or []),
+            account_identifier=request.downstream_account_identifier,
         )
         await self._db.rollback()
         try:
@@ -418,6 +422,7 @@ class ErasureService:
             apply_transition(request, DeletionStatus.COMPLETED, now)
             request.completed_at = now
             request.downstream_cv_version_ids = None
+            request.downstream_account_identifier = None
             request.pending_notification_email = None
             request.pending_notification_locale = None
             request.last_error_code = None
