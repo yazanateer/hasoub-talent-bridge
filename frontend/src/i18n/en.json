@@ -1127,7 +1127,8 @@
     "adminApplications": "Applications",
     "adminApplication": "Application",
     "googleCallback": "Signing in with Google",
-    "googleRole": "Choose how you are joining"
+    "googleRole": "Choose how you are joining",
+    "publicJob": "Job"
   },
   "shell": {
     "breadcrumbs": "Breadcrumbs",
@@ -1416,5 +1417,33 @@
     "loadError": "Meetings could not be loaded.",
     "empty": "No one-on-one meetings yet",
     "emptyBody": "Meetings appear here once a candidate picks one of the times you proposed from their record page."
+  },
+  "publicJobs": {
+    "title": "Open jobs",
+    "filters": "Filter jobs",
+    "search": "Title, company or skill",
+    "closes": "Closes {{date}}",
+    "empty": "There are no open jobs right now. Register or sign in to be ready when new ones arrive.",
+    "emptyFiltered": "No jobs match your search. Try other words.",
+    "error": "The jobs could not be loaded. Try again.",
+    "back": "Back to all jobs",
+    "notOpenTitle": "This job is no longer open",
+    "notOpen": "This job is no longer open. Other jobs are waiting on the job board.",
+    "actionsLabel": "Apply for this job",
+    "registerToApply": "Register to apply",
+    "haveAccount": "I have an account, sign in",
+    "howApplying": "You apply on the company's site, once HasoubLabs approves your profile.",
+    "pending": {
+      "label": "Applying",
+      "message": "You can apply once HasoubLabs approves your profile.",
+      "register": "Complete your registration",
+      "uploadCv": "Upload your CV",
+      "scheduling": "Book your one-on-one",
+      "profile": "See your profile and next steps",
+      "matchUnavailable": "Your match for this job is not available right now.",
+      "yourMatch": "Your match:",
+      "bandIsGuide": "The band is a guide, not a gate. You can apply to any job at any score.",
+      "noCvYet": "Upload and confirm your CV to see how well this job fits you."
+    }
   }
 }

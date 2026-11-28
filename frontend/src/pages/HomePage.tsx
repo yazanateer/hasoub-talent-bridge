@@ -2,6 +2,7 @@ import { ArrowRight, Briefcase, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
 
+import { PublicJobBoard } from "@/components/jobs/PublicJobBoard";
 import { LoadingState } from "@/components/patterns/PageStates";
 import { buttonVariants } from "@/components/ui/button";
 import { SIGN_IN_PATH } from "@/lib/auth/navigation";
@@ -16,8 +17,9 @@ const ROLE_CARDS = [
 
 /**
  * Public landing (requirements 4.9, 4.11): name, purpose sentence, sign-in
- * and register links. A signed-in user goes to their Role's landing page.
- * No backend call is made for display.
+ * and register links, then the Public_Job_Board (public-job-board 1.1, 1.8),
+ * whose only request is the public job list. A signed-in user goes to their
+ * Role's landing page (5.1).
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -29,7 +31,7 @@ export function HomePage() {
   return (
     <>
       <section className="bg-primary text-primary-foreground">
-        <div className="wide:py-24 mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 py-16 text-center">
+        <div className="wide:py-16 mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 py-12 text-center">
           <p className="rounded-full border border-current/30 px-3 py-1 text-xs font-medium tracking-wide">
             {t("landing.eyebrow")}
           </p>
@@ -66,6 +68,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      <PublicJobBoard />
       <section
         aria-labelledby="landing-roles"
         className="wide:px-6 mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-12"

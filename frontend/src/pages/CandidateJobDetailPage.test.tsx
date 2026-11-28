@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import * as applicationsApi from "@/lib/applications/applicationsApi";
+import * as candidatesApi from "@/lib/candidates/candidatesApi";
+import type { CandidateRecord } from "@/lib/candidates/candidatesApi";
 import * as jobsApi from "@/lib/jobs/jobsApi";
+import * as publicJobsApi from "@/lib/jobs/publicJobsApi";
+import * as matchingApi from "@/lib/matching/matchingApi";
+import type { MatchSelf } from "@/lib/matching/matchingApi";
 import type { JobCandidateRead } from "@/lib/jobs/jobsApi";
 import {
   JOB,
@@ -19,6 +24,18 @@ vi.mock("@/lib/jobs/jobsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/jobs/jobsApi")>()),
   fetchCandidateJob: vi.fn(),
 }));
+vi.mock("@/lib/jobs/publicJobsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/jobs/publicJobsApi")>()),
+  fetchPublicJob: vi.fn(),
+}));
+vi.mock("@/lib/matching/matchingApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/matching/matchingApi")>()),
+  fetchOwnMatch: vi.fn(),
+}));
+vi.mock("@/lib/candidates/candidatesApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/candidates/candidatesApi")>()),
+  fetchOwnRecord: vi.fn(),
+}));
 vi.mock("@/lib/applications/applicationsApi", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@/lib/applications/applicationsApi")
@@ -28,6 +45,9 @@ vi.mock("@/lib/applications/applicationsApi", async (importOriginal) => ({
   reportOwnStatus: vi.fn(),
 }));
 const jobs = vi.mocked(jobsApi);
+const publicJobs = vi.mocked(publicJobsApi);
+const matching = vi.mocked(matchingApi);
+const candidates = vi.mocked(candidatesApi);
 const applications = vi.mocked(applicationsApi);
 
 const OPEN_JOB = {
@@ -140,7 +160,6 @@ describe("CandidateJobDetailPage", () => {
   });
 
   it.each([
-    [403, "browsing_not_available"],
     [404, "not_found"],
     [503, "dependency_unavailable"],
   ])(
@@ -181,5 +200,88 @@ describe("CandidateJobDetailPage", () => {
     const { container } = renderPage();
     await screen.findByTestId("application-status");
     expect(container.textContent).not.toMatch(/score|recommended|stretch/i);
+  });
+
+  describe("before HL approves the candidate (public-job-board 3.6, 3.9, 3.10)", () => {
+    const record = (state: string) =>
+      ({ lifecycle_state: state }) as unknown as CandidateRecord;
+    const match = { band: "Recommended" } as unknown as MatchSelf;
+
+    function pending() {
+      jobs.fetchCandidateJob.mockRejectedValue(
+        apiError(403, "browsing_not_available"),
+      );
+      publicJobs.fetchPublicJob.mockResolvedValue({
+        ...OPEN_JOB,
+        required_skills: ["Python"],
+      });
+    }
+
+    it("shows the job, the message, the band and no Apply", async () => {
+      pending();
+      candidates.fetchOwnRecord.mockResolvedValue(record("Under_Review"));
+      matching.fetchOwnMatch.mockResolvedValue(match);
+      renderPage();
+
+      expect(await screen.findByTestId("pending-approval")).toHaveTextContent(
+        "You can apply once HasoubLabs approves your profile.",
+      );
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Backend Engineer" }),
+      ).toBeInTheDocument();
+      expect(await screen.findByTestId("own-band")).toHaveTextContent(
+        "Recommended",
+      );
+      expect(screen.getByTestId("own-band")).toHaveTextContent(
+        "The band is a guide, not a gate.",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Apply" }),
+      ).not.toBeInTheDocument();
+      expect(applications.fetchOwnApplicationForJob).not.toHaveBeenCalled();
+      expect(document.body.textContent).not.toContain(JOB.application_link);
+    });
+
+    it("invites a candidate without a confirmed CV to upload one", async () => {
+      pending();
+      candidates.fetchOwnRecord.mockResolvedValue(record("Registered"));
+      matching.fetchOwnMatch.mockResolvedValue({ status: "cv_not_confirmed" });
+      renderPage();
+
+      expect(
+        await screen.findByRole("link", { name: "Upload your CV" }),
+      ).toHaveAttribute("href", "/candidate/cv");
+      expect(screen.queryByTestId("own-band")).not.toBeInTheDocument();
+    });
+
+    it("sends a candidate without a record to finish registering", async () => {
+      pending();
+      candidates.fetchOwnRecord.mockResolvedValue(null);
+      matching.fetchOwnMatch.mockResolvedValue({ status: "cv_not_confirmed" });
+      renderPage();
+
+      fireEvent.click(
+        await screen.findByRole("link", { name: "Complete your registration" }),
+      );
+      expect(window.sessionStorage.getItem("htb.returnTo")).toBe(
+        "/candidate/jobs/job-1",
+      );
+    });
+
+    it("still shows the job when matching is down", async () => {
+      pending();
+      candidates.fetchOwnRecord.mockResolvedValue(record("Under_Review"));
+      matching.fetchOwnMatch.mockRejectedValue(
+        apiError(503, "dependency_unavailable"),
+      );
+      renderPage();
+
+      expect(
+        await screen.findByTestId("match-unavailable"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Build and run our Python services."),
+      ).toBeInTheDocument();
+    });
   });
 });

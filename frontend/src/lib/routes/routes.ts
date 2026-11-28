@@ -33,6 +33,7 @@ import {
   ADMIN_JOBS_PATH,
   CANDIDATE_JOB_ROUTE,
   CANDIDATE_JOBS_PATH,
+  PUBLIC_JOB_ROUTE,
   REFERRER_JOB_EDIT_ROUTE,
   REFERRER_JOB_NEW_PATH,
   REFERRER_JOBS_PATH,
@@ -116,6 +117,11 @@ export const ROUTES: readonly AppRoute[] = [
     path: GOOGLE_ROLE_PATH,
     access: "public",
     titleKey: "pageTitles.googleRole",
+  },
+  {
+    path: PUBLIC_JOB_ROUTE,
+    access: "public",
+    titleKey: "pageTitles.publicJob",
   },
   { path: ACCOUNT_PATH, access: "any", titleKey: "pageTitles.account" },
   {

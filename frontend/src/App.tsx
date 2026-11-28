@@ -42,6 +42,7 @@ import CandidateSchedulingPage from "@/pages/CandidateSchedulingPage";
 import CandidateThreadPage from "@/pages/CandidateThreadPage";
 import CandidateThreadsPage from "@/pages/CandidateThreadsPage";
 import HomePage from "@/pages/HomePage";
+import PublicJobPage from "@/pages/PublicJobPage";
 import NotAuthorizedPage from "@/pages/NotAuthorizedPage";
 import NotFoundRoute from "@/pages/NotFoundPage";
 import RoleHomePage from "@/pages/RoleHomePage";
@@ -68,6 +69,7 @@ const ELEMENTS: Record<string, ComponentType> = {
   "/reset-password": ResetPasswordPage,
   "/auth/google/callback": GoogleCallbackPage,
   "/auth/google/role": GoogleRolePage,
+  "/jobs/:jobId": PublicJobPage,
   "/account": AccountPage,
   "/home": RoleHomePage,
   "/not-authorized": NotAuthorizedPage,
