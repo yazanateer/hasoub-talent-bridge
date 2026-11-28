@@ -203,8 +203,20 @@ midnight, Asia/Jerusalem), `assistant_unavailable` 503 (model failure or timeout
   of Frontend routes (for example `/candidate/applications`, `/admin/jobs/{id}/ranking`),
   never from model output (3.4).
 - **Invocation log**: one `ModelInvocation` row per model call with `purpose` `assistant_route`
-  or `assistant_answer`, `input_ids` = `{ role, topics, fact_ids, record_ids }`, duration
-  and outcome. No Question or Answer text (6.4).
+  or `assistant_answer`, duration and outcome. `input_ids` holds `role` and `language`, and for
+  an answer also `topics` (comma-separated ids), `count` (number of Facts) and `record_id` /
+  `job_id` when the Facts concern exactly one record or job. The existing identifier-only rule
+  of `input_ids` (short values, no spaces) applies, so lists of fact or record ids are not
+  stored. No Question or Answer text (6.4). (Implementation note, task 4.1.)
+- **Grounding place**: `LoggedModelClient.answer` grounds the draft before returning it, as
+  `explain` and `guide` already do, so an ungrounded Answer cannot leave the model wrapper.
+  The model timeout is applied inside the wrapper, so a timeout is recorded as `error`.
+- **Source_Link labels**: each link carries an i18n key under `assistant.sources.*`: one per
+  fixed page (`home`, `candidate_jobs`...), `candidate_job`, `admin_job_ranking` and
+  `admin_candidate` with a `name` argument taken from a Fact of the same page, and `page` as
+  the generic label. (Implementation note, task 4.1.)
+- **Own-service refusals**: a `NotFound` or `Forbidden` from this service's `MatchService`
+  (a job or record without a result) is handled like a refused source: no Facts, no marker.
 
 ### Settings (ai-matching-service `.env.example`)
 

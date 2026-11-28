@@ -11,10 +11,17 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.clients.assistant_sources import (
+    ApplicationSources,
+    CandidateSources,
+    IdentitySources,
+    JobSources,
+)
 from app.clients.candidate_profiles import CandidateProfileClient
 from app.clients.jobs import JobClient
 from app.clients.notes import NotesClient
 from app.core.config import Settings
+from app.services.assistant.context import ContextBuilder
 from app.services.guidance import GuidanceService
 from app.services.insights.candidate import SkillInsightService
 from app.services.insights.community import CommunityStatsService
@@ -111,4 +118,47 @@ def worker_services(db: AsyncSession, peers: MatchingPeers) -> WorkerServices:
         shortlist=shortlist_service(db, peers),
         tasks=task_service(db, peers),
         community=community_stats(db, peers),
+    )
+
+
+@dataclass(frozen=True)
+class AssistantSources:
+    """The Assistant's reads of other services, made with the Asker's own token."""
+
+    candidates: CandidateSources
+    jobs: JobSources
+    applications: ApplicationSources
+    identity: IdentitySources
+
+    async def aclose(self) -> None:
+        for source in (self.candidates, self.jobs, self.applications, self.identity):
+            await source.aclose()
+
+
+def assistant_sources(settings: Settings) -> AssistantSources:
+    timeout = settings.assistant_source_timeout_seconds
+    return AssistantSources(
+        candidates=CandidateSources(
+            base_url=settings.candidate_service_base_url, timeout_seconds=timeout
+        ),
+        jobs=JobSources(base_url=settings.job_service_base_url, timeout_seconds=timeout),
+        applications=ApplicationSources(
+            base_url=settings.application_service_base_url, timeout_seconds=timeout
+        ),
+        identity=IdentitySources(
+            base_url=settings.identity_service_base_url, timeout_seconds=timeout
+        ),
+    )
+
+
+def assistant_context(
+    db: AsyncSession, peers: MatchingPeers, sources: AssistantSources
+) -> ContextBuilder:
+    return ContextBuilder(
+        candidates=sources.candidates,
+        jobs=sources.jobs,
+        applications=sources.applications,
+        identity=sources.identity,
+        matches=match_service(db, peers),
+        guidance=guidance_service(db, peers),
     )
