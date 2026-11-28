@@ -62,12 +62,12 @@ Conventions for every task:
     - Unit tests for the median (odd, even, under three, approved twice) and integration tests for the month series.
     - _Requirements: 6.1, 6.3, 6.4, 6.6, 6.9_
 
-- [ ] 3. job-service: job attention, Jobs_View and referral ranking
-  - [ ] 3.1 Configuration and JobApplicationCountSource client
+- [x] 3. job-service: job attention, Jobs_View and referral ranking
+  - [x] 3.1 Configuration and JobApplicationCountSource client
     - Add `DASHBOARD_JOB_NO_INTEREST_DAYS` (7), `DASHBOARD_JOB_EXPIRING_DAYS` (7), `BUSINESS_DAY_TIMEZONE`, `JOB_APPLICATION_COUNT_SOURCE_KIND` and its timeout to `Settings` and `.env.example`.
     - `app/clients/job_application_counts.py` with `http` and `unavailable` kinds, batches of 100 and a fixed-message error, as `referral_counts.py`. Unit tests with a fake transport.
     - _Requirements: 2.3, 5.2, 7.6_
-  - [ ] 3.2 Dashboard routes
+  - [x] 3.2 Dashboard routes
     - `JobDashboardService` in `app/services/dashboard.py`; router at `/admin/dashboard` with `GET /attention/jobs`, `GET /jobs` (`source`, `status`, `sort`) and `GET /analytics/referral-jobs`.
     - No-interest rule (Open, created at least the threshold ago, `interested == 0`, `503` for that rule when counts fail) and expiring rule (Open, expiry within the window in the business timezone; still answered when counts fail); a job matching both appears once per rule. Overview: every job with title, company, source, status, `expired` from `is_open`, Referrer name from the existing standings lookup, expiry and the two counts (`null` with `counts_available: false` when unavailable); `413 too_many_jobs` above 2,000. Referral ranking ordered by `submitted`.
     - Integration tests for each rule boundary, the expired mark, sorting by expiry and by each count, counts unavailable, identity unavailable, and role and session refusals.

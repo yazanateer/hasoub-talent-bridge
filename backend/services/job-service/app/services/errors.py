@@ -120,3 +120,18 @@ class JobNotOpen(NotFound):
 
     code = "job_not_open"
     message = "This job is no longer open."
+
+
+class CountsUnavailable(DependencyUnavailable):
+    """503: interested counts cannot be read, so the no-interest rule cannot answer
+    (admin-dashboard-and-analytics 7.6)."""
+
+    code = "counts_unavailable"
+    message = "Application counts are unavailable right now."
+
+
+class TooManyJobs(ServiceError):
+    """413: the Jobs view is limited to MAX_OVERVIEW_JOBS jobs (admin-dashboard design)."""
+
+    code = "too_many_jobs"
+    message = "There are too many jobs to show at once."

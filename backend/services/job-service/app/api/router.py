@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api import (
+    admin_dashboard,
     admin_jobs,
     admin_referrer_threads,
     candidate_jobs,
@@ -23,3 +24,7 @@ api_router.include_router(internal_jobs.router, prefix="/internal/v1/jobs", tags
 # threads: Referrer and HL_Admin Referrer_Threads.
 api_router.include_router(referrer_threads.router, prefix="/referrer", tags=["referrer-threads"])
 api_router.include_router(admin_referrer_threads.router, prefix="/admin", tags=["admin-threads"])
+# admin-dashboard-and-analytics: the job parts of the Admin_Workspace.
+api_router.include_router(
+    admin_dashboard.router, prefix="/admin/dashboard", tags=["admin-dashboard"]
+)

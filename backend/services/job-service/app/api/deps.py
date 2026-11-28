@@ -7,6 +7,7 @@ is a router-level dependency that the services re-check independently (16.1).
 
 import hmac
 from collections.abc import Awaitable, Callable
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -19,6 +20,7 @@ from app.clients.identity import (
     IdentityUnavailableError,
     UnrecognizedRoleError,
 )
+from app.clients.job_application_counts import JobApplicationCountSource
 from app.clients.referral_counts import ReferralCountSource
 from app.core.clock import Clock, utcnow
 from app.core.config import Settings, get_settings
@@ -26,6 +28,7 @@ from app.db.session import get_session
 from app.services.admin_jobs import AdminJobService
 from app.services.candidate_jobs import CandidateJobService
 from app.services.contract_jobs import ContractJobService
+from app.services.dashboard import JobDashboardService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
 from app.services.public_jobs import PublicJobService
 from app.services.referrer_jobs import ReferrerJobService
@@ -150,3 +153,26 @@ def get_contract_job_service(
     clock: Clock = Depends(get_clock),  # noqa: B008
 ) -> ContractJobService:
     return ContractJobService(db, clock)
+
+
+def get_job_application_count_source(request: Request) -> JobApplicationCountSource:
+    source: JobApplicationCountSource = request.app.state.job_application_count_source
+    return source
+
+
+def get_job_dashboard_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+    counts: JobApplicationCountSource = Depends(get_job_application_count_source),  # noqa: B008
+    identity: IdentityClient = Depends(get_identity_client),  # noqa: B008
+) -> JobDashboardService:
+    return JobDashboardService(
+        db,
+        clock=clock,
+        tz=ZoneInfo(settings.business_day_timezone.strip()),
+        no_interest_days=settings.dashboard_job_no_interest_days,
+        expiring_days=settings.dashboard_job_expiring_days,
+        counts=counts,
+        identity=identity,
+    )
