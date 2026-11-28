@@ -77,7 +77,7 @@ Conventions for every task:
     - _Requirements: 4.6, 5.6, 6.1, 6.5, 6.6_
 
 - [ ] 5. Frontend
-  - [ ] 5.1 Add the insights API client and hooks
+  - [x] 5.1 Add the insights API client and hooks
     - `frontend/src/lib/insights/insightsApi.ts`, `useInsights.ts` (TanStack Query), `paths.ts` (`/candidate/skills`, `/admin/skills`); tests for each call and for the `not_approved` and `cv_not_confirmed` states.
     - _Requirements: 1.5, 1.6, 4.1, 5.1_
   - [ ] 5.2 Add the `insights.*` strings and the wording test
