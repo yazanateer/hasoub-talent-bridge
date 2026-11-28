@@ -76,10 +76,15 @@ async def client() -> AsyncIterator[AsyncClient]:
 
 
 async def test_list_p95_under_one_second(client: AsyncClient) -> None:
-    queries = [{}, {"q": "engineer 9"}, {"location": "haifa"}, {"seniority": "Senior"}]
+    queries: list[dict[str, str]] = [
+        {},
+        {"q": "engineer 9"},
+        {"location": "haifa"},
+        {"seniority": "Senior"},
+    ]
     timings: list[float] = []
     for i in range(REQUESTS):
-        params = {"limit": 20, **queries[i % len(queries)]}
+        params: dict[str, str | int] = {"limit": 20, **queries[i % len(queries)]}
         start = time.perf_counter()
         response = await client.get("/public/jobs", params=params)
         timings.append(time.perf_counter() - start)
