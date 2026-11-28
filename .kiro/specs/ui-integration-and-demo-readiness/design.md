@@ -899,6 +899,7 @@ or `redirect`.
 | `/candidate/threads` | Candidate | missing page | nav:candidate.threads | Render `CandidateThreadsSection` (gap G4) |
 | `/candidate/threads/:threadId` | Candidate | layout alignment required | parent:/candidate/threads | Breadcrumbs; back link target becomes the thread list |
 | `/candidate/matches` | Candidate | navigation integration required | nav:candidate.matches | Add entry; layout alignment; no request change |
+| `/candidate/skills` | Candidate | new page | nav:candidate.skills | skill-gap-insights 5.3: `CandidateSkillInsightsPage` |
 | `/candidate/jobs` | Candidate | layout alignment required | nav:candidate.jobs | Unavailable-state entry (R8.6); `FilterToolbar`; keep `browsing-not-available` block |
 | `/candidate/jobs/:jobId` | Candidate | layout alignment required | parent:/candidate/jobs | Breadcrumbs |
 | `/candidate/applications` | Candidate | layout alignment required | nav:candidate.applications | Unavailable-state entry (R8.6); `DataTable` only if markup-only |
