@@ -70,21 +70,21 @@ Conventions for every task:
     - Template `backend/shared/shared/email/templates/job_alert/` in en, ar and he, plain text with a one-line subject (amended 2026-11-28: the shared capability is plain text only, see design); `JobAlertNotifier` in `app/services/job_alert_email.py`; the `hasoub-shared-notifications` dependency and the SQL delivery store with its migration.
     - Tests: each locale renders with its direction; no digit score; the guide sentence present; links to the job, the matches page, the Stop_Link and the account page; the context has no note, write-up, assessment or other-candidate field.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, NFR 3.1, NFR 3.2_
-  - [ ] 3.4 Send step and the run
+  - [x] 3.4 Send step and the run
     - `JobAlertRunService.run(day)`: batches, applied check, unique alert row, pick up to ten by score still Recommended and Open, contact read, send, record sent or failed; run row finished with counts.
     - Tests: one email with all jobs by score, at most ten and the "more" count (2.2, 2.5); none, no email (2.3); applied, paused, closed, demoted jobs not sent (1.3, 1.4, 1.5); reopened job sent (1.7); a job is never sent twice (1.2); off from the next run (4.3); failed send keeps items pending and they go out next run (5.2); run repeated sends nothing more (5.3); a missed day catches up with one email (2.6); peers down skip the batch; only candidates are alerted (5.4); logs have no email or name.
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 4.3, 5.1, 5.2, 5.3, 5.4, NFR 1.2, NFR 2.2_
-  - [ ] 3.5 Dispatcher
+  - [x] 3.5 Dispatcher
     - `app/worker/job_alert_dispatcher.py` ticking at start-up and every 60 s, idle when disabled, advisory lock, started and stopped with the app lifespan.
     - Tests: due at 09:00 local and not before; two concurrent ticks run once; disabled does nothing; the first tick after a late start runs the day.
     - _Requirements: 2.4, 2.6, 5.3_
 
 - [ ] 4. Frontend
-  - [ ] 4.1 Account page setting and admin line
+  - [x] 4.1 Account page setting and admin line
     - `useJobAlertSetting` (GET and PUT) and the switch on `AccountPage.tsx` for Candidates; the "Job alerts: on / off · last sent" line on the admin candidate record, "unavailable" on error; `jobAlerts.*` keys in three locales.
     - Tests: toggle calls PUT and shows the new state; the line in both states and the unavailable state; RTL rendering.
     - _Requirements: 4.1, 6.1, NFR 3.1_
-  - [ ] 4.2 Stop_Link page
+  - [x] 4.2 Stop_Link page
     - `JobAlertStopPage.tsx` at `/job-alerts/stop`, public: one POST on load, the confirmation or the neutral message, a link to the account page.
     - Tests: valid and invalid outcomes; it POSTs exactly once; no token shows the neutral message without a request; RTL rendering.
     - _Requirements: 4.2, 4.5, NFR 3.1_

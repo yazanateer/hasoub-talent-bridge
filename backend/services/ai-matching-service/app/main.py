@@ -19,10 +19,15 @@ from app.services.model_client import build_model_client
 from app.services.queue import build_queue
 from app.services.tasks import MatchTaskService
 from app.services.text_extraction import TesseractOcr
-from app.wiring import MatchingPeers, assistant_sources, worker_services
+from app.wiring import MatchingPeers, assistant_sources, job_alert_run, worker_services
+from app.worker.job_alert_dispatcher import JobAlertDispatcher
 from app.worker.match_worker import MatchWorker
 from app.worker.parse_worker import ParseWorker
 from app.worker.reconciler import Reconciler
+
+
+async def _no_tick() -> None:
+    return None
 
 
 def create_app() -> FastAPI:
@@ -94,12 +99,33 @@ def create_app() -> FastAPI:
             interval_seconds=settings.match_reconcile_interval_seconds,
             max_attempts=settings.match_max_attempts,
         )
+        # The daily Job_Alert run (job-alerts). Off by default: with
+        # JOB_ALERTS_ENABLED=false nothing is built and the dispatcher never starts.
+        alerts = (
+            job_alert_run(settings, get_sessionmaker(), identity_client)
+            if settings.job_alerts_enabled
+            else None
+        )
+        dispatcher = JobAlertDispatcher(
+            (
+                (
+                    lambda: alerts.tick(
+                        timezone=settings.business_timezone, run_time=settings.job_alert_run_clock
+                    )
+                )
+                if alerts is not None
+                else _no_tick
+            ),
+            enabled=alerts is not None,
+        )
         await queue.start(parse_worker.handle)
         await match_queue.start(match_worker.handle)
         # The first pass re-queues what a restart lost and finds what was missed
         # while the service was down; an interval of 0 turns the loop off.
         await reconciler.start()
+        await dispatcher.start()
         yield
+        await dispatcher.stop()
         await reconciler.stop()
         await match_queue.stop()
         await match_worker.stop()

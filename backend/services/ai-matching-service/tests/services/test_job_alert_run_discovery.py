@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import BASELINE_DATE, JobAlertItem, JobAlertRun
 from app.services.job_alert_run import JobAlertRunService
 from tests.conftest import requires_db
+from tests.fakes import FakeAppliedJobs, FakeIdentity, RecordingSender, sessions_for
 from tests.services.test_job_alert_settings import (
     ACCOUNT,
     NOW,
@@ -35,9 +36,19 @@ def clock() -> Clock:
     return Clock()
 
 
+def service(db: AsyncSession, clock: Clock) -> JobAlertRunService:
+    return JobAlertRunService(
+        sessions_for(db),
+        applied=FakeAppliedJobs(),
+        contacts=FakeIdentity(),
+        sender=RecordingSender(),
+        clock=clock,
+    )
+
+
 @pytest.fixture
 def run(db_session: AsyncSession, clock: Clock) -> JobAlertRunService:
-    return JobAlertRunService(db_session, clock=clock)
+    return service(db_session, clock)
 
 
 async def candidate(
@@ -123,7 +134,7 @@ async def test_baseline_runs_once(
     await pair(db_session, "job-2")
     await db_session.commit()
     clock.now = NOW + timedelta(days=1)
-    other = JobAlertRunService(db_session, clock=clock)
+    other = service(db_session, clock)
 
     assert await other.baseline() == 0
     assert await items(db_session) == {"job-1": "suppressed"}
