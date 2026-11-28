@@ -52,7 +52,7 @@ Conventions for every task:
     - `ensure_row` called from the snapshot sync when a snapshot first becomes `is_eligible`; turning on suppresses the current pairs in the same transaction.
     - Tests: default on (4.6); own setting only, 401, 403 for Referrer and HL on the candidate routes; stop valid and invalid with no change and the same neutral body; admin read with `last_sent_at`, 403 for Candidate and Referrer, no admin write route; switch-on suppresses existing pairs.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 6.1, 6.2, 6.3, NFR 2.1_
-  - [ ] 2.5 Erasure deletes alert data
+  - [x] 2.5 Erasure deletes alert data
     - When the erasure request has `account_identifier`, delete that account's setting, items and alerts in the same transaction as the artifact erasure.
     - Tests: rows gone after erasure; a later run sends nothing to the account.
     - _Requirements: 5.5_
