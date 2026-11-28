@@ -10,7 +10,7 @@ owning service is unavailable, and the list itself still answers (7.6).
 
 import uuid
 from collections.abc import Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,8 +19,13 @@ from app.clients.candidate import CandidateClient, CandidateSummary, CandidateUn
 from app.clients.job import JobClient, JobSnapshot, JobUnavailableError
 from app.core.clock import Clock
 from app.models.application import Application
-from app.models.enums import ApplicationStatus
-from app.schemas.dashboard import ApplicationAttentionItem, ApplicationStatusCounts
+from app.models.application_timeline import ApplicationTimelineEntry
+from app.models.enums import ActorKind, ApplicationStatus
+from app.schemas.dashboard import (
+    ApplicationAttentionItem,
+    ApplicationStatusCounts,
+    JobApplicationCounts,
+)
 from app.services.dashboard_rules import SECONDS_PER_DAY, STALLED_STATUSES, stalled_days
 from app.services.errors import Forbidden
 from app.services.session import Role, Session
@@ -94,6 +99,58 @@ class ApplicationDashboardService:
             closed={s: found.get(s, 0) for s in ApplicationStatus if s in TERMINAL},
             stale=found.get(ApplicationStatus.STALE, 0),
         )
+
+    # --- Internal contracts (no session: the key check runs in the router) -------
+
+    async def job_counts(
+        self, job_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, JobApplicationCounts]:
+        """Per job: applications not Stale, and of those the submitted ones (2.3, 5.2, 5.3).
+
+        Every requested id gets an entry, zeros when the job has no application.
+        """
+        unique = list(dict.fromkeys(job_ids))
+        found: dict[uuid.UUID, JobApplicationCounts] = {
+            job_id: JobApplicationCounts(interested=0, submitted=0) for job_id in unique
+        }
+        if not unique:
+            return found
+        submitted = func.count().filter(Application.submission_marker_at.is_not(None))
+        rows = await self._db.execute(
+            select(Application.job_id, func.count(), submitted)
+            .where(
+                Application.job_id.in_(unique),
+                Application.status != ApplicationStatus.STALE,
+            )
+            .group_by(Application.job_id)
+        )
+        for job_id, interested, submitted_count in rows.all():
+            found[job_id] = JobApplicationCounts(
+                interested=int(interested), submitted=int(submitted_count)
+            )
+        return found
+
+    async def candidate_activity(
+        self, account_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, datetime]:
+        """Per account: the newest status change the Candidate made themselves (2.2).
+
+        HL overrides and system changes are not activity; accounts without any
+        Candidate change are omitted.
+        """
+        unique = list(dict.fromkeys(account_ids))
+        if not unique:
+            return {}
+        rows = await self._db.execute(
+            select(Application.candidate_account_id, func.max(ApplicationTimelineEntry.created_at))
+            .join(Application, Application.id == ApplicationTimelineEntry.application_id)
+            .where(
+                Application.candidate_account_id.in_(unique),
+                ApplicationTimelineEntry.actor_kind == ActorKind.CANDIDATE,
+            )
+            .group_by(Application.candidate_account_id)
+        )
+        return {account_id: newest for account_id, newest in rows.all()}
 
     async def _jobs_for(self, rows: Sequence[Application]) -> dict[uuid.UUID, JobSnapshot] | None:
         if not rows:

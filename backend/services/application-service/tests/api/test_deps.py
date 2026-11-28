@@ -12,6 +12,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api.deps import (
     get_application_service,
     get_applied_jobs_service,
+    get_dashboard_service,
     get_referral_count_service,
 )
 from app.clients.identity import (
@@ -39,6 +40,8 @@ PUBLIC_ROUTES: list[tuple[str, str, dict[str, Any] | None, Role]] = [
 INTERNAL_ROUTES = [
     ("/internal/v1/referral-counts", "job_ids"),
     ("/internal/v1/applied-jobs", "account_ids"),
+    ("/internal/v1/job-application-counts", "job_ids"),
+    ("/internal/v1/candidate-activity", "account_ids"),
 ]
 
 
@@ -72,6 +75,7 @@ async def harness() -> AsyncIterator[Harness]:
     app.dependency_overrides[get_application_service] = _Untouchable
     app.dependency_overrides[get_referral_count_service] = _Untouchable
     app.dependency_overrides[get_applied_jobs_service] = _Untouchable
+    app.dependency_overrides[get_dashboard_service] = _Untouchable
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield Harness(app, client, identity)
 
