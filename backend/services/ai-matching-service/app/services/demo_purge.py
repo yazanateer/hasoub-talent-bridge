@@ -95,6 +95,7 @@ SPEC = PurgeSpec(
         "remaining data by the next insights refresh",
         "insights_run": "refresh times and totals only; no person or job id",
         "job_alert_run": "Alert_Run dates and sent/skipped/failed counts only; no person or job id",
+        "email_delivery": "hashed delivery log for deduplication; no address or content",
     },
 )
 

@@ -96,7 +96,11 @@ fits, in my language, so that I can decide quickly whether to open it.
 1. THE Job_Alert SHALL show, for each Job, its title, company name, location (or that it
    is remote), its band label and a link to that Job's page on the Platform.
 2. THE Job_Alert SHALL be written in the Candidate's preferred language: English,
-   Arabic or Hebrew, with right-to-left layout for Arabic and Hebrew.
+   Arabic or Hebrew, with right-to-left layout for Arabic and Hebrew. (Amended
+   2026-11-28, approved: the Job_Alert is plain text, like every Platform email, and
+   carries its language so the mail client lays Arabic and Hebrew right to left; a
+   right-to-left formatted version follows when the shared email capability supports
+   formatted email.)
 3. THE Job_Alert SHALL state that the band is a guide and not a promise, and that the
    Candidate may apply to any job at any score.
 4. THE Job_Alert SHALL never state or imply that the Candidate will be accepted,
@@ -181,7 +185,9 @@ so that I know whether I still need to tell them about a job myself.
 1. THE Platform SHALL provide every Job_Alert text, the account-page setting and the
    Stop_Link confirmation page in English, Arabic and Hebrew.
 2. THE Job_Alert SHALL have a plain-text version with the same content as the formatted
-   version.
+   version. (Amended 2026-11-28, approved: the shared email capability sends plain text
+   only, so the Job_Alert is plain text for now; when a formatted version is added it
+   SHALL carry the same content as the plain text.)
 
 ## Out of Scope
 
