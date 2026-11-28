@@ -37,6 +37,8 @@ from app.models.candidate_snapshot import CandidateSnapshot
 from app.models.cv_guidance import CvGuidance
 from app.models.job_snapshot import JobSnapshot
 from app.models.match_result import MatchResult
+from app.services.job_alert_rules import is_eligible
+from app.services.job_alert_settings import ensure_setting_row
 from app.services.skills import find_skills, fold, normalize, normalize_location
 
 DECLINED = "Declined"
@@ -305,6 +307,15 @@ class SnapshotSync:
             .execution_options(populate_existing=True)
         )
         assert snapshot is not None
+        if is_eligible(snapshot):
+            # Alerts default to on the first time a Candidate is eligible; an
+            # existing setting, on or off, is never changed (job-alerts 4.6).
+            await ensure_setting_row(
+                self._db,
+                account_identifier=snapshot.account_identifier,
+                record_id=snapshot.record_id,
+                at=self._clock(),
+            )
         return snapshot
 
     async def _forget_candidate(self, record_id: str) -> None:
