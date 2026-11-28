@@ -115,7 +115,7 @@ class DashboardService:
     # --- shared queries ----------------------------------------------------------
 
     @staticmethod
-    def _live() -> Select[tuple[CandidateRecord]]:
+    def _live() -> Select[CandidateRecord]:
         """Current, non-erased records."""
         return select(CandidateRecord).where(
             CandidateRecord.is_current.is_(True), CandidateRecord.erased_at.is_(None)
@@ -269,7 +269,7 @@ class DashboardService:
 
     def _pipeline_query(
         self, *, state: LifecycleState | None, q: str | None, include_declined: bool
-    ) -> Select[tuple[CandidateRecord]]:
+    ) -> Select[CandidateRecord]:
         query = self._live()
         if state is not None:
             query = query.where(CandidateRecord.lifecycle_state == state)
