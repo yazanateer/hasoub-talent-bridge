@@ -192,10 +192,7 @@ export function PublicJobBoard() {
           testId="public-jobs-empty"
         />
       ) : (
-        <ul
-          ref={listRef}
-          className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-3"
-        >
+        <ul ref={listRef} className="bg-card divide-y rounded-lg border">
           {items.map((job) => (
             <li key={job.id} className="min-w-0">
               <PublicJobCard job={job} />
