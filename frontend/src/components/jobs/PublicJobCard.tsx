@@ -16,29 +16,31 @@ export function PublicJobCard({ job }: { job: PublicJobCardData }) {
   const { t, i18n } = useTranslation();
   return (
     <article
-      className="bg-card flex h-full flex-col gap-2 rounded-lg border p-4"
+      className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
       data-testid="public-job-card"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <Link
           to={publicJobPath(job.id)}
-          className="text-base font-semibold break-words underline-offset-4 hover:underline"
+          className="text-sm font-semibold break-words underline-offset-4 hover:underline"
         >
           <BidiText>{job.title}</BidiText>
         </Link>
-        {job.referral_available && <ReferralAvailableBadge />}
+        <p className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
+          <BidiText>{job.company_name}</BidiText>
+          {job.location ? <BidiText>{job.location}</BidiText> : null}
+          {job.is_remote ? <span>{t("jobs.fields.isRemote")}</span> : null}
+          <span>{t(`jobs.seniority.${job.seniority}`)}</span>
+        </p>
       </div>
-      <p className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-sm">
-        <BidiText>{job.company_name}</BidiText>
-        {job.location ? <BidiText>{job.location}</BidiText> : null}
-        {job.is_remote ? <span>{t("jobs.fields.isRemote")}</span> : null}
-        <span>{t(`jobs.seniority.${job.seniority}`)}</span>
-      </p>
-      <p className="text-muted-foreground mt-auto text-xs">
-        {t("publicJobs.closes", {
-          date: formatDate(job.expiry_date, i18n.language),
-        })}
-      </p>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {job.referral_available && <ReferralAvailableBadge />}
+        <p className="text-muted-foreground text-xs">
+          {t("publicJobs.closes", {
+            date: formatDate(job.expiry_date, i18n.language),
+          })}
+        </p>
+      </div>
     </article>
   );
 }
