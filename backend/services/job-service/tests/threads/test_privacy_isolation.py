@@ -91,7 +91,14 @@ def test_every_outbound_call_is_enumerated() -> None:
         found |= _public_async_methods(cls)
     assert found == set(OUTBOUND), "cover the new outbound call in this privacy suite"
     clients = {p.name for p in (APP_DIR / "clients").glob("*.py")} - {"__init__.py"}
-    assert clients == {"identity.py", "candidate.py", "referral_counts.py"}
+    # job_application_counts.py (admin-dashboard-and-analytics) sends job ids only,
+    # never thread content: see tests/clients/test_job_application_counts_client.py.
+    assert clients == {
+        "identity.py",
+        "candidate.py",
+        "referral_counts.py",
+        "job_application_counts.py",
+    }
 
 
 def test_every_internal_endpoint_is_enumerated(monkeypatch: pytest.MonkeyPatch) -> None:
