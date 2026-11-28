@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { BidiText } from "@/components/BidiText";
 import { CandidateMatchesPanel } from "@/components/CandidateMatchesPanel";
+import { JobAlertAdminCard } from "@/components/jobAlerts/JobAlertAdminCard";
 import { useRouteBreadcrumbs } from "@/components/layout/useRouteBreadcrumbs";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -252,6 +253,7 @@ export function AdminCandidateRecordPage() {
               </p>
             )}
           </section>
+          <JobAlertAdminCard recordId={candidate.id} />
           <nav
             aria-labelledby="record-links"
             className="bg-card flex flex-col gap-3 rounded-lg border p-4"

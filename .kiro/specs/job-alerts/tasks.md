@@ -80,7 +80,7 @@ Conventions for every task:
     - _Requirements: 2.4, 2.6, 5.3_
 
 - [ ] 4. Frontend
-  - [ ] 4.1 Account page setting and admin line
+  - [x] 4.1 Account page setting and admin line
     - `useJobAlertSetting` (GET and PUT) and the switch on `AccountPage.tsx` for Candidates; the "Job alerts: on / off · last sent" line on the admin candidate record, "unavailable" on error; `jobAlerts.*` keys in three locales.
     - Tests: toggle calls PUT and shows the new state; the line in both states and the unavailable state; RTL rendering.
     - _Requirements: 4.1, 6.1, NFR 3.1_
