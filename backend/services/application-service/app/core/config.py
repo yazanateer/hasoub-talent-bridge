@@ -33,7 +33,7 @@ class Settings(BaseSettings, EmailSettings):
     service_name: str = "application-service"
 
     # identity-service: GET /auth/me (caller's bearer token) and
-    # GET /internal/v1/accounts/{id}/contact (the key below).
+    # GET /internal/accounts/{id}/contact (the key below).
     identity_service_base_url: str = "http://localhost:8001"
     identity_internal_api_key: str = DEV_IDENTITY_INTERNAL_API_KEY
     identity_client_timeout_seconds: float = Field(default=5.0, gt=0, le=MAX_PEER_TIMEOUT_SECONDS)
