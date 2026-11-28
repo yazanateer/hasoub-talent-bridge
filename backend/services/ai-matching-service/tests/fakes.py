@@ -1,8 +1,9 @@
 """Fakes for candidate-service, identity-service, the job source and the OCR engine."""
 
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncIterator, Callable, Iterable, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any
 
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -221,3 +222,37 @@ class RecordingEmbeddings:
         self.inputs.extend(texts)
         self.ids.append({"record_id": record_id, "job_id": job_id})
         return await self._client.embed(texts)
+
+
+class RecordingSender:
+    """The job-alert sender, in memory: records each Job_Alert, or fails on demand.
+
+    ``fail`` lists accounts whose send fails (5.2). Each record is what the email
+    would list: the account, the day, the jobs in order and the "more" count.
+    """
+
+    def __init__(self) -> None:
+        self.sent: list[dict[str, Any]] = []
+        self.fail: set[str] = set()
+
+    async def send(
+        self,
+        *,
+        account_identifier: str,
+        business_date: date,
+        contact: Contact,
+        jobs: Sequence[Any],
+        more_count: int,
+    ) -> bool:
+        if account_identifier in self.fail:
+            return False
+        self.sent.append(
+            {
+                "account": account_identifier,
+                "day": business_date,
+                "email": contact.email,
+                "jobs": [job.job_id for job in jobs],
+                "more": more_count,
+            }
+        )
+        return True
