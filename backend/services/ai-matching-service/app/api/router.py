@@ -1,13 +1,16 @@
 from fastapi import APIRouter
 
 from app.api import (
+    admin_job_alerts,
     admin_matching,
     assistant,
+    candidate_job_alerts,
     erasure,
     guidance,
     health,
     insights,
     internal_events,
+    job_alert_stop,
     matches,
     parse,
 )
@@ -22,3 +25,6 @@ api_router.include_router(admin_matching.router)
 api_router.include_router(internal_events.router)
 api_router.include_router(assistant.router)
 api_router.include_router(insights.router)
+api_router.include_router(candidate_job_alerts.router)
+api_router.include_router(job_alert_stop.router)
+api_router.include_router(admin_job_alerts.router)

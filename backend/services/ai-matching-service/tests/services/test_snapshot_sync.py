@@ -411,3 +411,53 @@ async def test_mark_stale_returns_how_many_rows_changed(env: Env) -> None:
     assert await env.sync.mark_stale_for_candidate("rec-x") == 2
     assert await env.sync.mark_stale_for_candidate("rec-x") == 0
     assert await env.sync.mark_stale_for_job("job-none") == 0
+
+
+# --- job-alerts 2.4: the Alert_Setting defaults to on (4.6) ------------------------
+
+
+async def _alert_setting(env: Env) -> bool | None:
+    from app.models import JobAlertSetting
+
+    row = await env.db.scalar(
+        select(JobAlertSetting.enabled).where(JobAlertSetting.account_identifier == "acc-1")
+    )
+    return row
+
+
+async def test_a_newly_eligible_candidate_gets_alerts_on(env: Env) -> None:
+    record_id = env.add_candidate()
+    await env.sync.sync_candidate(record_id)
+    assert await _alert_setting(env) is True
+
+
+@pytest.mark.parametrize(
+    "profile",
+    [
+        {"lifecycle_state": "Under_Review"},
+        {"lifecycle_state": "One_on_One_Scheduled"},
+        {"lifecycle_state": "Placed"},
+        {"lifecycle_state": "Declined"},
+        {"facts": None},
+    ],
+)
+async def test_a_candidate_who_is_not_eligible_gets_no_setting(
+    env: Env, profile: dict[str, Any]
+) -> None:
+    record_id = env.add_candidate(**profile)
+    await env.sync.sync_candidate(record_id)
+    assert await _alert_setting(env) is None
+
+
+async def test_a_resync_never_turns_a_chosen_setting_back_on(env: Env) -> None:
+    from app.models import JobAlertSetting
+
+    record_id = env.add_candidate()
+    await env.sync.sync_candidate(record_id)
+    row = await env.db.get(JobAlertSetting, "acc-1")
+    assert row is not None
+    row.enabled = False
+    await env.db.commit()
+
+    await env.sync.sync_candidate(record_id)
+    assert await _alert_setting(env) is False

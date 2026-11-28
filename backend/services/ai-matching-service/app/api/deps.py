@@ -19,6 +19,7 @@ from app.services.guidance import GuidanceService
 from app.services.insights.candidate import SkillInsightService
 from app.services.insights.community import CommunityStatsService
 from app.services.insights.course_links import CourseLinkService
+from app.services.job_alert_settings import JobAlertSettingService
 from app.services.matching import MatchService
 from app.services.model_client import DEFAULT_LANGUAGE, LANGUAGES, Lang
 from app.services.parsing import ParseJobService
@@ -32,6 +33,7 @@ from app.wiring import (
     community_stats,
     course_links,
     guidance_service,
+    job_alert_settings,
     match_service,
     search_service,
     shortlist_service,
@@ -202,3 +204,10 @@ def get_course_link_service(
     db: AsyncSession = Depends(get_session),  # noqa: B008
 ) -> CourseLinkService:
     return course_links(db)
+
+
+def get_job_alert_setting_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> JobAlertSettingService:
+    return job_alert_settings(db, settings)

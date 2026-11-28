@@ -25,7 +25,7 @@ from app.services.errors import (
 )
 
 # Routes with these tags answer request validation errors in the envelope.
-_ENVELOPE_TAGS = frozenset({"matching", "insights"})
+_ENVELOPE_TAGS = frozenset({"matching", "insights", "job-alerts"})
 
 _STATUS: list[tuple[type[ServiceError], int]] = [
     (AuthenticationRequired, status.HTTP_401_UNAUTHORIZED),

@@ -47,7 +47,7 @@ Conventions for every task:
     - `app/services/job_alert_token.py`: sign and verify with HMAC-SHA256, purpose and expiry, `compare_digest`.
     - Tests: round trip; altered payload, altered signature, wrong purpose, expired and garbage all invalid.
     - _Requirements: 4.2, 4.5_
-  - [ ] 2.4 Setting service and routes
+  - [x] 2.4 Setting service and routes
     - `JobAlertSettingService` (`get_own`, `set_own`, `stop`, `get_for_admin`, `ensure_row`); routers `candidate_job_alerts.py`, `job_alert_stop.py`, `admin_job_alerts.py`; schemas in `app/schemas/job_alerts.py`.
     - `ensure_row` called from the snapshot sync when a snapshot first becomes `is_eligible`; turning on suppresses the current pairs in the same transaction.
     - Tests: default on (4.6); own setting only, 401, 403 for Referrer and HL on the candidate routes; stop valid and invalid with no change and the same neutral body; admin read with `last_sent_at`, 403 for Candidate and Referrer, no admin write route; switch-on suppresses existing pairs.

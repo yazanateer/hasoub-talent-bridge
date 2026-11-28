@@ -20,6 +20,7 @@ from app.services.insights.candidate import SkillInsightService
 from app.services.insights.community import CommunityStatsService
 from app.services.insights.course_links import CourseLinkService
 from app.services.invocations import LoggedEmbeddingClient, LoggedModelClient
+from app.services.job_alert_settings import JobAlertSettingService
 from app.services.matching import MatchService
 from app.services.queue import JobQueue
 from app.services.search import SearchService
@@ -92,6 +93,10 @@ def community_stats(db: AsyncSession, peers: MatchingPeers) -> CommunityStatsSer
 
 def course_links(db: AsyncSession) -> CourseLinkService:
     return CourseLinkService(db)
+
+
+def job_alert_settings(db: AsyncSession, settings: Settings) -> JobAlertSettingService:
+    return JobAlertSettingService(db, link_secret=settings.job_alert_link_secret)
 
 
 def skill_insights(db: AsyncSession, peers: MatchingPeers) -> SkillInsightService:
