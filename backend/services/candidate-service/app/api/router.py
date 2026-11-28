@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api import (
     admin_cv,
+    admin_dashboard,
     admin_review,
     admin_scheduling,
     candidate_file,
@@ -44,4 +45,8 @@ api_router.include_router(
     candidate_threads.router,
     prefix="/admin/candidates/{record_id}/threads",
     tags=["admin-threads"],
+)
+# admin-dashboard-and-analytics: the candidate parts of the Admin_Workspace.
+api_router.include_router(
+    admin_dashboard.router, prefix="/admin/dashboard", tags=["admin-dashboard"]
 )
