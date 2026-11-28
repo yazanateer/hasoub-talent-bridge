@@ -249,7 +249,7 @@ class JobDashboardService:
 
 | Route | Response | Requirement |
 |-------|----------|-------------|
-| `GET /admin/dashboard/attention/jobs` | `list[JobAttentionItem]` | 2.3, 2.4, 2.5 |
+| `GET /admin/dashboard/attention/jobs?rule=` | `list[JobAttentionItem]` | 2.3, 2.4, 2.5 |
 | `GET /admin/dashboard/jobs?source=&status=&sort=` | `JobsOverview` | 5.1-5.4, 5.6 |
 | `GET /admin/dashboard/analytics/referral-jobs` | `list[ReferralJobRank]` | 6.5 |
 
@@ -292,6 +292,11 @@ class JobApplicationCountSource(Protocol):
   unavailable, the overview still lists every job with `counts: null` and
   `counts_available: false`, and the no-interest rule answers `503 counts_unavailable` for that
   rule only; the expiring rule needs no count and still answers (1.8, 7.6).
+- *Implementation note (2026-11-28):* so that "for that rule only" can be observed on one
+  route, `GET /attention/jobs` takes an optional `rule` (`job_no_interest` | `job_expiring`).
+  Without it both rules are answered and a count failure is `503`; with `rule=job_expiring`
+  no count is read. The Home_Dashboard asks for each rule separately. The referral ranking
+  (6.5) also answers `503 counts_unavailable` when counts fail, since it is made of counts.
 
 ### application-service: ApplicationDashboardService and the two contracts
 

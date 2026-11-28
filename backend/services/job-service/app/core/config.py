@@ -1,6 +1,7 @@
 from datetime import timedelta
 from functools import lru_cache
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,6 +19,9 @@ KNOWN_EXPIRY_SWEEP_TRIGGERS = ("local", "disabled")
 # REFERRAL_COUNT_SOURCE_KIND values; `http` is application-service's
 # Referral_Count_Contract (applications-external-flow, spec 8).
 KNOWN_REFERRAL_COUNT_SOURCE_KINDS = ("unavailable", "http")
+# JOB_APPLICATION_COUNT_SOURCE_KIND values; `http` is application-service's
+# Job_Application_Count_Contract (admin-dashboard-and-analytics).
+KNOWN_JOB_APPLICATION_COUNT_SOURCE_KINDS = ("unavailable", "http")
 # THREAD_NOTIFIER values: `logging` logs ids only; `email` sends through the
 # shared Email_Capability (threads 16.1).
 KNOWN_THREAD_NOTIFIERS = ("logging", "email")
@@ -100,6 +104,18 @@ class Settings(BaseSettings, EmailSettings):
     public_jobs_rate_limit_per_minute: int = Field(default=120, gt=0)
     public_jobs_trusted_proxy_hops: int = Field(default=0, ge=0)
 
+    # admin-dashboard-and-analytics. An Open job with no interest after this many
+    # days, or expiring within this many days, needs attention (2.3, 2.4); "today"
+    # is counted in BUSINESS_DAY_TIMEZONE. Interested and submitted counts come
+    # from application-service's Job_Application_Count_Contract.
+    dashboard_job_no_interest_days: int = Field(default=7, gt=0)
+    dashboard_job_expiring_days: int = Field(default=7, gt=0)
+    business_day_timezone: str = "Asia/Jerusalem"
+    job_application_count_source_kind: str = "unavailable"
+    job_application_count_timeout_seconds: float = Field(
+        default=3.0, gt=0, le=MAX_PEER_TIMEOUT_SECONDS
+    )
+
     # Expiry sweep (referrers-and-jobs 9.2).
     expiry_sweep_trigger: str = "local"
     expiry_sweep_interval_seconds: int = Field(default=300, gt=0)
@@ -139,6 +155,18 @@ def check_settings(settings: Settings) -> None:
             f"REFERRAL_COUNT_SOURCE_KIND={settings.referral_count_source_kind!r} is not known; "
             f"expected one of: {', '.join(KNOWN_REFERRAL_COUNT_SOURCE_KINDS)}"
         )
+    counts_kind = settings.job_application_count_source_kind.strip().lower()
+    if counts_kind not in KNOWN_JOB_APPLICATION_COUNT_SOURCE_KINDS:
+        raise JobServiceConfigError(
+            "JOB_APPLICATION_COUNT_SOURCE_KIND is not known; expected one of: "
+            + ", ".join(KNOWN_JOB_APPLICATION_COUNT_SOURCE_KINDS)
+        )
+    try:
+        ZoneInfo(settings.business_day_timezone.strip())
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise JobServiceConfigError(
+            f"Unknown BUSINESS_DAY_TIMEZONE {settings.business_day_timezone!r}"
+        ) from exc
     if settings.expiry_sweep_interval_seconds > settings.expiry_max_delay_minutes * 60:
         raise JobServiceConfigError(
             "EXPIRY_SWEEP_INTERVAL_SECONDS must not exceed EXPIRY_MAX_DELAY_MINUTES * 60"
