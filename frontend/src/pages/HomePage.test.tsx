@@ -1,18 +1,30 @@
 import { act, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n";
 import App from "@/App";
-import * as api from "@/lib/api";
 import type { Account } from "@/lib/auth/authApi";
+import * as publicJobsApi from "@/lib/jobs/publicJobsApi";
 import { clearSession, setTokens } from "@/lib/auth/sessionStore";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 const fetchMe = vi.fn<() => Promise<Account>>();
+vi.mock("@/lib/jobs/publicJobsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/jobs/publicJobsApi")>()),
+  fetchPublicJobs: vi.fn(),
+}));
+const publicJobs = vi.mocked(publicJobsApi);
 vi.mock("@/lib/auth/authApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/authApi")>()),
   fetchMe: () => fetchMe(),
 }));
+
+beforeEach(() => {
+  publicJobs.fetchPublicJobs.mockResolvedValue({
+    items: [],
+    next_cursor: null,
+  });
+});
 
 afterEach(async () => {
   clearSession();
@@ -40,10 +52,30 @@ describe("HomePage", () => {
     ).toHaveAttribute("href", "/register");
   });
 
-  it("makes no backend request for display", () => {
-    const get = vi.spyOn(api.api, "get");
+  it("asks only for the public job list and shows it (public-job-board 1.1)", async () => {
+    publicJobs.fetchPublicJobs.mockResolvedValue({
+      items: [
+        {
+          id: "job-1",
+          title: "Backend Engineer",
+          company_name: "Acme",
+          location: "Haifa",
+          is_remote: false,
+          seniority: "Mid",
+          expiry_date: "2026-12-31",
+          referral_available: true,
+        },
+      ],
+      next_cursor: null,
+    });
     renderWithProviders(<App />, "/");
-    expect(get).not.toHaveBeenCalled();
+    expect(
+      await screen.findByRole("link", { name: "Backend Engineer" }),
+    ).toHaveAttribute("href", "/jobs/job-1");
+    expect(screen.getByTestId("referral-available")).toBeInTheDocument();
+    expect(publicJobs.fetchPublicJobs).toHaveBeenCalledTimes(1);
+    expect(publicJobs.fetchPublicJobs).toHaveBeenCalledWith({}, null);
+    expect(fetchMe).not.toHaveBeenCalled();
   });
 
   it("switches document direction to rtl for Arabic", async () => {

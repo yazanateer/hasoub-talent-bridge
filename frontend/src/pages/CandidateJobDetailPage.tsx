@@ -11,7 +11,8 @@ import { ReferralAvailableBadge } from "@/components/jobs/ReferralAvailableBadge
 import { applicationErrorKey } from "@/lib/applications/errors";
 import { CANDIDATE_APPLICATIONS_PATH } from "@/lib/applications/paths";
 import { useApplicationForJob } from "@/lib/applications/useCandidateApplications";
-import { browsingErrorKey } from "@/lib/jobs/errors";
+import { PendingApprovalJob } from "@/components/jobs/PendingApprovalJob";
+import { browsingErrorKey, errorCode } from "@/lib/jobs/errors";
 import { CANDIDATE_JOBS_PATH } from "@/lib/jobs/paths";
 import { useCandidateJob } from "@/lib/jobs/useCandidateJobs";
 import { Page } from "@/components/layout/Page";
@@ -28,8 +29,10 @@ import { Panel } from "@/components/patterns/Panel";
  * page offers Apply, which records Interested and opens the company's site in a
  * new tab; with one it shows the application's status and the stage actions
  * instead. When the job request fails (browsing not available, or the job is no
- * longer open) the error state is shown and there is no Apply control. No score
- * or band is shown, and none gates applying.
+ * longer open) the error state is shown and there is no Apply control. A
+ * Candidate HL has not approved yet sees the job's public fields, the next step
+ * and their own band instead (public-job-board 3.6, 3.9). No score or band is
+ * shown to an approved Candidate here, and none gates applying.
  */
 export function CandidateJobDetailPage() {
   const { t, i18n } = useTranslation();
@@ -45,6 +48,15 @@ export function CandidateJobDetailPage() {
         <LoadingState />
       </Page>
     );
+  }
+  if (
+    job.isError &&
+    jobId &&
+    errorCode(job.error) === "browsing_not_available"
+  ) {
+    // Not approved yet: the job's public fields, the next step and the own band,
+    // never an Apply control (public-job-board 3.6, 3.9, 3.10).
+    return <PendingApprovalJob jobId={jobId} />;
   }
   if (job.isError) {
     return (
