@@ -42,6 +42,7 @@ def create_app() -> FastAPI:
     identity_client = HttpIdentityClient(
         base_url=settings.identity_service_base_url,
         timeout_seconds=settings.identity_client_timeout_seconds,
+        internal_api_key=settings.identity_internal_api_key,
     )
     # The inputs of matching: confirmed profiles, AI-usable notes and open jobs,
     # each from the service that owns them. Unknown kinds fail startup (8.6).

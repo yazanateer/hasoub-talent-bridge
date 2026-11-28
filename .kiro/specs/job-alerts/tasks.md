@@ -58,7 +58,7 @@ Conventions for every task:
     - _Requirements: 5.5_
 
 - [ ] 3. ai-matching-service: the Alert_Run
-  - [ ] 3.1 Clients
+  - [x] 3.1 Clients
     - `app/clients/applications.py` (`AppliedJobsClient`, batches of 100, fixed-message error) and `get_contact` on `app/clients/identity.py`; fakes in `tests/fakes.py`.
     - Tests with `httpx.MockTransport`: batching, 401 and 5xx map to the unavailable error, 404 contact is `None`, no URL in error messages.
     - _Requirements: 1.4, NFR 2.2_
