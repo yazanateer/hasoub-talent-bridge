@@ -287,3 +287,18 @@ class ErasureStorageFailed(ServiceError):
 
     code = "erasure_storage_failed"
     message = "Stored CV files could not be deleted. Retry the erasure."
+
+
+class ActivityUnavailable(DependencyUnavailable):
+    """503: application activity cannot be read, so the inactive-candidate rule
+    cannot answer (admin-dashboard-and-analytics 7.6)."""
+
+    code = "activity_unavailable"
+    message = "Application activity is unavailable, so inactive candidates cannot be listed."
+
+
+class InvalidPeriod(ValidationFailed):
+    """422: an analytics period ends before it starts or spans more than 36 months (6.6)."""
+
+    code = "invalid_period"
+    message = "The period must end on or after its start and span at most 36 months."

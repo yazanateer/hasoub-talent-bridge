@@ -21,3 +21,11 @@ copies must stay identical.
 | `hl_recipients.v1.unauthorized.json` | the same, without a valid key | `backend/services/identity-service/tests/contract/hl_recipients.v1.unauthorized.json` |
 
 Re-copy these when identity-service changes the contract.
+
+## Copies of contracts other services own
+
+| File | Contract | Owner's file |
+|------|----------|--------------|
+| `candidate_activity_v1.json` | `POST /internal/v1/candidate-activity` (admin-dashboard-and-analytics) | `backend/services/application-service/tests/contracts/candidate_activity_v1.json` |
+
+Never edit a copy by hand: change the owner's file first, then re-copy.
