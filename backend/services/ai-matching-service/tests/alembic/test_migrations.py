@@ -54,7 +54,7 @@ async def test_alembic_upgrade_head_applies_latest_revision() -> None:
     finally:
         await engine.dispose()
 
-    assert version == "0007_job_alerts"
+    assert version == "0008_job_alert_email_delivery"
 
 
 @pytest.mark.integration
@@ -190,7 +190,7 @@ def test_the_latest_revision_is_the_single_head() -> None:
     result = _alembic("heads", env={**os.environ, "DATABASE_URL": DUMMY_DATABASE_URL})
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "0007_job_alerts (head)"
+    assert result.stdout.strip() == "0008_job_alert_email_delivery (head)"
 
 
 def test_assistant_usage_revision_stores_counts_only() -> None:
@@ -483,3 +483,51 @@ async def test_job_alerts_revision_downgrades_and_upgrades_on_a_database() -> No
         result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
     assert await _job_alert_tables() == set(JOB_ALERT_TABLES)
+
+
+# --- job-alerts: 0008_job_alert_email_delivery (task 3.3) ---------------------------
+
+
+def test_email_delivery_revision_matches_the_model() -> None:
+    names = ("email_delivery",)
+    model_tables, model_indexes, _ = _matching_ddl(_model_ddl(names), names)
+    statements = _statements(
+        _insights_sql("upgrade", "0007_job_alerts:0008_job_alert_email_delivery")
+    )
+    migration_tables, migration_indexes, _ = _matching_ddl(statements, names)
+
+    assert migration_tables == model_tables
+    assert migration_indexes == model_indexes
+    # The status type is created with the table, and no address column exists.
+    created = " ".join(statements)
+    assert "CREATE TYPE email_delivery_status AS ENUM" in created
+    assert "email" not in " ".join(model_tables["email_delivery"]).replace("email_delivery", "")
+
+
+def test_email_delivery_downgrade_drops_the_table_and_its_type() -> None:
+    joined = " ; ".join(
+        _statements(_insights_sql("downgrade", "0008_job_alert_email_delivery:0007_job_alerts"))
+    )
+    order = [
+        "DROP INDEX ix_email_delivery_idempotency_key",
+        "DROP TABLE email_delivery",
+        "DROP TYPE IF EXISTS email_delivery_status",
+    ]
+    positions = [joined.index(step) for step in order]
+    assert positions == sorted(positions)
+
+
+@pytest.mark.integration
+@requires_db
+async def test_email_delivery_revision_downgrades_and_upgrades_again() -> None:
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    try:
+        result = _alembic("downgrade", "0007_job_alerts")
+        assert result.returncode == 0, result.stderr
+        assert await _scalar("SELECT to_regtype('email_delivery_status')::text") is None
+        assert await _scalar("SELECT to_regclass('email_delivery')::text") is None
+    finally:
+        result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert await _scalar("SELECT to_regclass('email_delivery')::text") == "email_delivery"

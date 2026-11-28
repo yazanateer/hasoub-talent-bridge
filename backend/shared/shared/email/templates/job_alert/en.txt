@@ -1,0 +1,21 @@
+New jobs that match your profile
+
+Hello,
+
+These open jobs match your profile well:
+
+${jobs}${more}
+The match level is a guide, not a promise. You can apply to any job, whatever its match level.
+
+All your matches:
+${matches_url}
+
+You get this email at most once a day, only for jobs with a Recommended match.
+
+To stop job alerts:
+${stop_url}
+
+To change your job alert setting:
+${settings_url}
+
+HasoubLabs

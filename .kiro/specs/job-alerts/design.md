@@ -260,8 +260,20 @@ already-owned data and calls the shared `Email_Capability`. Adds the dependency
 (`app/services/email_delivery.py`, copied from application-service's SQL store).
 
 Template `backend/shared/shared/email/templates/job_alert/` with `en`, `ar`, `he`, each
-a subject, an HTML body (`dir="rtl"` for ar and he) and a plain-text body with the same
-content (NFR 3.2). Context per job: `title`, `company_name`, `location` or the remote
+a one-line subject and a plain-text body, like every shared template. (Changed in task
+3.3, approved 2026-11-28: the shared capability renders `string.Template` text only and
+its senders send a text part only, so there is no HTML version; requirements 3.2 and
+NFR 3.2 are amended to match. The message carries its locale, which the sender puts in
+`Content-Language`, so mail clients lay Arabic and Hebrew right to left.)
+
+`string.Template` has no loops, so the notifier renders the job list itself into one
+`${jobs}` value, one block per job: title, company, location or the remote label, the
+band label, the job link. The band label is read from `app/data/templates/{lang}.json`
+(`bands`); the other per-job words (remote label, band prefix, the "N more" line) are in
+their own file, `app/data/job_alert.json`, so the sentence templates, whose words the
+grounding check reads, stay unchanged. The template holds the fixed text: the greeting, the guide-not-a-promise
+sentence (3.3), and the matches, Stop_Link and settings links. `${more}` is the "and N
+more" line, or empty. Context per job: `title`, `company_name`, `location` or the remote
 label, `band_label` (localized "Recommended"), `job_url`
 (`{EMAIL_LINK_BASE_URL}/candidate/jobs/{job_id}`). Plus `more_count`, `matches_url`
 (`/candidate/matches`), `stop_url` (`/job-alerts/stop?token=…`), `settings_url`

@@ -1,0 +1,17 @@
+{
+  "en": {
+    "remote": "Remote",
+    "band_line": "Match level: {band}",
+    "more_line": "More new jobs on your matches page: {count}"
+  },
+  "ar": {
+    "remote": "عن بُعد",
+    "band_line": "مستوى الملاءمة: {band}",
+    "more_line": "وظائف جديدة أخرى في صفحة الوظائف المناسبة لك: {count}"
+  },
+  "he": {
+    "remote": "מרחוק",
+    "band_line": "רמת התאמה: {band}",
+    "more_line": "עוד משרות חדשות בדף המשרות שמתאימות לך: {count}"
+  }
+}
