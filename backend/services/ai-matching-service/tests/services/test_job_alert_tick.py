@@ -219,3 +219,102 @@ def test_the_wiring_builds_the_run_from_settings() -> None:
     )
     service = job_alert_run(settings, async_sessionmaker(), FakeIdentity())
     assert (service._max_jobs, service._concurrency) == (7, 3)
+
+
+# --- run_now: the operator command's path (job-alerts 5.1) -----------------------------
+
+
+async def test_run_now_runs_the_day_whatever_the_time(env: Env) -> None:
+    await env.tick(BEFORE_NINE)  # baseline, before nine: nothing due
+    await pair(env.db, "job-1")
+    await env.db.commit()
+    env.clock.now = BEFORE_NINE
+
+    outcome = await env.service.run_now(DAY)
+
+    assert outcome is not None and outcome.sent == 1
+    assert [email["jobs"] for email in env.sender.sent] == [["job-1"]]
+    # Running the same day again sends nothing more (5.3).
+    again = await env.service.run_now(DAY)
+    assert again is not None and again.sent == 0 and len(env.sender.sent) == 1
+
+
+async def test_run_now_with_baseline_treats_open_jobs_as_sent(env: Env) -> None:
+    await pair(env.db, "job-before")
+    await env.db.commit()
+
+    outcome = await env.service.run_now(DAY, baseline=True)
+
+    assert outcome is not None and outcome.sent == 0
+    assert await items(env.db) == {"job-before": "suppressed"}
+
+
+async def test_run_now_waits_for_nobody_and_skips_when_locked(env: Env) -> None:
+    await pair(env.db, "job-1")
+    await env.db.commit()
+    engine = create_async_engine(os.environ["DATABASE_URL"])
+    try:
+        async with engine.connect() as other:
+            await other.scalar(select(text(f"pg_try_advisory_lock({RUN_LOCK_KEY})")))
+            assert await env.service.run_now(DAY) is None
+            await other.scalar(select(text(f"pg_advisory_unlock({RUN_LOCK_KEY})")))
+            await other.commit()
+    finally:
+        await engine.dispose()
+    assert env.sender.sent == []
+
+
+# --- the command ----------------------------------------------------------------------
+
+
+def test_the_command_refuses_while_alerts_are_off(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from app import cli
+
+    class _Settings:
+        job_alerts_enabled = False
+
+    def _no_db() -> None:
+        raise AssertionError("the database must not be opened")
+
+    monkeypatch.setattr(cli, "get_settings", lambda: _Settings())
+    monkeypatch.setattr(cli, "get_sessionmaker", _no_db)
+    assert cli.main(["job-alerts-run", "--date", "2026-11-28"]) == 2
+    assert "JOB_ALERTS_ENABLED" in capsys.readouterr().err
+
+
+def test_the_command_refuses_a_malformed_date() -> None:
+    from app import cli
+
+    with pytest.raises(SystemExit) as exited:
+        cli.main(["job-alerts-run", "--date", "28/11/2026"])
+    assert exited.value.code == 2
+
+
+async def test_the_lock_is_released_with_a_real_session_factory() -> None:
+    """With real sessions each step may get another pooled connection; the lock must
+    still be released on the connection that took it (found by the e2e test, 5.1)."""
+    day = date(2099, 2, 1)  # a day no other test uses; its run row is removed below
+    engine = create_async_engine(os.environ["DATABASE_URL"])
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    service = JobAlertRunService(
+        sessions,
+        applied=FakeAppliedJobs(),
+        contacts=FakeIdentity(),
+        sender=RecordingSender(),
+        concurrency=1,
+    )
+    other = create_async_engine(os.environ["DATABASE_URL"])
+    try:
+        assert await service.run_now(day) is not None
+        async with other.connect() as connection:
+            taken = await connection.scalar(select(text(f"pg_try_advisory_lock({RUN_LOCK_KEY})")))
+            assert taken is True, "the run left its advisory lock held"
+            await connection.scalar(select(text(f"pg_advisory_unlock({RUN_LOCK_KEY})")))
+    finally:
+        async with sessions() as db:
+            await db.execute(text("DELETE FROM job_alert_run WHERE business_date = :d"), {"d": day})
+            await db.commit()
+        await engine.dispose()
+        await other.dispose()
