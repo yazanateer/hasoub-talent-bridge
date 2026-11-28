@@ -5,6 +5,7 @@ from app.api import (
     admin_dashboard,
     candidate_applications,
     health,
+    internal_applied_jobs,
     internal_referral_counts,
 )
 
@@ -24,4 +25,8 @@ api_router.include_router(
 # Referral_Count_Contract v1: service-to-service only; never routed publicly.
 api_router.include_router(
     internal_referral_counts.router, prefix="/internal/v1/referral-counts", tags=["internal"]
+)
+# Applied_Jobs_Contract v1 (job-alerts): service-to-service only; never routed publicly.
+api_router.include_router(
+    internal_applied_jobs.router, prefix="/internal/v1/applied-jobs", tags=["internal"]
 )

@@ -9,7 +9,11 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from app.api.deps import get_application_service, get_referral_count_service
+from app.api.deps import (
+    get_application_service,
+    get_applied_jobs_service,
+    get_referral_count_service,
+)
 from app.clients.identity import (
     IdentityUnauthenticatedError,
     IdentityUnavailableError,
@@ -31,7 +35,11 @@ PUBLIC_ROUTES: list[tuple[str, str, dict[str, Any] | None, Role]] = [
     ("GET", f"/admin/applications/{APP_ID}", None, Role.HL_ADMIN),
     ("POST", f"/admin/applications/{APP_ID}/override", {"status": "Hired"}, Role.HL_ADMIN),
 ]
-INTERNAL = "/internal/v1/referral-counts"
+# Each internal route with the name of its id-list field.
+INTERNAL_ROUTES = [
+    ("/internal/v1/referral-counts", "job_ids"),
+    ("/internal/v1/applied-jobs", "account_ids"),
+]
 
 
 class _Untouchable:
@@ -63,6 +71,7 @@ async def harness() -> AsyncIterator[Harness]:
     app.state.identity_client = identity
     app.dependency_overrides[get_application_service] = _Untouchable
     app.dependency_overrides[get_referral_count_service] = _Untouchable
+    app.dependency_overrides[get_applied_jobs_service] = _Untouchable
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield Harness(app, client, identity)
 
@@ -133,6 +142,7 @@ async def test_authentication_is_checked_before_the_body(harness: Harness) -> No
     _assert_error(response, 401, "unauthenticated")
 
 
+@pytest.mark.parametrize(("path", "field"), INTERNAL_ROUTES)
 @pytest.mark.parametrize(
     "headers",
     [
@@ -144,22 +154,26 @@ async def test_authentication_is_checked_before_the_body(harness: Harness) -> No
     ],
 )
 async def test_internal_route_rejects_a_missing_or_wrong_key_before_any_lookup(
-    harness: Harness, headers: dict[str, str]
+    harness: Harness, headers: dict[str, str], path: str, field: str
 ) -> None:
-    response = await harness.client.post(
-        INTERNAL, json={"job_ids": [str(uuid.uuid4())]}, headers=headers
-    )
+    response = await harness.client.post(path, json={field: [str(uuid.uuid4())]}, headers=headers)
     _assert_error(response, 401, "unauthenticated")
 
 
-async def test_internal_route_does_not_accept_a_user_session(harness: Harness) -> None:
+@pytest.mark.parametrize(("path", "field"), INTERNAL_ROUTES)
+async def test_internal_route_does_not_accept_a_user_session(
+    harness: Harness, path: str, field: str
+) -> None:
     for role in Role:
         response = await harness.client.post(
-            INTERNAL, json={"job_ids": [str(uuid.uuid4())]}, headers=harness.token(role)
+            path, json={field: [str(uuid.uuid4())]}, headers=harness.token(role)
         )
         _assert_error(response, 401, "unauthenticated")
 
 
-async def test_internal_key_is_checked_before_validation(harness: Harness) -> None:
-    response = await harness.client.post(INTERNAL, json={"job_ids": []})
+@pytest.mark.parametrize(("path", "field"), INTERNAL_ROUTES)
+async def test_internal_key_is_checked_before_validation(
+    harness: Harness, path: str, field: str
+) -> None:
+    response = await harness.client.post(path, json={field: []})
     _assert_error(response, 401, "unauthenticated")

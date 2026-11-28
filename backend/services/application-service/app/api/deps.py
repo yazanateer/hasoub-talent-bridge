@@ -24,6 +24,7 @@ from app.core.clock import Clock, utcnow
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
 from app.services.applications import ApplicationService
+from app.services.applied_jobs import AppliedJobsService
 from app.services.dashboard import ApplicationDashboardService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
 from app.services.referral_counts import ReferralCountService
@@ -136,3 +137,9 @@ def get_referral_count_service(
     db: AsyncSession = Depends(get_session),  # noqa: B008
 ) -> ReferralCountService:
     return ReferralCountService(db)
+
+
+def get_applied_jobs_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+) -> AppliedJobsService:
+    return AppliedJobsService(db)

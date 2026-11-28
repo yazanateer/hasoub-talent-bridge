@@ -34,3 +34,27 @@ class ReferralCountsIn(BaseModel):
 
 class ReferralCountsRead(BaseModel):
     counts: dict[uuid.UUID, int]
+
+
+APPLIED_JOBS_SEMANTICS = """\
+Applied_Jobs_Contract v1 (job-alerts 1.4).
+
+- `applied` holds one entry per requested account id; an account with no
+  application is `[]`, never omitted.
+- A job is listed when the account has an application on it in any status,
+  Stale and closed statuses (Rejected, Withdrawn, Hired, ...) included.
+- The response carries identifiers only: no status, timestamp or name.
+
+Versioning: additive keys are compatible; removing, renaming or retyping a field
+requires `/internal/v2/applied-jobs`.
+"""
+
+
+class AppliedJobsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    account_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=MAX_BATCH_IDS)]
+
+
+class AppliedJobsRead(BaseModel):
+    applied: dict[uuid.UUID, list[uuid.UUID]]

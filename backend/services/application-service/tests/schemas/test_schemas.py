@@ -20,7 +20,12 @@ from app.schemas.candidate import (
     StatusChangeIn,
     TimelineCandidateRead,
 )
-from app.schemas.contract import ReferralCountsIn, ReferralCountsRead
+from app.schemas.contract import (
+    AppliedJobsIn,
+    AppliedJobsRead,
+    ReferralCountsIn,
+    ReferralCountsRead,
+)
 
 ADMIN_ONLY = {
     "candidate_account_id",
@@ -50,6 +55,7 @@ def _all_models() -> list[type[BaseModel]]:
         (ApplyIn, {"job_id": str(uuid.uuid4())}),
         (StatusChangeIn, {"status": "Submitted"}),
         (ReferralCountsIn, {"job_ids": [str(uuid.uuid4())]}),
+        (AppliedJobsIn, {"account_ids": [str(uuid.uuid4())]}),
     ],
 )
 def test_request_bodies_forbid_unknown_fields(
@@ -122,3 +128,22 @@ def test_referral_counts_response_is_integers_only() -> None:
     assert ReferralCountsRead(counts={job: 2}).model_dump(mode="json") == {"counts": {str(job): 2}}
     with pytest.raises(ValidationError):
         ReferralCountsRead.model_validate({"counts": {str(job): "many"}})
+
+
+def test_applied_jobs_bounds() -> None:
+    ids = [str(uuid.uuid4()) for _ in range(101)]
+    assert len(AppliedJobsIn.model_validate({"account_ids": ids[:100]}).account_ids) == 100
+    for bad in ([], ids, ["not-a-uuid"]):
+        with pytest.raises(ValidationError):
+            AppliedJobsIn.model_validate({"account_ids": bad})
+    with pytest.raises(ValidationError):
+        AppliedJobsIn.model_validate({"account_ids": ids[:1], "extra": True})
+
+
+def test_applied_jobs_response_is_identifiers_only() -> None:
+    assert set(AppliedJobsRead.model_fields) == {"applied"}
+    account, job = uuid.uuid4(), uuid.uuid4()
+    dumped = AppliedJobsRead(applied={account: [job]}).model_dump(mode="json")
+    assert dumped == {"applied": {str(account): [str(job)]}}
+    with pytest.raises(ValidationError):
+        AppliedJobsRead.model_validate({"applied": {str(account): ["Submitted"]}})
