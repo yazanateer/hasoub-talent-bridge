@@ -1,6 +1,9 @@
+import re
 from dataclasses import dataclass
+from datetime import time
 from functools import lru_cache
 from typing import Self
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,6 +29,9 @@ def resolve_ocr_sufficiency_threshold(raw: str | None) -> int:
 JOB_SOURCE_KINDS = ("fixture", "http")
 NOTES_SOURCE_KINDS = ("none", "http")
 EMBEDDING_CLIENT_KINDS = ("local",)
+
+# JOB_ALERT_RUN_TIME: two-digit hours and minutes, 00:00 to 23:59 (job-alerts 2.4).
+_HH_MM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 
 
 def _require_kind(key: str, value: str, supported: tuple[str, ...]) -> str:
@@ -133,6 +139,25 @@ class Settings(BaseSettings):
     # application-service public contract read by the Assistant's sources.
     application_service_base_url: str = "http://localhost:8004"
 
+    # --- job-alerts (design "Configuration") ---------------------------------------
+    # Master switch: the alert dispatcher is idle while false.
+    job_alerts_enabled: bool = False
+    # Local time of the daily Alert_Run, HH:MM (2.4).
+    job_alert_run_time: str = "09:00"
+    # Zone in which a day and the run time are counted (2.1, 2.4).
+    business_day_timezone: str = "Asia/Jerusalem"
+    # Jobs listed in one Job_Alert; the rest are counted (2.5).
+    job_alert_max_jobs: int = Field(default=10, ge=1, le=50)
+    job_alert_send_concurrency: int = Field(default=10, ge=1, le=100)
+    # HMAC key of the Stop_Link token; no code default, required while enabled.
+    job_alert_link_secret: str | None = None
+    job_alert_link_ttl_days: int = Field(default=90, ge=1, le=365)
+    # Frontend origin for links in the email (same name as candidate-service).
+    email_link_base_url: str = "http://localhost:5173"
+    # Keys for the applied-jobs contract and the identity contact read.
+    application_service_internal_api_key: str | None = None
+    identity_internal_api_key: str | None = None
+
     @field_validator("job_source_kind")
     @classmethod
     def _known_job_source(cls, value: str) -> str:
@@ -164,6 +189,28 @@ class Settings(BaseSettings):
             )
         return value
 
+    @field_validator("job_alert_run_time")
+    @classmethod
+    def _run_time_is_hh_mm(cls, value: str) -> str:
+        if not _HH_MM.fullmatch(value):
+            raise ValueError(f"JOB_ALERT_RUN_TIME must be HH:MM (00:00 to 23:59); got {value!r}")
+        return value
+
+    @field_validator("business_day_timezone")
+    @classmethod
+    def _known_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"Unknown BUSINESS_DAY_TIMEZONE {value!r}") from exc
+        return value
+
+    @model_validator(mode="after")
+    def _link_secret_while_enabled(self) -> Self:
+        if self.job_alerts_enabled and not (self.job_alert_link_secret or "").strip():
+            raise ValueError("JOB_ALERTS_ENABLED=true requires JOB_ALERT_LINK_SECRET")
+        return self
+
     @model_validator(mode="after")
     def _valid_band_thresholds(self) -> Self:
         # Building the value object applies its ordering rule at startup.
@@ -175,6 +222,15 @@ class Settings(BaseSettings):
     @property
     def ocr_threshold(self) -> int:
         return resolve_ocr_sufficiency_threshold(self.ocr_sufficiency_threshold)
+
+    @property
+    def job_alert_run_clock(self) -> time:
+        hours, minutes = self.job_alert_run_time.split(":")
+        return time(int(hours), int(minutes))
+
+    @property
+    def business_timezone(self) -> ZoneInfo:
+        return ZoneInfo(self.business_day_timezone)
 
     @property
     def band_thresholds(self) -> BandThresholds:
