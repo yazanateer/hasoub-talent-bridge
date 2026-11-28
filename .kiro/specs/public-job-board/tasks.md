@@ -58,8 +58,8 @@ Conventions for every task:
     - Tests: Approved_Active unchanged with apply; not approved shows the message, no apply, the band; no confirmed CV shows the invitation; matching down shows the job without a band; RTL rendering.
     - _Requirements: 3.5, 3.6, 3.9, 3.10, 5.2_
 
-- [ ] 5. Cross-service checks and wiring
-  - [ ] 5.1 End-to-end, performance and the PRD addendum
+- [x] 5. Cross-service checks and wiring
+  - [x] 5.1 End-to-end, performance and the PRD addendum
     - In `backend/tests/e2e`: a Visitor lists the board, opens a job, signs in as a Registered Candidate with a confirmed CV and reads the job with its band and no apply action.
     - A pytest marked `slow` in job-service with 1,000 open jobs: the list answers within 1 second at the 95th percentile.
     - Add the addendum line to `docs/prd-v0.2.md` §13 and set the roadmap row of slice 11i to `done`.
