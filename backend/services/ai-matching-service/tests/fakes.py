@@ -1,12 +1,13 @@
 """Fakes for candidate-service, identity-service, the job source and the OCR engine."""
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import datetime
 
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.clients.applications import AppliedJobsUnavailableError
 from app.clients.candidate import (
     CandidateServiceUnavailableError,
     FileFetchError,
@@ -15,6 +16,7 @@ from app.clients.candidate import (
 )
 from app.clients.candidate_profiles import EligibleProfile, ProfilePage
 from app.clients.identity import (
+    Contact,
     IdentityUnauthenticatedError,
     IdentityUnavailableError,
     UnrecognizedRoleError,
@@ -91,6 +93,9 @@ class FakeIdentity:
         self.available = True
         self.unknown_role_tokens: set[str] = set()
         self.calls: list[str] = []
+        # job-alerts: the internal contact read. An account not listed is 404.
+        self.contacts: dict[str, Contact] = {}
+        self.contact_calls: list[str] = []
 
     async def resolve_session(self, credentials: str) -> Session:
         self.calls.append(credentials)
@@ -101,6 +106,32 @@ class FakeIdentity:
         if credentials not in self.sessions:
             raise IdentityUnauthenticatedError("identity-service rejected the credentials")
         return self.sessions[credentials]
+
+    async def get_contact(self, account_identifier: str) -> Contact | None:
+        self.contact_calls.append(account_identifier)
+        if not self.available:
+            raise IdentityUnavailableError("identity-service request failed")
+        return self.contacts.get(account_identifier)
+
+
+class FakeAppliedJobs:
+    """application-service's applied-jobs contract (job-alerts 1.4), in memory.
+
+    ``applied`` maps an account to the jobs it applied to; every asked account is
+    answered, empty when it applied to none. ``available=False`` fails every call.
+    """
+
+    def __init__(self) -> None:
+        self.applied: dict[str, set[str]] = {}
+        self.available = True
+        self.calls: list[list[str]] = []
+
+    async def applied_jobs(self, account_ids: Iterable[str]) -> dict[str, set[str]]:
+        asked = list(dict.fromkeys(account_ids))
+        self.calls.append(asked)
+        if not self.available:
+            raise AppliedJobsUnavailableError("application-service request failed")
+        return {account: set(self.applied.get(account, set())) for account in asked}
 
 
 class FakeCandidateWorld:
