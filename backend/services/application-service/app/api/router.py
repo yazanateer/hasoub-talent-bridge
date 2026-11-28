@@ -6,6 +6,7 @@ from app.api import (
     candidate_applications,
     health,
     internal_applied_jobs,
+    internal_dashboard,
     internal_referral_counts,
 )
 
@@ -29,4 +30,15 @@ api_router.include_router(
 # Applied_Jobs_Contract v1 (job-alerts): service-to-service only; never routed publicly.
 api_router.include_router(
     internal_applied_jobs.router, prefix="/internal/v1/applied-jobs", tags=["internal"]
+)
+# admin-dashboard-and-analytics: Job_Application_Count and Candidate_Activity contracts v1.
+api_router.include_router(
+    internal_dashboard.job_counts_router,
+    prefix="/internal/v1/job-application-counts",
+    tags=["internal"],
+)
+api_router.include_router(
+    internal_dashboard.candidate_activity_router,
+    prefix="/internal/v1/candidate-activity",
+    tags=["internal"],
 )
