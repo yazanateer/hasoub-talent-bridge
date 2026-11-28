@@ -14,6 +14,14 @@ function keys(tree: Tree, prefix = ""): string[] {
   );
 }
 
+function entries(tree: Tree, prefix = ""): [string, string][] {
+  return Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === "string"
+      ? [[`${prefix}${key}`, value] as [string, string]]
+      : entries(value, `${prefix}${key}.`),
+  );
+}
+
 describe("locale files", () => {
   const english = keys(en).sort();
 
@@ -23,6 +31,21 @@ describe("locale files", () => {
   ])("%s has exactly the English keys", (_, locale) => {
     expect(keys(locale as Tree).sort()).toEqual(english);
   });
+
+  // In a right-to-left string, "https://" without isolation is shown as
+  // "//:https". U+2066 (left-to-right isolate) and U+2069 (pop) keep it whole.
+  it.each([
+    ["ar", ar],
+    ["he", he],
+  ])(
+    "%s isolates every http:// and https:// as left-to-right text",
+    (_, locale) => {
+      for (const [key, text] of entries(locale as Tree)) {
+        const bare = text.replace(/\u2066https?:\/\/\u2069/g, "");
+        expect(/https?:\/\//.test(bare), key).toBe(false);
+      }
+    },
+  );
 
   it("has the referrer and jobs scopes (referrers-and-jobs)", () => {
     for (const scope of [
