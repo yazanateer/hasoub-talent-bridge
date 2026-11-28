@@ -3,6 +3,7 @@
 from app.models.assistant_usage import AssistantUsage
 from app.models.candidate_snapshot import CandidateSnapshot
 from app.models.cv_guidance import CvGuidance
+from app.models.email_delivery import EmailDeliveryRecord
 from app.models.erased_cv_version import ErasedCvVersion
 from app.models.insights import (
     CommunitySkillStat,
@@ -52,6 +53,7 @@ __all__ = [
     "CourseLinkEvent",
     "CourseLinkEventImmutable",
     "CvGuidance",
+    "EmailDeliveryRecord",
     "ErasedCvVersion",
     "ExtractedField",
     "InsightsRun",

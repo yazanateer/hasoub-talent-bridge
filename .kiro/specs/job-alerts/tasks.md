@@ -66,9 +66,9 @@ Conventions for every task:
     - `JobAlertRunService.baseline` and the discover step: one `INSERT … SELECT … ON CONFLICT DO NOTHING`, `pending` when the setting is on, `suppressed` when off; baseline recorded once.
     - Tests: baseline suppresses current pairs and is not repeated; only non-stale Recommended Matches on Open jobs for `is_eligible` candidates are discovered; an existing item is never changed.
     - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.8, 4.4_
-  - [ ] 3.3 Email adapter and template
-    - Template `backend/shared/shared/email/templates/job_alert/` in en, ar and he (HTML with `dir="rtl"` for ar and he, plain text with the same content); `JobAlertNotifier` in `app/services/job_alert_email.py`; the `hasoub-shared-notifications` dependency and the SQL delivery store with its migration.
-    - Tests: each locale renders; plain text matches HTML text; no digit score; the guide sentence present; links to the job, the matches page, the Stop_Link and the account page; the context has no note, write-up, assessment or other-candidate field.
+  - [x] 3.3 Email adapter and template
+    - Template `backend/shared/shared/email/templates/job_alert/` in en, ar and he, plain text with a one-line subject (amended 2026-11-28: the shared capability is plain text only, see design); `JobAlertNotifier` in `app/services/job_alert_email.py`; the `hasoub-shared-notifications` dependency and the SQL delivery store with its migration.
+    - Tests: each locale renders with its direction; no digit score; the guide sentence present; links to the job, the matches page, the Stop_Link and the account page; the context has no note, write-up, assessment or other-candidate field.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, NFR 3.1, NFR 3.2_
   - [ ] 3.4 Send step and the run
     - `JobAlertRunService.run(day)`: batches, applied check, unique alert row, pick up to ten by score still Recommended and Open, contact read, send, record sent or failed; run row finished with counts.

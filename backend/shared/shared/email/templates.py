@@ -60,6 +60,9 @@ TEMPLATE_IDS = (
     "thread_message_from_candidate",
     "thread_message_from_referrer",
     "thread_digest",
+    # job-alerts: one daily email listing new Recommended jobs. The notifier renders
+    # the job list into ${jobs}; no score, no note, nothing about another candidate.
+    "job_alert",
 )
 
 
