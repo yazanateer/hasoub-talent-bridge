@@ -78,15 +78,16 @@ async def add_match(
     record_id: str = RECORD,
     band: str = "Recommended",
     stale: bool = False,
+    score: int = 80,
 ) -> None:
     await db.execute(
         text(
             "INSERT INTO match_result (id, record_id, job_id, score, band, explanation, "
             "components, facts_version_id, job_version, notes_fingerprint, stale, computed_at, "
-            "failure_count) VALUES (gen_random_uuid(), :r, :j, 80, CAST(:b AS match_band), "
+            "failure_count) VALUES (gen_random_uuid(), :r, :j, :sc, CAST(:b AS match_band), "
             "'{}', '{}', 'facts-v1', 1, 'none', :st, now(), 0)"
         ),
-        {"r": record_id, "j": job_id, "b": band, "st": stale},
+        {"r": record_id, "j": job_id, "b": band, "st": stale, "sc": score},
     )
 
 

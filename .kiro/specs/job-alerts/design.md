@@ -99,6 +99,22 @@ flowchart LR
       Failed after the capability's retries: alert `failed`, items stay `pending` (5.2).
 6. **Finish.** Mark `job_alert_run(d)` finished with counts (sent, skipped, failed).
 
+Decided in task 3.4:
+
+- Only the listed jobs (at most `JOB_ALERT_MAX_JOBS`) become `sent`. The ones beyond the
+  limit are only counted in the email ("N more", 2.5), so they stay `pending` and lead
+  the next Job_Alert; 1.2 is about a job that was included.
+- The send step reads only candidates that are eligible now and whose setting is not
+  off, so pending items of a candidate placed or switched off after discovery are not
+  sent (1.6, 4.3). Items of an account with no candidate snapshot are never read (5.4).
+- A day with nothing left to send (every pending job paused, closed or demoted) and a
+  contact that is unavailable or missing both delete the day's alert row, so a later
+  run that day can still send. `skipped` counts candidates whose batch or contact was
+  unavailable; a candidate already handled today, or with nothing to send, is not
+  counted. Counts of several runs on one day add up.
+- `JobAlertRunService` takes a session factory, like the workers, and opens a short
+  session per step.
+
 A crash part-way is safe: the next tick finds the run unfinished and repeats it; the
 unique alert row stops a second email to anyone already handled (5.3). If the platform
 is down at 09:00 the run happens at the first tick after start-up that day; if it is
