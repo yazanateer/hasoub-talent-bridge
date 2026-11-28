@@ -62,6 +62,7 @@ requires_db = pytest.mark.skipif(
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "integration: marks tests that require a database")
+    config.addinivalue_line("markers", "slow: performance checks (admin-dashboard NFR 1.1)")
 
 
 def alembic(*args: str) -> subprocess.CompletedProcess[str]:
