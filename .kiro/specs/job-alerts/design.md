@@ -221,6 +221,16 @@ present, ai-matching-service deletes the candidate's `job_alert_setting`,
 `job_alert_item` and `job_alert` rows in the same transaction as the artifact erasure
 (5.5). Older callers without the field keep working (additive change).
 
+Found in task 1.2: candidate-service overwrites the record's `account_identifier`
+(`erased:{record_id}`) in the local step, before the downstream call, so the client
+cannot read it from the record. `fulfil` therefore keeps it on the request, as it
+already keeps `downstream_cv_version_ids`: a nullable `deletion_request.
+downstream_account_identifier` (String(64), revision
+`0012_deletion_downstream_account`), set when the request moves to `Erasing`, sent on
+every downstream attempt including retries, and cleared at the `Completed` commit. A
+request left pending from before the column has none; the field is then left out of
+the body, which is the original contract.
+
 ### Email: `JobAlertNotifier` (`app/services/job_alert_email.py`)
 
 A thin adapter, like the other services' notifiers: it builds the template context from

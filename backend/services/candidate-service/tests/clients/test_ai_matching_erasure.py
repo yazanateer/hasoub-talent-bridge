@@ -45,7 +45,7 @@ async def test_posts_the_contract_body_and_repeats_idempotently() -> None:
     client = _client(httpx.MockTransport(peer.handle))
     first = await client.erase_artifacts(REQ)
     second = await client.erase_artifacts(REQ)
-    assert peer.bodies == [REQ.model_dump(), REQ.model_dump()]
+    assert peer.bodies == [REQ.model_dump(exclude_none=True)] * 2
     assert first == second
     assert first.erased_cv_version_ids == ["v1", "v2"]
 
@@ -85,3 +85,31 @@ def test_configured_timeout_is_honoured_and_bounded() -> None:
     client = _client(httpx.MockTransport(StubPeer().handle), timeout=12)
     assert client._http.timeout.read == 12
     assert MAX_AI_MATCHING_TIMEOUT_SECONDS == 30
+
+
+async def test_sends_the_account_identifier_when_known() -> None:
+    """job-alerts 1.2: the optional field travels as a plain string."""
+    peer = StubPeer()
+    client = _client(httpx.MockTransport(peer.handle))
+    req = ErasureRequest(
+        erasure_id="e-2", record_id="r-2", cv_version_ids=["v1"], account_identifier="acc-2"
+    )
+    await client.erase_artifacts(req)
+    assert peer.bodies == [
+        {
+            "erasure_id": "e-2",
+            "record_id": "r-2",
+            "cv_version_ids": ["v1"],
+            "account_identifier": "acc-2",
+        }
+    ]
+
+
+async def test_leaves_the_field_out_when_the_account_is_unknown() -> None:
+    """The body stays exactly the original contract, so an older peer accepts it."""
+    peer = StubPeer()
+    client = _client(httpx.MockTransport(peer.handle))
+    await client.erase_artifacts(REQ)
+    assert peer.bodies == [
+        {"erasure_id": "e-1", "record_id": "r-1", "cv_version_ids": ["v1", "v2"]}
+    ]
