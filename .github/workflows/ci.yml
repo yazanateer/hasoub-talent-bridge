@@ -68,9 +68,10 @@ jobs:
           if jq -e 'index("all-services")' <<<"$CHANGED" >/dev/null; then
             services="$all"
           else
-            # backend/shared is a path dependency of these four services only.
+            # backend/shared is a path dependency of all five services (ai-matching
+            # since job-alerts), so a change there checks and rebuilds every one.
             if jq -e 'index("shared")' <<<"$CHANGED" >/dev/null; then
-              CHANGED=$(jq -c '. + ["identity-service","candidate-service","job-service","application-service"] | unique' <<<"$CHANGED")
+              CHANGED=$(jq -c '. + ["identity-service","candidate-service","job-service","application-service","ai-matching-service"] | unique' <<<"$CHANGED")
             fi
             services=$(jq -c --argjson all "$all" '[.[] | select(. as $s | $all | index($s))]' <<<"$CHANGED")
           fi
@@ -196,6 +197,57 @@ jobs:
         run: uv run pytest -q
 
   # The shared package (hasoub-shared-notifications), checked on its own.
+  image:
+    # infra-baseline 1.2: each changed Service's image builds, and carries no
+    # local settings. Nothing is pushed; the deploy workflow (task 4.2) pushes.
+    name: image (${{ matrix.service }})
+    needs: changes
+    if: needs.changes.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        run: |
+          docker buildx build --load \
+            --file "backend/services/${{ matrix.service }}/Dockerfile" \
+            --build-arg "GIT_SHA=${{ github.sha }}" \
+            --tag "hasoub/${{ matrix.service }}:ci" \
+            backend
+
+      - name: No local settings or tests in the image (5.3)
+        run: |
+          # The virtual environment is skipped: third-party packages ship their own tests.
+          found=$(docker run --rm --entrypoint find "hasoub/${{ matrix.service }}:ci" /srv \
+            -path "*/.venv" -prune -o \( -name ".env" -o -name ".env.*" -o -name tests \) -print)
+          if [ -n "$found" ]; then
+            echo "Found in the image:"; echo "$found"; exit 1
+          fi
+
+      - name: Runs as a non-root user, with the commit
+        run: |
+          uid=$(docker run --rm --entrypoint id "hasoub/${{ matrix.service }}:ci" -u)
+          test "$uid" != "0" || { echo "the image runs as root"; exit 1; }
+          sha=$(docker run --rm --entrypoint printenv "hasoub/${{ matrix.service }}:ci" GIT_SHA)
+          test "$sha" = "${{ github.sha }}" || { echo "GIT_SHA is '$sha'"; exit 1; }
+
+      - name: The application imports
+        run: |
+          docker run --rm \
+            -e DATABASE_URL=postgresql+asyncpg://check:check@localhost:5432/check \
+            -e FRONTEND_BASE_URL=http://localhost:5173 \
+            --entrypoint python "hasoub/${{ matrix.service }}:ci" -c "import app.main"
+
   shared:
     name: backend (shared)
     needs: changes

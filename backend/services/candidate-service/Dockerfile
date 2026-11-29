@@ -1,43 +1,47 @@
-# syntax=docker/dockerfile:1
-# Build context is backend/ (not this directory) so the image can vendor the
-# shared package that pyproject.toml names as the path source ../../shared.
-# From backend/:  docker build -f services/candidate-service/Dockerfile -t candidate-service .
-# Only shared/ and this service's directory are copied; backend/.dockerignore
-# keeps every other service out of the context.
-FROM python:3.12-slim AS builder
+# syntax=docker/dockerfile:1.7
+# The candidate-service Service_Image (infra-baseline 1.2).
+#
+# Build from backend/, because backend/shared is a path dependency:
+#   docker build -f services/candidate-service/Dockerfile --build-arg GIT_SHA=$(git rev-parse HEAD) backend
+# BuildKit reads services/candidate-service/Dockerfile.dockerignore for this build.
 
-COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
+FROM python:3.12-slim AS build
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.0 /uv /bin/uv
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=0
+    UV_PYTHON_DOWNLOADS=never
 
-# The image mirrors the repo layout under /app, so the path source ../../shared
-# in pyproject.toml and uv.lock resolves exactly as it does locally.
-WORKDIR /app/services/candidate-service
+WORKDIR /srv/backend/services/candidate-service
 
-COPY shared/ /app/shared/
+# backend/shared, at the same relative path the lockfile names.
+COPY shared /srv/backend/shared
 
+# Dependencies first, so a code change reuses this layer.
 COPY services/candidate-service/pyproject.toml services/candidate-service/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project
+    uv sync --frozen --no-dev --no-editable --no-install-project
 
 COPY services/candidate-service/ ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
+    uv sync --frozen --no-dev --no-editable
 
 
 FROM python:3.12-slim AS runtime
 
-ENV PYTHONUNBUFFERED=1 \
-    PATH="/app/services/candidate-service/.venv/bin:$PATH"
+RUN useradd --system --uid 10001 --user-group --no-create-home app
 
-RUN groupadd --system app && useradd --system --gid app --home-dir /app app
+WORKDIR /srv/backend/services/candidate-service
+COPY --from=build --chown=app:app /srv/backend/services/candidate-service /srv/backend/services/candidate-service
 
-COPY --from=builder --chown=app:app /app /app
-WORKDIR /app/services/candidate-service
+# The commit this image was built from; /health/live reports it (infra-baseline 1.1).
+ARG GIT_SHA=local
+ENV GIT_SHA=$GIT_SHA \
+    PYTHONUNBUFFERED=1 \
+    PATH="/srv/backend/services/candidate-service/.venv/bin:$PATH"
 
 USER app
-EXPOSE 8002
+EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
