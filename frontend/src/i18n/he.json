@@ -1655,6 +1655,7 @@
       "admin_candidates": "מועמדים",
       "admin_candidate": "מועמד/ת: {{name}}",
       "admin_job_ranking": "דירוג עבור {{name}}"
-    }
+    },
+    "close": "סגירת העוזר"
   }
 }

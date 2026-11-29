@@ -1655,6 +1655,7 @@
       "admin_candidates": "Candidates",
       "admin_candidate": "Candidate: {{name}}",
       "admin_job_ranking": "Ranking for {{name}}"
-    }
+    },
+    "close": "Close the assistant"
   }
 }
