@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from shared.observability.sentry import init_error_tracking
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
@@ -32,6 +33,14 @@ async def _no_tick() -> None:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    # Error tracking only with SENTRY_DSN; reports carry no candidate data
+    # (infra-baseline 1.3).
+    init_error_tracking(
+        service="ai-matching-service",
+        release=settings.git_sha,
+        dsn=settings.sentry_dsn,
+        environment=settings.app_env,
+    )
     # Background_Queue_Interface and Model_Client_Interface, selected by
     # QUEUE_KIND and MODEL_CLIENT_KIND; unknown kinds fail startup.
     queue = build_queue(settings)
