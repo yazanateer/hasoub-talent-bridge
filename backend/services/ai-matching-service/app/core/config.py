@@ -26,10 +26,10 @@ def resolve_ocr_sufficiency_threshold(raw: str | None) -> int:
 
 # Supported values of the matching-and-scoring selection keys. An unknown value
 # stops the process at startup with a message naming these (Requirement 8.6).
-# `bedrock` embeddings are the infra-baseline switch and are not accepted yet.
+# `bedrock` embeddings: infra-baseline 2.6.
 JOB_SOURCE_KINDS = ("fixture", "http")
 NOTES_SOURCE_KINDS = ("none", "http")
-EMBEDDING_CLIENT_KINDS = ("local",)
+EMBEDDING_CLIENT_KINDS = ("local", "bedrock")
 
 # JOB_ALERT_RUN_TIME: two-digit hours and minutes, 00:00 to 23:59 (job-alerts 2.4).
 _HH_MM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
@@ -124,6 +124,9 @@ class Settings(BaseSettings, EmailSettings):
     # Embedding_Client selection and the vector width every embedding must have.
     embedding_client_kind: str = "local"
     embedding_dimension: int = Field(default=1024, gt=0)
+    # EMBEDDING_CLIENT_KIND=bedrock only: the Bedrock embedding model id (Cohere Embed
+    # Multilingual v3, 1024 dimensions; infra-baseline 2.6).
+    bedrock_embedding_model: str = ""
     # Band floors, read through ``band_thresholds``.
     band_recommended_min: int = 70
     band_possible_min: int = 50
