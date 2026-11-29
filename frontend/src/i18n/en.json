@@ -1616,7 +1616,7 @@
       },
       "HL_Admin": {
         "q1": "Who is waiting for review?",
-        "q2": "Which candidates know Python?",
+        "q2": "Which one-on-ones still need a write-up?",
         "q3": "Which applications need attention?",
         "q4": "How do I schedule a one-on-one?"
       }

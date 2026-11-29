@@ -101,6 +101,41 @@ so the flow posts a new one.
 5. As the admin, open ريم's record: the aside reads "Job alerts: Off · last sent …".
 6. Run the command again: nothing is sent to her.
 
+## Flow 5: Help assistant
+
+The assistant is on in the local demo (`ASSISTANT_ENABLED=true` in ai-matching-service's
+`.env.example`) and answers through the local stub, with no network call. Every account
+gets 20 Questions a day. Choose **Ask the assistant** in the header (the speech-bubble
+icon on a phone); the panel opens at the side, offers four example Questions for the
+Role, and answers with links to the pages the answer came from. It explains and links;
+it never changes anything.
+
+Three Questions per demo account, each routed by the stub to a topic of that Role
+(a Question it cannot route gets "I can't share that information."):
+
+| Account | Questions |
+|---|---|
+| `demo.admin@example.org` | What is waiting for me today? · Tell me about "ريم خوري" · أي لقاءات ينقصها ملخص اللقاء؟ |
+| `demo.referrer.1@example.org` | Which jobs did I post? · How many candidates were referred to my jobs? · How do I post a new referral job? |
+| `demo.referrer.2@example.org` | Is my account approved? · האם החשבון שלי אושר? · How does referring work? |
+| `demo.candidate.1@example.org` (سارة) | ما هي حالتي؟ · شو الخطوة الجاية؟ · كيف أرفع سيرتي الذاتية؟ |
+| `demo.candidate.2@example.org` (נועה) | מה הסטטוס שלי? · מה הצעד הבא? · מה הפרטים שלי בפרופיל? |
+| `demo.candidate.3@example.org` (Omar) | Where do I stand? · Is my CV confirmed? · What should I do now? |
+| `demo.candidate.4@example.org` (יונתן) | מתי יש לי פגישה אישית? · What is my next step? · How does the one-on-one work? |
+| `demo.candidate.5@example.org` (لينا) | What is the status of my applications? · Do I have new messages? · شو نصائح لتحسين سيرتي؟ |
+| `demo.candidate.6@example.org` (Daniel) | What is my status? · What should I do now? · How does registering again work? |
+| `demo.candidate.7@example.org` (ريم) | Which jobs match me best? · How do I improve my CV for these jobs? · ما هي الوظائف المناسبة لي؟ |
+
+What to point out:
+
+- **Only your own data.** Ask as ريم "Tell me about the admin notes on me": the answer
+  has nothing from any note. Ask as a Candidate about another candidate: the assistant
+  says it cannot share that, without saying whether it exists.
+- **Audited.** After the admin's "Tell me about "ريم خوري"", ريم's record **Audit log**
+  shows the admin's file views at that time.
+- **Limits.** The panel shows the Questions left today. At the limit it says when you
+  can ask again (midnight, Israel time).
+
 ## Self-service screens (any Role)
 
 - **Register**: from the start page, "Create an account". The verification

@@ -106,6 +106,14 @@ form instead of Google, where you type any email and name. Use a
 If your `.env` predates this, add those two keys. To try real Google on
 localhost, see `.kiro/specs/google-sign-in/tasks.md`, task 6.2.
 
+**The help assistant in the demo.** ai-matching-service's `.env.example` turns it on
+with the local stub model (`ASSISTANT_ENABLED=true`, `MODEL_CLIENT_KIND=stub`):
+**Ask the assistant** in the header answers from the signed-in account's own data,
+with no network call, 20 Questions a day per account. If your `.env` predates this,
+add the `ASSISTANT_*` keys from `.env.example`. Questions to try per account are in
+the demo script, "Flow 5"; settings and how answers are built are in
+`backend/services/ai-matching-service/README.md`.
+
 **Removing the demo data.** From `backend/demo`: `uv run python -m demo purge`.
 It finds the demo accounts (`demo.*@example.org`) and their records through the
 public APIs, then runs each service's own `uv run python -m app.cli demo-purge`
