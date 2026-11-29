@@ -3,7 +3,8 @@
 A plain pydantic model: an owning service's ``Settings`` (a pydantic-settings
 ``BaseSettings``) inherits these fields and so reads them from environment
 variables. Every key has a local default, so no key's absence blocks local
-development, and none is an AWS key.
+development. The SES keys are read only with ``EMAIL_SENDER=ses`` (infra-baseline
+2.1); they hold no credential (the task role gives SES access).
 """
 
 from pydantic import BaseModel, Field
@@ -19,3 +20,7 @@ class EmailSettings(BaseModel):
     # LocalEmailSink mode: `console` logs each message, `smtp` hands it to a local catcher.
     email_local_sink_mode: str = "console"
     email_local_smtp_url: str = "smtp://localhost:1025"
+    # EMAIL_SENDER=ses only: the verified sender, the SES configuration set, the region.
+    ses_sender_address: str = ""
+    ses_configuration_set: str = ""
+    cloud_region: str = ""

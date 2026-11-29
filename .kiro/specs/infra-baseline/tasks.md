@@ -54,13 +54,13 @@ Conventions for every task:
     - _Requirements: 4.10_
 
 - [ ] 2. Cloud implementations behind the existing Switches
-  - [ ] 2.1 `SesEmailSender`
-    - `backend/shared/shared/email/senders/ses.py`; `build_email_sender` accepts `ses` (moved from reserved to known) and names a missing `SES_SENDER_ADDRESS`, `SES_CONFIGURATION_SET` or `AWS_REGION`. `boto3` and `moto` added to `backend/shared`.
+  - [x] 2.1 `SesEmailSender`
+    - `backend/shared/shared/email/senders/ses.py`; `build_email_sender` accepts `ses` (moved from reserved to known) and names a missing `SES_SENDER_ADDRESS`, `SES_CONFIGURATION_SET` or `CLOUD_REGION`. `boto3` and `moto` added to `backend/shared`.
     - SES v2 `SendEmail`; throttling and 5xx are transient outcomes, a rejected address is permanent.
     - Tests: the shared sender test cases run for `local` and `ses`; outcome mapping; the missing-setting errors.
     - _Requirements: 4.2, 4.8_
   - [ ] 2.2 `S3ObjectStore`
-    - `candidate-service/app/services/object_storage_s3.py`; `build_object_store` accepts `s3` and names a missing `OBJECT_STORE_BUCKET` or `AWS_REGION`.
+    - `candidate-service/app/services/object_storage_s3.py`; `build_object_store` accepts `s3` and names a missing `OBJECT_STORE_BUCKET` or `CLOUD_REGION`.
     - Presigned PUT and GET with the local time limits; delete raises `ObjectStoreError` when S3 refuses.
     - Tests: the existing object store cases for `local` and `s3`; a refused delete makes the erasure report a failure, as locally.
     - _Requirements: 4.3, 4.8, 4.9, NFR 1.5_
@@ -74,7 +74,7 @@ Conventions for every task:
     - Tests: as 2.3, with a parse task and a match task.
     - _Requirements: 4.4, 4.8, 8.2_
   - [ ] 2.5 `BedrockModelClient`
-    - `app/services/model_client_bedrock.py`; `build_model_client` accepts `bedrock` and names a missing `BEDROCK_MODEL_SMALL`, `BEDROCK_MODEL_LARGE` or `AWS_REGION`. Converse API with structured JSON output; the small model for extraction and routing, the large one for guidance and Answers.
+    - `app/services/model_client_bedrock.py`; `build_model_client` accepts `bedrock` and names a missing `BEDROCK_MODEL_SMALL`, `BEDROCK_MODEL_LARGE` or `CLOUD_REGION`. Converse API with structured JSON output; the small model for extraction and routing, the large one for guidance and Answers.
     - It is wrapped by the existing `LoggedModelClient`, unchanged.
     - Tests (Stubber): each `ModelClient` method parses a recorded Bedrock response into the same draft types as the stub; the input guard, the `model_invocation` row and grounding behave as with the stub; a timeout and an error raise what callers already handle.
     - _Requirements: 4.5, 4.8_
@@ -87,7 +87,7 @@ Conventions for every task:
     - Tests: every existing identity test passes unchanged; the timing-safe check for an unknown email is kept.
     - _Requirements: 4.1, 4.10_
   - [ ] 2.8 `CognitoAuthProvider`
-    - `app/services/auth_provider/cognito.py`; `build_auth_provider` accepts `cognito` and names a missing `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` or `AWS_REGION`.
+    - `app/services/auth_provider/cognito.py`; `build_auth_provider` accepts `cognito` and names a missing `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` or `CLOUD_REGION`.
     - `AdminCreateUser` in the role's group, `AdminInitiateAuth` to check a password, `AdminSetUserPassword`, `AdminDeleteUser`; no hash stored; tokens stay identity's own.
     - Tests (moto and Stubber): registration puts the user in the right group; sign-in succeeds and fails as locally; a password reset changes the pool's password; a Google-only account has none; erasure deletes the pool user.
     - _Requirements: 4.1, 4.8, NFR 1.5_
