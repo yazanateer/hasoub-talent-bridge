@@ -1,0 +1,748 @@
+# Design Document
+
+**Status:** approved (2026-11-29)
+
+## Overview
+
+This design puts the platform on AWS as one development Environment, defined in
+Terraform under `infra/`, deployed by GitHub Actions, and wired to the cloud
+implementations of the interfaces that specs 1 to 11 already select by configuration.
+No product behaviour changes: every Service keeps its routes, schemas and rules, and
+each local stand-in stays the default (requirement 4.10).
+
+What exists and is reused:
+
+- **Every Switch already has one factory that refuses unknown values at start-up.**
+  `build_auth_provider` (identity-service, with `cognito` reserved),
+  `build_email_sender` (`backend/shared`, with `ses` reserved), `build_object_store`
+  (candidate-service), `build_queue` (application-service and ai-matching-service),
+  `build_model_client` and the embedding factory (ai-matching-service), and the trigger
+  factories `build_reminder_trigger`, the expiry sweep trigger and `build_sweep_trigger`
+  (candidate, job and application services, each knowing `local` and `disabled`). This
+  spec adds one cloud value to each factory and nothing else to the calling code.
+- **Services authenticate callers through identity-service** (`resolve_session` in
+  each `app/clients/identity.py`), so changing identity's auth provider changes no
+  other Service.
+- **Every Service has `/health/live` and `/health/ready`**, and `/health/ready` runs a
+  database query (requirement 2.3 holds already).
+- **Settings refuse development secrets outside `APP_ENV=dev`** (for example
+  application-service's check on its internal keys); the cloud Environment runs with
+  `APP_ENV=aws-dev`, which turns those checks on (requirement 5.5).
+- **ai-matching-service's operator command** (`python -m app.cli job-alerts-run`) is the
+  pattern for running one piece of background work once, outside the request path.
+
+Decisions made between alternatives (each is explained where it is designed):
+
+| Decision | Chosen | Instead of | Section |
+|---|---|---|---|
+| Public routing (6.7, Open Question 3) | CloudFront in front of the SPA bucket and one Application Load Balancer, with a CloudFront Function that removes the service prefix and blocks `/internal/` | API Gateway HTTP API with a VPC link | Edge |
+| Who holds passwords and tokens with Cognito (4.1, Open Question 9) | Cognito holds users, passwords and groups; identity-service keeps issuing its own access and refresh tokens, so the SPA and the other Services do not change | Cognito tokens end to end, or Cognito's hosted sign-in screens | Cloud implementations |
+| Periodic work (4.6) | EventBridge Scheduler starts a one-off ECS task running the Service's operator command | An in-process loop with a database lock in every instance | Scheduled work |
+| Secrets (5.1) | SSM Parameter Store `SecureString` | Secrets Manager | Secrets |
+| Network (NFR 3.3) | Public subnets, no NAT gateway; tasks have public IPs and security groups that accept nothing from the internet | Private subnets with a NAT gateway or VPC endpoints | Network |
+| Terraform state locking (1.3) | S3 native locking (`use_lockfile`) | A DynamoDB lock table | Infrastructure_Code |
+
+Proposed answers to the requirements' Open Questions are collected at the end; the
+design works with them, and each one that is still open blocks only provisioning, not
+the code tasks.
+
+## Architecture
+
+```mermaid
+graph TD
+    B[Browser] -->|HTTPS| CF[CloudFront: Public_Origin]
+    CF -->|default| SPA[(S3: SPA bucket, private)]
+    CF -->|/api/* after CloudFront Function| ALB[Application Load Balancer]
+    ALB -->|header X-Hasoub-Service| ID[identity]
+    ALB --> CA[candidate]
+    ALB --> JO[job]
+    ALB --> AP[application]
+    ALB --> AI[ai-matching]
+    subgraph VPC [VPC, two AZs, public subnets, no NAT]
+      ID & CA & JO & AP & AI
+      AIW[ai-matching worker]
+      APW[application worker]
+      RDS[(RDS PostgreSQL 17: five databases)]
+    end
+    ID & CA & JO & AP & AI & AIW & APW --> RDS
+    CA & JO & AP & AI -.->|Cloud Map private DNS| ID
+    AI -.->|private DNS| CA & JO & AP
+    CA -->|presigned URLs| S3CV[(S3: CV bucket)]
+    AP & AI --> SQS[(SQS queues + DLQs)]
+    SQS --> AIW & APW
+    AI --> BR[Bedrock: Claude, Cohere Embed]
+    ID & CA & JO & AP & AI --> SES[SES]
+    ID --> COG[Cognito user pool]
+    SCH[EventBridge Scheduler] -->|RunTask| ONE[one-off tasks: reminders, expiry, sweeps]
+    ALL[all tasks] --> CW[CloudWatch logs, metrics, alarms]
+    ALL --> SEN[Sentry]
+    GHA[GitHub Actions via OIDC] --> ECR[(ECR)] & TF[Terraform state in S3]
+```
+
+Service-to-service calls keep their current shape: a typed client in `app/clients/`
+calls the target's base URL. In the cloud the base URL is the target's private DNS
+name in an AWS Cloud Map namespace (`http://identity.hasoub-dev.internal:8000`), so
+internal traffic never leaves the VPC and never passes the load balancer
+(requirement 6.4).
+
+## Components and Interfaces
+
+### Infrastructure_Code layout
+
+- **Responsibility:** define every resource of the Environment, and nothing that is
+  secret.
+- **Location:** `infra/`
+
+```text
+infra/
+  bootstrap/            # applied once per account: state bucket, GitHub OIDC role
+  modules/
+    network/            # VPC, two public subnets, security groups, Cloud Map namespace
+    database/           # RDS instance, parameter group, backup, event subscription
+    storage/            # CV bucket, SPA bucket
+    queues/             # one queue + DLQ per queue-using Service
+    secrets/            # SSM parameter names (values set out of band), KMS key
+    identity/           # Cognito user pool, three groups, app client
+    email/              # SES domain/address identity, configuration set
+    service/            # one ECS service: task definition, roles, target group, logs
+    scheduler/          # EventBridge schedules that run one-off tasks
+    edge/               # CloudFront, CloudFront Function, ALB, listener rules
+    monitoring/         # alarms, SNS topic, Route 53 health check, budget
+  envs/dev/             # the one Environment: module calls and variables
+  scripts/              # env-stop.sh, env-start.sh, db-bootstrap.sql
+```
+
+- **Interface:** the documented inputs of `envs/dev` (requirement 1.1):
+
+```hcl
+variable "environment"       { type = string }  # "dev"
+variable "region"            { type = string }  # Open Question 2
+variable "budget_monthly_usd"{ type = number }  # Open Question 1
+variable "alert_emails"      { type = list(string) }  # Open Question 8
+variable "ses_sender"        { type = string }  # Open Question 5
+variable "bedrock_model_small" { type = string }  # Open Question 6
+variable "bedrock_model_large" { type = string }
+variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-bridge"
+```
+
+- **State** (1.3, 1.5): an S3 bucket created by `infra/bootstrap`, versioned,
+  encrypted with KMS, public access blocked, with `use_lockfile = true` so a second
+  apply waits for the first. Terraform 1.10 or later is required for S3 locking; the
+  DynamoDB lock table is not needed. State and plan files are in `.gitignore`.
+- **Tags** (1.6): the AWS provider's `default_tags` set `Environment`, `Repository` and
+  `ManagedBy=terraform` on every resource; the `service` module adds `Service`.
+- **No secret in the repository** (1.7): account ids, the state bucket name and the
+  GitHub role are inputs from the workflow's environment, not files. Secret values are
+  written to SSM by a Platform_Maintainer (see Secrets), never by Terraform.
+- **Depends on:** Terraform 1.10 or later, the `hashicorp/aws` provider `~> 6.0`,
+  `tflint`.
+
+### Network
+
+- **Responsibility:** a VPC that nothing on the internet can reach except the load
+  balancer and CloudFront.
+- **Location:** `infra/modules/network/`
+- Two public subnets in two availability zones. Tasks get public IPs so they can reach
+  AWS APIs, Bedrock, Sentry and Google without a NAT gateway (tech.md: no NAT in dev).
+  Their security group allows inbound traffic only from the load balancer's security
+  group and from each other on the Service port; the database's security group allows
+  only the task security group (requirement 3.5).
+- The load balancer's security group allows HTTPS only from the AWS-managed CloudFront
+  origin-facing prefix list, so the load balancer is not reachable directly.
+- *Alternative not chosen:* private subnets with a NAT gateway (about 35 USD a month
+  plus traffic) or with interface endpoints for each AWS API (about 8 USD a month
+  each, eight or more needed). Public subnets with closed security groups give the same
+  inbound protection for the development Environment; a production Environment would
+  revisit this.
+
+### Database
+
+- **Responsibility:** one RDS PostgreSQL 17 instance with five databases, one role
+  each, encrypted, backed up daily.
+- **Location:** `infra/modules/database/`, `infra/scripts/db-bootstrap.sql`
+- Instance `db.t4g.micro`, single AZ, 20 GB gp3, storage encrypted with KMS (3.6),
+  parameter group `rds.force_ssl = 1` (3.7), not publicly accessible (3.5), deletion
+  protection on. Automated backups daily with a retention of 7 days (3.8, 3.9; Open
+  Questions 7 and 11). The master password is managed by RDS in Secrets Manager (the
+  one secret not in SSM, because RDS creates and rotates it there).
+- **Bootstrap** (3.1 to 3.4): a one-off ECS task, run by a Platform_Maintainer with
+  the master credential, applies `db-bootstrap.sql`:
+
+```sql
+-- per service s in (identity, candidate, job, application, ai_matching):
+CREATE ROLE s_svc LOGIN PASSWORD :'s_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+CREATE DATABASE s OWNER s_svc;
+REVOKE CONNECT ON DATABASE s FROM PUBLIC;   -- other roles cannot connect (3.2)
+GRANT CONNECT ON DATABASE s TO s_svc;
+-- ai_matching only, as the master role (3.3, 3.4):
+\c ai_matching
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+  The five role passwords are generated by the Platform_Maintainer and stored in SSM
+  as each Service's `DATABASE_URL` (see Secrets). The script is idempotent, so it can
+  run again after a restore.
+- **Access for a Platform_Maintainer** (3.5, NFR 1.4): ECS Exec into a running task of
+  the Service, through Session Manager, with a named IAM user; every session is in
+  CloudTrail. No bastion host and no public endpoint.
+- **Backup alerts** (3.12): an RDS event subscription for backup failures to the
+  monitoring SNS topic.
+
+### Service runtime
+
+- **Responsibility:** run each Service, and each Worker, as its own ECS service, so
+  each deploys, scales and fails on its own (2.1, 2.7).
+- **Location:** `infra/modules/service/`, and per Service `Dockerfile` (structure.md
+  names it; this spec creates it).
+- One ECS Fargate service per Service: 0.25 vCPU and 0.5 GB, ai-matching 0.5 vCPU and
+  1 GB; desired count 1. Two Workers, as separate ECS services from the same image
+  with another command: `ai-matching-worker` and `application-worker` (4.4).
+- Each Service registers in the Cloud Map namespace (internal calls) and in one ALB
+  target group (public routes). The target group's health check is `/health/ready`;
+  a container health check runs the same path for Workers, which have no target group.
+- Deployment settings: minimum healthy 100 percent, maximum 200 percent, and the ECS
+  deployment circuit breaker with rollback on (2.4, 2.7, NFR 2.1). A new task that is
+  not ready within the health check grace period of 120 seconds is replaced by the
+  previous task definition, and the Pipeline reports the failure.
+- Every task gets `GIT_SHA` and `APP_VERSION` from the image build.
+- **Interface:** the module's inputs.
+
+```hcl
+module "service" {
+  name              = string              # "candidate"
+  image             = string              # ECR repository URL + ":" + commit SHA
+  command           = optional(list(string))  # Workers and one-off tasks
+  cpu, memory       = number
+  port              = number              # 8000
+  environment       = map(string)         # non-secret settings, Switch values
+  secrets           = map(string)         # NAME => SSM parameter ARN
+  public_route      = optional(string)    # "candidates" => /api/candidates/*
+  iam_statements    = list(object({ ... }))  # least privilege (5.7)
+  log_retention_days = number
+}
+```
+
+- **Service_Image** (5.3): built from the Service's own directory, `python:3.12-slim`,
+  `uv sync --frozen --no-dev`, non-root user, no `.env` file copied (a
+  `.dockerignore` excludes `.env*`, `.venv`, tests). The image runs
+  `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+- **Commit exposed** (7.7): `/health/live` gains a `version` field (`GIT_SHA`, or
+  `"local"` when unset). This is the only change to an existing route, and it adds a
+  field without changing the existing ones.
+
+### Edge: one Public_Origin
+
+- **Responsibility:** serve the SPA and every public route at one HTTPS address, and
+  refuse Internal_Routes from outside (6.1 to 6.6).
+- **Location:** `infra/modules/edge/`
+- **CloudFront distribution** with the default `*.cloudfront.net` domain and its
+  certificate (Open Question 4), HTTPS only with redirect from HTTP (6.5).
+  - Default behaviour: the SPA bucket through Origin Access Control, so the bucket
+    stays private; SPA routes fall back to `index.html`.
+  - Behaviour `/api/*`: the ALB origin, no caching, all query strings and the
+    `Authorization` header forwarded.
+- **CloudFront Function** on `/api/*` (viewer request):
+
+```js
+// /api/{service}/{rest} -> /{rest}, with header X-Hasoub-Service: {service}
+// 404 when {service} is unknown or {rest} starts with "internal/" (6.3)
+// adds X-Origin-Verify: <value from the function's key-value store>
+function handler(event) { /* signature only in design */ }
+```
+
+  The prefixes are the ones the SPA already uses in `frontend/vite.config.ts`:
+  `identity`, `candidates`, `jobs`, `applications`, `ai`.
+- **ALB:** one HTTPS listener (an ACM certificate for the ALB's AWS name is not
+  possible, so CloudFront talks to the ALB over HTTPS with the ALB's default
+  certificate check relaxed only for this origin; see Open Question 4) whose rules
+  forward to a Service's target group only when `X-Origin-Verify` matches and
+  `X-Hasoub-Service` names that Service; anything else gets 403. The verify value is
+  rotated like any shared credential.
+- The SPA is built with `VITE_API_BASE=/api` only, so it learns no other address
+  (6.6).
+- **Decision recorded (6.7):**
+
+| | CloudFront + ALB (chosen) | CloudFront + API Gateway HTTP API |
+|---|---|---|
+| Monthly cost at dev load | about 22 USD (ALB hours and LCUs) | about 1 USD |
+| Prefix removal | CloudFront Function | API Gateway parameter mapping |
+| Stopping a direct call that skips CloudFront | security group on CloudFront's prefix list, and the verify header | needs a Lambda authorizer for the verify header |
+| Health checks for rollback | target group on `/health/ready` | ECS container health checks only |
+| Request time limit | 60 s (configurable) | 30 s, fixed |
+| Internal_Routes | blocked by the function; never routed by the ALB; Services call each other through Cloud Map | same function; Cloud Map |
+
+  The ALB costs about 21 USD a month more, and in exchange it needs no Lambda, keeps
+  the health-check-based rollback simple and has no 30-second limit on an Assistant or
+  search call. Defence in depth stays in the Services: every Internal_Route already
+  checks its internal key.
+
+### Cloud implementations behind the existing Switches
+
+Each is a new class next to the local one, returned by the existing factory for one new
+value. AWS SDK calls use `boto3` inside `asyncio.to_thread`, as `LocalObjectStore`
+already does for file input and output; `boto3` is imported only inside these modules.
+A missing setting fails start-up with the setting's name (4.8), in the same way as the
+factories' current errors.
+
+| Switch | New value | Class | Location | Settings it needs |
+|---|---|---|---|---|
+| `AUTH_PROVIDER` | `cognito` | `CognitoAuthProvider` | `identity-service/app/services/auth_provider/cognito.py` | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `AWS_REGION` |
+| `EMAIL_SENDER` | `ses` | `SesEmailSender` | `backend/shared/shared/email/senders/ses.py` | `SES_SENDER_ADDRESS`, `SES_CONFIGURATION_SET`, `AWS_REGION` |
+| `OBJECT_STORE_KIND` | `s3` | `S3ObjectStore` | `candidate-service/app/services/object_storage.py` (new module `object_storage_s3.py`) | `OBJECT_STORE_BUCKET`, `AWS_REGION` |
+| `QUEUE_KIND` | `sqs` | `SqsQueue` | `application-service/app/worker/queue_sqs.py`, `ai-matching-service/app/services/queue_sqs.py` | `QUEUE_URL`, `QUEUE_MAX_ATTEMPTS`, `AWS_REGION` |
+| `MODEL_CLIENT_KIND` | `bedrock` | `BedrockModelClient` | `ai-matching-service/app/services/model_client_bedrock.py` | `BEDROCK_MODEL_SMALL`, `BEDROCK_MODEL_LARGE`, `AWS_REGION` |
+| `EMBEDDING_CLIENT_KIND` | `bedrock` | `BedrockEmbeddingClient` | `ai-matching-service/app/services/embeddings_bedrock.py` | `BEDROCK_EMBEDDING_MODEL` (Cohere Embed Multilingual v3, 1024 dimensions, as the `vector(1024)` columns expect), `AWS_REGION` |
+| `REMINDER_TRIGGER`, `EXPIRY_SWEEP_TRIGGER`, `SWEEP_TRIGGER` | `scheduled` | `ScheduledTrigger` (does nothing in the process) | each Service's trigger module | none; the schedule lives in Terraform |
+
+Details per implementation:
+
+- **`CognitoAuthProvider`** (4.1). The current `AuthProvider` protocol assumes the
+  platform keeps password hashes (`hash_password`, `verify_password`), which a managed
+  user pool does not allow. The protocol is widened, in identity-service only, to the
+  operations identity's `AuthService` and `AccountService` actually perform:
+
+```python
+class AuthProvider(Protocol):
+    name: str
+    async def create_user(self, *, account_id: str, email: str, password: str | None, role: Role) -> str | None: ...
+    async def check_password(self, *, account_id: str, email: str, password: str, stored: str | None) -> bool: ...
+    async def set_password(self, *, account_id: str, email: str, password: str) -> str | None: ...
+    async def delete_user(self, *, account_id: str) -> None: ...
+    def issue_access_token(self, *, account_id: str, role: Role) -> str: ...
+    def verify_access_token(self, token: str) -> TokenClaims: ...
+    def role_to_group(self, role: Role) -> str: ...
+    def group_to_role(self, group: str) -> Role: ...
+```
+
+  `LocalAuthProvider` implements `create_user` and `set_password` by returning the bcrypt
+  hash that identity stores today, and `check_password` by comparing it, so local
+  behaviour and the timing-safe dummy check stay as they are. `CognitoAuthProvider`
+  creates the user in the pool with `AdminCreateUser` (username = account id, email
+  verified by identity's own flow), puts it in the group of its role, checks a password
+  with `AdminInitiateAuth` (`ADMIN_USER_PASSWORD_AUTH`), sets one with
+  `AdminSetUserPassword`, and returns `None` so no hash is stored. A Google-only account
+  is created without a password, as today. Access and refresh tokens stay identity's
+  own, signed with `JWT_SECRET` from SSM, so `/auth/refresh`, `/auth/logout`, the SPA and
+  the four other Services do not change.
+  *Alternative not chosen:* Cognito's own tokens end to end. Every Service would
+  verify Cognito JWTs, the refresh and logout flows and the SPA's token storage would
+  change, and Cognito's hosted screens would replace the SPA's sign-in (a product
+  change, Open Question 9). The chosen way meets 4.1 (users authenticate against one
+  pool with one group per role) without a product change.
+- **`SesEmailSender`** (4.2). SES v2 `SendEmail` with the rendered plain-text message
+  the `DeliveryEngine` already produces. Throttling and 5xx map to the transient
+  outcome, a rejected recipient to the permanent one, so the engine's existing retry
+  and dedup rules apply unchanged.
+- **`S3ObjectStore`** (4.3, 4.9). Private bucket, public access blocked, SSE-S3, a
+  CORS rule allowing `PUT` from the Public_Origin. Upload and download links are
+  presigned per object with the same time limits the local store signs today; delete
+  raises the same `ObjectStoreError` when S3 refuses, so the erasure flow reports the
+  failure as it does locally. The bucket has no listing permission for the task role
+  beyond its own prefix.
+- **`SqsQueue`** (4.4, 8.2). One standard queue per queue-using Service, with a DLQ and
+  `maxReceiveCount = QUEUE_MAX_ATTEMPTS` (default 5). The API task only sends; the
+  Worker task long-polls, runs the handler the local queue runs, deletes on success and
+  lets the message become visible again on failure, so a restarted Worker loses
+  nothing. The visibility timeout is longer than the slowest handler (CV parsing:
+  300 seconds).
+- **`BedrockModelClient`** (4.5). Implements the existing `ModelClient` protocol with
+  the Bedrock Converse API and structured JSON output. It sits behind the same
+  `LoggedModelClient`, so the input guard (no notes, no contact details), the
+  `model_invocation` log with ids only, and `ground_*` run exactly as with the stub.
+  The small model parses and routes; the large one writes guidance and Answers.
+- **`ScheduledTrigger`** (4.6): see Scheduled work.
+- **Job and notes sources** (4.7): already `http` in `.env.example`; in the cloud their
+  base URLs are the Cloud Map names. No code change.
+
+### Scheduled work
+
+- **Responsibility:** run reminders, the job expiry sweep and the application sweeps on
+  a schedule, once per run, whether or not a Service instance is up (4.6).
+- **Location:** `infra/modules/scheduler/`; operator commands in each Service's
+  `app/cli.py`.
+- With a trigger set to `scheduled`, the Service's process runs no loop. EventBridge
+  Scheduler starts one ECS task from the Service's current task definition with the
+  command override `python -m app.cli <command>`:
+
+| Work | Service | Command | Schedule |
+|---|---|---|---|
+| One-on-one reminders | candidate | `reminders-run` | every 5 minutes |
+| Job expiry sweep | job | `expiry-sweep-run` | daily 00:15 Asia/Jerusalem |
+| Stale and nudge sweeps | application | `sweep-run` | hourly |
+
+- Each command calls the same function the local loop calls (`dispatch_due`,
+  the expiry sweep, `run_once`) once, inside a PostgreSQL advisory lock taken and
+  released on one connection, as `JobAlertRunService._locked` does. A manual run that
+  overlaps a scheduled one therefore does nothing.
+- Job alerts already run once per day under an advisory lock in the ai-matching
+  process, and the match reconciler is idempotent; both stay as they are.
+- *Alternative not chosen:* keep the local loop in every instance with an advisory
+  lock. It runs once, but not at all while no instance is up, and it ties a sweep's
+  memory and failure to a request-serving process.
+
+### Secrets
+
+- **Responsibility:** hold every Service_Credential in one managed place and give each
+  Service only its own (5.1, 5.2, 5.7).
+- **Location:** `infra/modules/secrets/`
+- SSM Parameter Store `SecureString`, encrypted with one customer-managed KMS key, under
+  `/hasoub/dev/<service>/<SETTING>`. Credentials two Services share (the internal keys)
+  live once under `/hasoub/dev/shared/<SETTING>` and are granted to both. Terraform
+  creates the parameter names with a placeholder; a Platform_Maintainer writes the
+  values with `aws ssm put-parameter` (documented), so no value is in state or in the
+  repository.
+- ECS injects them as environment variables through the task definition's `secrets`
+  block; the task execution role may read only that Service's paths and the shared
+  names it uses (5.2). A changed value is picked up on the next start (5.6).
+- **Rotating a shared credential** (5.6): the documented procedure writes the new
+  value and forces a new deployment of both Services, the one that checks the key
+  first. During the few seconds between the two, calls fail with the existing 503 and
+  are retried by the existing clients.
+- Placeholders refused (5.5): `APP_ENV=aws-dev` turns on the existing non-dev checks.
+  Where a Service lacks such a check for a credential it uses, the task adds it, with a
+  test.
+- *Alternative not chosen:* Secrets Manager, 0.40 USD per secret a month (about 20
+  secrets) and built-in rotation that none of these keys can use. tech.md already names
+  SSM.
+
+### Pipeline
+
+- **Responsibility:** check, plan and deploy from this repository (1.2, 2.1 to 2.8,
+  NFR 4.2).
+- **Location:** `.github/workflows/deploy.yml`, `rollback.yml`, `infra.yml`
+- GitHub Actions authenticates to AWS with OIDC and a role that trusts only this
+  repository's `main` branch and the `dev` environment, so no long-lived key exists
+  (1.7).
+- **`infra.yml`:** on every pull request that touches `infra/`: `terraform fmt
+  -check`, `terraform validate`, `tflint` (NFR 4.2) and `terraform plan`, with the plan
+  posted on the pull request (1.2). On merge, `apply` waits for a manual approval in the
+  GitHub `dev` environment. A weekly scheduled `plan -detailed-exitcode` reports drift
+  (1.4) by failing the run and alerting.
+- **`deploy.yml`:** on push to `main`, after the existing CI passes. The same
+  path filter as `ci.yml` (`dorny/paths-filter`) decides which Services and whether the
+  SPA changed (2.1, 2.2). For each changed Service, one job:
+  1. build the Service_Image, tag it with the commit SHA, push to the Service's ECR
+     repository;
+  2. register a task definition with that image;
+  3. run a one-off task `alembic upgrade head` with it and wait; on a non-zero exit,
+     stop and show the task's log, which names the failing revision (2.5);
+  4. update the ECS service and wait for it to become stable; the circuit breaker
+     rolls back and the job fails if it does not (2.4);
+  5. write the SHA to `/hasoub/dev/deployed/<service>` (2.8).
+
+  For the SPA: build with `VITE_API_BASE=/api`, sync to the SPA bucket, invalidate
+  CloudFront, write `/hasoub/dev/deployed/spa`.
+- **`rollback.yml`:** manual, with inputs `service` and `image_tag`; registers a task
+  definition with the existing image and updates the service, with no build (2.6).
+- Pipeline output never prints a parameter value: values are read only inside the
+  tasks, and the workflows mask any value they handle (5.4).
+
+### Monitoring and error tracking
+
+- **Responsibility:** tell the named people when something is down or failing, and help
+  find out why, without Private_Candidate_Data (7.1 to 7.7, 3.12, NFR 3.2).
+- **Location:** `infra/modules/monitoring/`; `sentry-sdk` in each Service,
+  `@sentry/react` in the SPA.
+- Logs: each task's stdout goes to its own CloudWatch log group, kept 30 days (7.1;
+  Open Question 11). Metrics: ALB, ECS, RDS and SQS standard metrics.
+- Alarms to one SNS topic with email subscriptions (Open Question 8):
+  - a Service's healthy target count below 1 for 3 minutes (7.2);
+  - its 5xx rate above 5 percent for 10 minutes (7.2; thresholds to confirm);
+  - a DLQ with any message (4.4);
+  - a Route 53 health check on `https://<Public_Origin>/api/identity/health/live`
+    failing for 3 minutes (7.5);
+  - an RDS backup failure (3.12);
+  - an AWS Budgets alert at 80 percent of the monthly budget (NFR 3.2).
+
+  Each alarm's description names the Environment and the Service and links to its log
+  group (7.6).
+- Sentry (7.3): `sentry_sdk.init` with `send_default_pii=False`, the Service name, the
+  `GIT_SHA` release and the route template as the transaction, and a `before_send` that
+  drops request bodies, query strings, cookies and headers other than the route (7.4).
+  The SPA uses the same rules. The DSN is a setting; without it nothing is sent, so the
+  local setup does not change.
+- Private data stays out (7.4, NFR 1.3): the Services already log ids rather than
+  bodies (for example the Assistant's request logging); the Integration_Checks scan
+  the run's log groups for the invented marker values they use (see Testing).
+
+### Integration_Checks
+
+- **Responsibility:** prove each Cloud_Implementation behaves like the local one (8.1
+  to 8.5).
+- **Location:** `backend/tests/cloud/` (new), reusing `backend/tests/e2e/harness.py`'s
+  client helpers.
+- The harness gains a remote mode: with `CLOUD_BASE_URL` set it starts nothing and
+  sends every public call to `https://<Public_Origin>/api/<service>/...`. The flows of
+  8.2 run as one suite:
+  1. sign in as an HL_Admin, a Candidate and a Referrer (accounts created for the run);
+  2. upload a CV through the presigned link and download it again;
+  3. wait for the background parse, confirm it;
+  4. wait for the score; read it as the Candidate and as the HL_Admin;
+  5. trigger an email (password reset) and receive it at a test inbox (SES mailbox
+     simulator `success@simulator.amazonses.com` for delivery, plus one real inbox
+     the team owns while SES is in its sandbox);
+  6. stop the ai-matching Worker task with a parse queued, and see the parse finish
+     after ECS replaces it.
+
+  Each check fails with the interface and the difference (8.3), for example
+  `object store: download returned 403 after upload, local returns 200`.
+- Data (8.4, 8.5): accounts are `cloudcheck.<run-id>.*@example.org` with invented
+  content. At the end the suite erases each Candidate through the product's own
+  erasure flow and disables the other accounts, so the Environment is ready for another
+  run. The same erasure checks NFR 1.5 end to end: the rows, the CV object and the
+  derived matches are gone.
+
+## Data Models
+
+No product table changes. New and changed configuration:
+
+```text
+# Switch values in the cloud task definitions (non-secret environment)
+APP_ENV=aws-dev
+AUTH_PROVIDER=cognito            EMAIL_SENDER=ses
+OBJECT_STORE_KIND=s3             QUEUE_KIND=sqs
+MODEL_CLIENT_KIND=bedrock        EMBEDDING_CLIENT_KIND=bedrock
+REMINDER_TRIGGER=scheduled       EXPIRY_SWEEP_TRIGGER=scheduled
+SWEEP_TRIGGER=scheduled          JOB_SOURCE_KIND=http  NOTES_SOURCE_KIND=http
+<SERVICE>_SERVICE_BASE_URL=http://<service>.hasoub-dev.internal:8000
+EMAIL_LINK_BASE_URL / FRONTEND_BASE_URL=https://<Public_Origin>
+
+# Secrets (SSM SecureString), per Service where used
+/hasoub/dev/<service>/DATABASE_URL
+/hasoub/dev/identity/JWT_SECRET
+/hasoub/dev/identity/GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+/hasoub/dev/shared/IDENTITY_INTERNAL_API_KEY, INTERNAL_KEY, JOB_INTERNAL_API_KEY, ...
+/hasoub/dev/<service>/SENTRY_DSN
+/hasoub/dev/edge/ORIGIN_VERIFY
+
+# Deployment record
+/hasoub/dev/deployed/<service|spa> = <commit SHA>
+```
+
+Each new setting is added to the owning Service's `Settings` and `.env.example` with
+its local default, so 4.10 holds: with the defaults, nothing needs AWS.
+
+`/health/live` response, extended (7.7); today it is `{"status": "alive"}`:
+
+```json
+{ "status": "alive", "version": "a1b2c3d" }
+```
+
+## Sequence / Data Flow
+
+Deploying one Service:
+
+```mermaid
+sequenceDiagram
+    participant G as GitHub Actions
+    participant E as ECR
+    participant T as ECS one-off task
+    participant S as ECS service
+    participant P as SSM
+    G->>E: push image :sha
+    G->>T: run "alembic upgrade head" (new image)
+    T-->>G: exit 0 (or stop: failing revision in log)
+    G->>S: update to task definition :sha
+    S->>S: start new task, wait for /health/ready
+    alt ready within grace period
+      S->>S: drain old task
+      G->>P: deployed/<service> = sha
+    else not ready
+      S->>S: circuit breaker rolls back to previous task definition
+      S-->>G: deployment failed
+    end
+```
+
+## Error Handling
+
+| Situation | Detection | Response | Requirement |
+|---|---|---|---|
+| Two applies at once | S3 lock file exists | the second `terraform` run waits, then fails with the lock holder | 1.3 |
+| Console change to a resource | weekly `plan -detailed-exitcode` | the drift run fails and alerts | 1.4 |
+| Migration fails | one-off task exits non-zero | deploy job stops before the service update; log names the revision | 2.5 |
+| New task never ready | ALB health check, circuit breaker | previous task definition keeps serving; job fails | 2.4 |
+| Cloud Switch without its settings | factory at start-up | the task exits naming the setting; ECS shows the stopped reason | 4.8 |
+| Placeholder credential in the cloud | `APP_ENV=aws-dev` checks | the task exits naming the setting | 5.5 |
+| S3 refuses a delete during erasure | `S3ObjectStore.delete` raises | erasure reported as failed, as locally | 4.9 |
+| A message keeps failing | `maxReceiveCount` reached | message moves to the DLQ; alarm | 4.4 |
+| Bedrock timeout or error | `BedrockModelClient` raises | the existing `AssistantUnavailable`, `ModelUnavailable` paths and retries | 4.5 |
+| SES throttles | SES error code | transient outcome; the delivery engine retries as locally | 4.2 |
+| Call to `/api/x/internal/...` from outside | CloudFront Function | 404 | 6.3 |
+| Direct call to the ALB | security group, verify header | connection refused, or 403 | 6.3 |
+| Backup fails | RDS event | alarm to the SNS topic | 3.12 |
+| Site unreachable | Route 53 health check | alarm within 3 minutes | 7.5 |
+| Cost over 80 percent of budget | AWS Budgets | email alert | NFR 3.2 |
+
+## Testing Strategy
+
+- **Unit, per Cloud_Implementation**, with `moto` (AWS API mocks, Apache 2.0) or
+  `botocore.stub.Stubber` where `moto` lacks the API (Bedrock, Cognito admin auth):
+  - Each new class runs the **same test cases as its local twin**, by parametrizing
+    the existing test modules over `local` and the cloud kind. Examples: object store
+    put, presign, get and delete; queue at-least-once and the DLQ after N failures;
+    email transient and permanent outcomes; model client output through the same guard
+    and grounding tests (4.2 to 4.5, 4.9, 8.3).
+  - Each factory refuses the cloud value without its settings and names the missing
+    one (4.8).
+  - `LocalAuthProvider` keeps passing every existing identity test after the protocol
+    change. `CognitoAuthProvider` creates the user in the right group, checks passwords
+    through the pool, and stores no hash (4.1).
+  - Each `scheduled` trigger runs no loop. Each new `app.cli` command calls the same
+    function once and does nothing while the advisory lock is held (4.6).
+  - The `before_send` scrubber removes bodies, query strings and headers from a sample
+    event (7.4).
+  - `/health/live` reports `version` (7.7).
+- **Local still works** (4.10): the existing suites run unchanged with no AWS
+  settings; CI has no AWS credentials, and any import of `boto3` outside the cloud
+  modules would fail a static scan added with the first cloud class.
+- **Infrastructure_Code:** `fmt`, `validate` and `tflint` in CI (NFR 4.2);
+  `terraform test` for the `edge` module's CloudFront Function. The function's rules
+  are also tested with plain JavaScript unit tests: prefix removal, unknown service,
+  `internal/` refused (6.2, 6.3).
+- **Integration_Checks** (`backend/tests/cloud/`, against the Environment): the six
+  flows of 8.2; a request to an Internal_Route through the Public_Origin returns 404
+  (6.3); HTTP redirects to HTTPS (6.5); the served SPA files contain no other address
+  (6.6, a scan of the built files); the end-to-end erasure (NFR 1.5); and a scan of
+  the run's log groups and Sentry events for the run's invented markers (7.4, NFR 1.3).
+- **Manual, recorded once** (NFR 2.2, 3.10, 3.11): restore the latest backup into a new
+  instance, run the bootstrap, point one Service's task at it, and check
+  `/health/ready` and `alembic current` (no pending revision) for each Service. Roll back
+  one Service with `rollback.yml`. Both are recorded in `infra/README.md` with the date.
+
+## Cost (NFR 3.1)
+
+Estimate for one Environment in eu-central-1 at development load, in USD a month,
+before free tiers:
+
+| Resource | Size | Estimate |
+|---|---|---|
+| ECS Fargate, 5 Services | 4 x 0.25 vCPU/0.5 GB, 1 x 0.5 vCPU/1 GB | 62 |
+| ECS Fargate, 2 Workers | 0.5 vCPU/1 GB, 0.25 vCPU/0.5 GB | 31 |
+| One-off tasks (migrations, schedules) | minutes a day | 2 |
+| Public IPv4 addresses | 7 tasks + ALB | 33 |
+| RDS PostgreSQL | db.t4g.micro, 20 GB gp3, 7-day backups | 17 |
+| Application Load Balancer | 1, low LCU | 22 |
+| CloudFront, S3, ECR | low traffic, under 5 GB | 3 |
+| CloudWatch logs, alarms, Route 53 health check | about 2 GB logs, 15 alarms | 6 |
+| SSM, KMS | standard parameters, 1 key | 1 |
+| SQS, SES, Cognito, EventBridge Scheduler | within free tiers at dev volume | 1 |
+| Bedrock (Claude, Cohere Embed) | depends on use; demo-level testing | 10 to 30 |
+| Sentry | developer plan | 0 |
+| **Total** | | **about 190 to 210** |
+
+Ways to lower it, if the budget asks: one Worker inside its Service's process (minus
+about 31), stopping the Environment outside working hours with `env-stop.sh` (ECS
+desired counts to 0, RDS stopped for up to 7 days; minus about 60 percent of compute
+and database), or API Gateway instead of the ALB (minus about 21, with the trade-offs
+above). `env-stop.sh`, `env-start.sh` and `terraform destroy` (after turning deletion
+protection off, documented) meet NFR 3.4.
+
+## Documentation (NFR 4.1)
+
+`infra/README.md`: account prerequisites and Bedrock model access, `bootstrap` once,
+`envs/dev` apply, writing the SSM values, running the database bootstrap, deploying a
+Service, rolling back, restoring the database, rotating a credential (single and
+shared), stopping, starting and destroying the Environment, and the record of the
+restore and rollback drills.
+
+## Open Questions: proposed answers
+
+| # | Question | Proposed answer in this design | Blocks |
+|---|---|---|---|
+| 1 | Account, payer, budget | The team's account until HasoubLabs takes over; budget input, alert at 80 percent | provisioning |
+| 2 | Region | eu-central-1 (Frankfurt): Bedrock Claude and Cohere Embed Multilingual are offered there, data stays in the EU. To confirm model availability for the account when access is requested | provisioning |
+| 3 | Public routing | CloudFront + ALB, recorded above | decided here, for approval |
+| 4 | Domain and certificate | The CloudFront address first; a custom domain later changes only `edge` | nothing |
+| 5 | Email | A sender address the team controls, verified in SES; someone named requests production access | sending to real addresses |
+| 6 | Models | Small: a Claude Haiku-class model; large: a Claude Sonnet-class model; embeddings: Cohere Embed Multilingual v3. Exact ids as inputs | provisioning |
+| 7 | Recovery targets | Up to one day of data loss (daily backup); a restore within 2 hours | nothing |
+| 8 | Alert recipients and thresholds | Almaza and Yazan by email; thresholds as in Monitoring | provisioning |
+| 9 | Auth in the SPA | No SPA change: Cognito holds users, identity keeps its tokens (above) | decided here, for approval |
+| 10 | A second Environment | Not now; a production Environment gets its own spec, with a manual approval step | nothing |
+| 11 | Retention | Logs 30 days, backups 7 days, Sentry events 30 days | provisioning |
+
+## Requirements Traceability
+
+| Requirement | Design element(s) |
+|-------------|-------------------|
+| 1.1 | Infrastructure_Code layout, `envs/dev` inputs |
+| 1.2 | Pipeline: `infra.yml` plan on pull requests |
+| 1.3 | Infrastructure_Code: S3 state with `use_lockfile` |
+| 1.4 | Pipeline: weekly drift plan |
+| 1.5 | Infrastructure_Code: versioned, KMS-encrypted state bucket |
+| 1.6 | Infrastructure_Code: `default_tags`, `Service` tag |
+| 1.7 | Infrastructure_Code: inputs from the workflow; Secrets: values out of band; Pipeline: OIDC |
+| 2.1 | Pipeline: `deploy.yml` per changed Service |
+| 2.2 | Pipeline: SPA job |
+| 2.3 | Existing `/health/ready`; target group health check |
+| 2.4 | Service runtime: circuit breaker; Pipeline step 4 |
+| 2.5 | Pipeline step 3: migration task before rollout |
+| 2.6 | Pipeline: `rollback.yml` |
+| 2.7 | Service runtime: one ECS service each, 100/200 percent |
+| 2.8 | Pipeline: `/hasoub/dev/deployed/*` |
+| 3.1 | Database: bootstrap, one database and role each |
+| 3.2 | Database: `REVOKE CONNECT ... FROM PUBLIC` |
+| 3.3 | Database: `CREATE EXTENSION vector` in ai_matching |
+| 3.4 | Database: roles `NOSUPERUSER NOCREATEDB NOCREATEROLE`; extension by the master role |
+| 3.5 | Network: database security group; Database: ECS Exec access path |
+| 3.6 | Database: storage encrypted |
+| 3.7 | Database: `rds.force_ssl` |
+| 3.8 | Database: daily automated backups |
+| 3.9 | Database: 7-day retention; Open Question 11 |
+| 3.10 | Testing: restore drill, `/health/ready` |
+| 3.11 | Testing: restore drill, `alembic current` |
+| 3.12 | Database: event subscription; Monitoring alarm |
+| 4.1 | Cloud implementations: `CognitoAuthProvider` |
+| 4.2 | Cloud implementations: `SesEmailSender` |
+| 4.3 | Cloud implementations: `S3ObjectStore` |
+| 4.4 | Cloud implementations: `SqsQueue`, DLQ; Service runtime: Workers |
+| 4.5 | Cloud implementations: `BedrockModelClient`, `BedrockEmbeddingClient` behind `LoggedModelClient` |
+| 4.6 | Scheduled work |
+| 4.7 | Cloud implementations: job and notes sources over Cloud Map |
+| 4.8 | Cloud implementations: factories name the missing setting |
+| 4.9 | `S3ObjectStore.delete` raises as locally |
+| 4.10 | Data Models: local defaults; Testing: suites without AWS |
+| 5.1 | Secrets: SSM SecureString |
+| 5.2 | Secrets: per-Service paths, execution role scope |
+| 5.3 | Service runtime: image build without `.env` |
+| 5.4 | Pipeline: masked values; Monitoring: Sentry scrubber |
+| 5.5 | Secrets: `APP_ENV=aws-dev` checks |
+| 5.6 | Secrets: picked up on start; shared rotation procedure |
+| 5.7 | Service runtime: `iam_statements` least privilege; Secrets |
+| 6.1 | Edge: CloudFront, HTTPS |
+| 6.2 | Edge: CloudFront Function, ALB rules per Service |
+| 6.3 | Edge: function refuses `internal/`; ALB only with the verify header |
+| 6.4 | Architecture: Cloud Map private DNS |
+| 6.5 | Edge: redirect HTTP to HTTPS |
+| 6.6 | Edge: SPA built with `/api` only; Testing scan |
+| 6.7 | Edge: decision table |
+| 7.1 | Monitoring: log groups, 30 days |
+| 7.2 | Monitoring: healthy count and 5xx alarms |
+| 7.3 | Monitoring: Sentry in Services and SPA |
+| 7.4 | Monitoring: scrubber; Testing: marker scan |
+| 7.5 | Monitoring: Route 53 health check |
+| 7.6 | Monitoring: alarm descriptions |
+| 7.7 | Service runtime: `version` in `/health/live` |
+| 8.1 | Integration_Checks |
+| 8.2 | Integration_Checks: six flows |
+| 8.3 | Integration_Checks: failure names interface and difference; Testing: shared test cases |
+| 8.4 | Integration_Checks: invented `cloudcheck` accounts |
+| 8.5 | Integration_Checks: erasure at the end |
+| NFR 1.1 | Database, storage, SSM and logs encrypted at rest |
+| NFR 1.2 | Edge HTTPS; `rds.force_ssl`; AWS APIs over TLS |
+| NFR 1.3 | Monitoring: scrubber, marker scan; Database: 7-day backups |
+| NFR 1.4 | Database access path: named IAM users, ECS Exec, CloudTrail |
+| NFR 1.5 | Integration_Checks: end-to-end erasure |
+| NFR 2.1 | Service runtime: ECS replaces failed tasks |
+| NFR 2.2 | Testing: restore and rollback drills recorded |
+| NFR 3.1 | Cost |
+| NFR 3.2 | Monitoring: budget alert |
+| NFR 3.3 | Service runtime sizes; Network: no NAT |
+| NFR 3.4 | Cost: `env-stop.sh`, `env-start.sh`, destroy |
+| NFR 4.1 | Documentation |
+| NFR 4.2 | Pipeline: `fmt`, `validate`, `tflint` |
+
+New dependencies this design names (AGENTS.md: added only when the design names
+them): `boto3` in identity, candidate, application and ai-matching services and in
+`backend/shared`; `sentry-sdk` in every Service; `@sentry/react` in the SPA; `moto` as a
+test dependency where a Cloud_Implementation lives. All are permissively licensed.
