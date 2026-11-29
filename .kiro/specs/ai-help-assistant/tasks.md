@@ -96,7 +96,7 @@ Conventions for every task:
   - [x] 5.2 Add the translations
     - Keys under `assistant.*` in `en.json`, `ar.json`, `he.json`: button name, panel title, input label, counter, send, pending announcement, example Questions per Role, limit reached, unavailable with retry, disabled, source link labels.
     - _Requirements: 1.7, 7.2_
-  - [ ] 5.3 Build the button and the panel
+  - [x] 5.3 Build the button and the panel
     - `src/components/assistant/AssistantButton.tsx` in the `AppShell` header next to the language switcher, hidden when disabled.
     - `src/components/assistant/AssistantPanel.tsx` in the existing `Sheet` at the inline end: session-only conversation in component state, newest last; labelled textarea with counter and blocking at the limit; send with pending state and a polite live region; up to four example Questions for the Role when empty; Answers rendered with `BidiText` and Source_Links as router links; remaining count; failure message with retry. Cleared on sign-out.
     - _Requirements: 1.1, 1.4, 1.5, 1.6, 1.7, 1.8, 5.3, 5.5, 6.1, 7.4, 8.1_
