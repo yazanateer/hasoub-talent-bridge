@@ -17,6 +17,7 @@ dependencies = [
     "hasoub-shared-notifications",
     # zoneinfo needs an IANA time-zone database; Windows has none (issue #151).
     "tzdata>=2026.6",
+    "boto3>=1.44.13",
 ]
 
 [dependency-groups]
@@ -28,6 +29,7 @@ dev = [
     "asyncpg-stubs",
     "hypothesis>=6.170.1",
     "icalendar>=7.3.0",
+    "moto[s3]>=5.2.6",
 ]
 
 [tool.uv]
@@ -54,6 +56,12 @@ strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
+
+# The AWS SDK and its test double ship without type information; only the cloud
+# module imports them (infra-baseline 1.5).
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "moto", "moto.*"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

@@ -352,6 +352,14 @@ class AuthProvider(Protocol):
   raises the same `ObjectStoreError` when S3 refuses, so the erasure flow reports the
   failure as it does locally. The bucket has no listing permission for the task role
   beyond its own prefix.
+  *Implementation note (task 2.2):* uploads keep going through candidate-service,
+  which validates and scans each file before `ObjectStore.put`, so there is no
+  presigned PUT; only downloads use a presigned GET, signed with Signature Version 4
+  in every region (us-east-1 would otherwise default to the older SigV2). Objects are
+  written with `ServerSideEncryption=AES256`. The region is `CLOUD_REGION`. The bucket
+  therefore needs no CORS rule (task 3.4). There is no `ObjectStoreError`: a refused
+  delete raises the S3 error itself, and the erasure flow treats any error from
+  `delete` as `storage_delete_failed`.
 - **`SqsQueue`** (4.4, 8.2). One standard queue per queue-using Service, with a DLQ and
   `maxReceiveCount = QUEUE_MAX_ATTEMPTS` (default 5). The API task only sends; the
   Worker task long-polls, runs the handler the local queue runs, deletes on success and

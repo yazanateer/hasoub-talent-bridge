@@ -59,7 +59,7 @@ Conventions for every task:
     - SES v2 `SendEmail`; throttling and 5xx are transient outcomes, a rejected address is permanent.
     - Tests: the shared sender test cases run for `local` and `ses`; outcome mapping; the missing-setting errors.
     - _Requirements: 4.2, 4.8_
-  - [ ] 2.2 `S3ObjectStore`
+  - [x] 2.2 `S3ObjectStore`
     - `candidate-service/app/services/object_storage_s3.py`; `build_object_store` accepts `s3` and names a missing `OBJECT_STORE_BUCKET` or `CLOUD_REGION`.
     - Presigned PUT and GET with the local time limits; delete raises `ObjectStoreError` when S3 refuses.
     - Tests: the existing object store cases for `local` and `s3`; a refused delete makes the erasure report a failure, as locally.
@@ -119,7 +119,7 @@ Conventions for every task:
     - `infra/scripts/db-bootstrap.sql`: one database and one `NOSUPERUSER NOCREATEDB NOCREATEROLE` role per Service, `REVOKE CONNECT ... FROM PUBLIC`, `vector` in ai_matching; idempotent. A test runs it twice against the local Postgres and checks that a role cannot connect to another Service's database and cannot create an extension.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9, 3.12, NFR 1.1_
   - [ ] 3.4 Storage and queues
-    - `infra/modules/storage/`: the private CV bucket (SSE, CORS for the Public_Origin) and the private SPA bucket.
+    - `infra/modules/storage/`: the private CV bucket (SSE; no CORS, since uploads go through candidate-service, see design 2.2 note) and the private SPA bucket.
     - `infra/modules/queues/`: one queue and DLQ per queue-using Service, `maxReceiveCount` and visibility timeout as the design writes them.
     - _Requirements: 4.3, 4.4, NFR 1.1_
   - [ ] 3.5 Secrets
