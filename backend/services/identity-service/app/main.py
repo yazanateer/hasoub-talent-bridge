@@ -5,6 +5,7 @@ from shared.email.engine import DeliveryEngine
 from shared.email.observability import LoggingDeliveryLogSink
 from shared.email.senders import build_email_sender
 from shared.email.templates import TemplateRenderer
+from shared.observability.sentry import init_error_tracking
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
@@ -65,6 +66,14 @@ def build_token_notifier(settings: Settings) -> TokenNotifier:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    # Error tracking only with SENTRY_DSN; reports carry no candidate data
+    # (infra-baseline 1.3).
+    init_error_tracking(
+        service="identity-service",
+        release=settings.git_sha,
+        dsn=settings.sentry_dsn,
+        environment=settings.app_env,
+    )
     # The placeholder internal API key is refused outside dev.
     check_internal_api_key(settings)
     # Resolved once per process; an unknown AUTH_PROVIDER raises here, so the

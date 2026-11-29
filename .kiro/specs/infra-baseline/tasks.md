@@ -40,7 +40,7 @@ Conventions for every task:
     - A `Dockerfile` and `.dockerignore` in each Service directory as the design says: `python:3.12-slim`, `uv sync --frozen --no-dev`, non-root user, `GIT_SHA` build argument, `.env*`, `.venv` and `tests` excluded.
     - A CI job builds the image of each changed Service (no push) and fails if a `.env` file is inside it.
     - _Requirements: 2.1, 5.3_
-  - [ ] 1.3 Error tracking in the Services
+  - [x] 1.3 Error tracking in the Services
     - `backend/shared/shared/observability/sentry.py`: `init_error_tracking(service, release, dsn)` and the `before_send` scrubber (no bodies, query strings, cookies, or headers other than the route; `send_default_pii=False`). Each Service calls it at start-up when `SENTRY_DSN` is set; the setting is in each `.env.example`, empty.
     - `sentry-sdk` added to `backend/shared` (the design names it).
     - Tests: the scrubber on a sample event holding an email, a CV snippet and an `Authorization` header; nothing sent without a DSN.
