@@ -1586,5 +1586,75 @@
       "unavailable": "تعذّر إيقاف تنبيهات الوظائف الآن. حاول مرة أخرى.",
       "accountLink": "الانتقال إلى صفحة حسابك"
     }
+  },
+  "assistant": {
+    "button": "اسأل المساعد",
+    "title": "المساعد",
+    "intro": "اسأل عمّا يمكنك رؤيته على المنصة. المساعد يشرح فقط ولا يغيّر شيئًا نيابةً عنك.",
+    "inputLabel": "سؤالك",
+    "counter": "{{count}} من {{max}} حرفًا",
+    "send": "إرسال",
+    "pending": "جارٍ تحضير الإجابة…",
+    "remaining": "الأسئلة المتبقية اليوم: {{count}}",
+    "you": "أنت",
+    "answerLabel": "المساعد",
+    "examplesTitle": "يمكنك أن تسأل",
+    "sourcesTitle": "مصدر الإجابة",
+    "retry": "حاول مرة أخرى",
+    "examples": {
+      "Candidate": {
+        "q1": "ما هي حالتي؟",
+        "q2": "ما الوظائف الأنسب لي؟",
+        "q3": "كيف أتقدّم لوظيفة؟",
+        "q4": "متى لقائي الفردي؟"
+      },
+      "Referrer": {
+        "q1": "هل تمت الموافقة على حسابي؟",
+        "q2": "كم طلبًا وصل إلى وظائفي؟",
+        "q3": "كيف أنشر وظيفة إحالة؟",
+        "q4": "أي وظائفي ستُغلق قريبًا؟"
+      },
+      "HL_Admin": {
+        "q1": "من ينتظر المراجعة؟",
+        "q2": "أي المرشحين يعرفون Python؟",
+        "q3": "أي الطلبات تحتاج إلى متابعة؟",
+        "q4": "كيف أحدّد موعد لقاء فردي؟"
+      }
+    },
+    "errors": {
+      "empty": "اكتب سؤالًا أولًا.",
+      "tooLong": "سؤالك طويل جدًا. يُرجى اختصاره.",
+      "limitReached": "لقد استخدمت كل أسئلة اليوم. يمكنك السؤال مجددًا عند {{time}}.",
+      "limitReachedTomorrow": "لقد استخدمت كل أسئلة اليوم. يمكنك السؤال مجددًا غدًا.",
+      "disabled": "المساعد غير متاح.",
+      "unavailable": "تعذّر على المساعد الإجابة الآن. يُرجى المحاولة مرة أخرى."
+    },
+    "sources": {
+      "page": "افتح الصفحة",
+      "home": "الرئيسية",
+      "candidate_register": "التسجيل",
+      "candidate_profile": "ملفي الشخصي",
+      "candidate_cv": "سيرتي الذاتية",
+      "candidate_file": "ملفي",
+      "candidate_scheduling": "لقائي الفردي",
+      "candidate_jobs": "الوظائف",
+      "candidate_applications": "طلباتي",
+      "candidate_matches": "وظائفي المطابقة",
+      "candidate_threads": "المحادثات",
+      "candidate_job": "الوظيفة: {{name}}",
+      "referrer_profile": "ملفي الشخصي",
+      "referrer_jobs": "وظائف الإحالة الخاصة بي",
+      "referrer_threads": "المحادثات",
+      "admin_home": "رئيسية الإدارة",
+      "admin_new_registrations": "تسجيلات جديدة",
+      "admin_review": "قائمة المراجعة",
+      "admin_referrers": "المُحيلون",
+      "admin_scheduling": "الجدولة",
+      "admin_jobs": "الوظائف",
+      "admin_applications": "الطلبات",
+      "admin_candidates": "المرشحون",
+      "admin_candidate": "المرشح: {{name}}",
+      "admin_job_ranking": "ترتيب المرشحين لوظيفة {{name}}"
+    }
   }
 }
