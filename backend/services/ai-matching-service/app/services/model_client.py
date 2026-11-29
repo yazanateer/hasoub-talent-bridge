@@ -34,6 +34,7 @@ from typing import Any, Literal, Protocol, get_args
 
 from app.core.config import Settings
 from app.services.assistant.topics import MAX_TOPICS, TOPIC_ENTITY, Action, Entity, Topic
+from app.services.phone import find_phones
 from app.services.scorer import EvidenceRef, Gap, ScoreBreakdown
 from app.services.session import Role
 from app.services.skills import find_locations, find_skills, fold
@@ -275,7 +276,6 @@ def ground(raw_text: str, drafts: Iterable[ExtractedFieldDraft]) -> list[Extract
 
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE = re.compile(r"\+?\d[\d\s()-]{6,}\d")
 _URL = re.compile(r"(?:https?://)?(?:www\.)?(?:linkedin\.com|github\.com)/[\w\-./]+", re.I)
 # Skill vocabulary the stub recognizes; technical terms appear in Latin script in
 # English, Arabic and Hebrew CVs alike.
@@ -475,12 +475,12 @@ class StubModelClient:
             yield ExtractedFieldDraft(
                 "full_name", line, 0.5, first.start(), first.start() + len(line)
             )
-        for name, pattern, confidence in (
-            ("email", _EMAIL, 0.95),
-            ("phone", _PHONE, 0.85),
-            ("profile_url", _URL, 0.9),
+        for name, match, confidence in (
+            ("email", _EMAIL.search(text), 0.95),
+            # A range of years is not a phone number (issue #82).
+            ("phone", next(find_phones(text), None), 0.85),
+            ("profile_url", _URL.search(text), 0.9),
         ):
-            match = pattern.search(text)
             if match:
                 yield ExtractedFieldDraft(name, match.group(), confidence, *match.span())
         found = 0

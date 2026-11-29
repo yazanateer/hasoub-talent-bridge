@@ -209,7 +209,16 @@ def test_a_fact_is_dropped_by_its_name_or_by_its_value(name: str, value: str) ->
 
 @pytest.mark.parametrize(
     "value",
-    ["Python", "BSc Computer Science, 2021 to 2024", "Built 3 services", "Team of 12", ["a", "b"]],
+    [
+        "Python",
+        "BSc Computer Science, 2021 to 2024",
+        "Built 3 services",
+        "Team of 12",
+        ["a", "b"],
+        # A range of years is a date, not a phone number (issue #82).
+        "2021-2026",
+        "2019 - 2021",
+    ],
 )
 def test_ordinary_facts_are_kept(value: Any) -> None:
     assert matching_facts({"experience_1": value}) == {"experience_1": value}

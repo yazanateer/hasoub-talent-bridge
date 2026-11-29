@@ -82,6 +82,30 @@ async def test_job_guidance_leads_with_that_jobs_required_gaps(env: Env) -> None
     assert [i["gap"] for i in items if i["kind"] == "gap_nice_to_have"] == ["kafka"]
 
 
+async def test_job_guidance_holds_only_what_is_particular_to_that_job(env: Env) -> None:
+    """Issue #82: each job repeated the general tips (missing sections, every
+    listed-only skill); a job's tips now add only that job's own advice."""
+    record_id = await env.candidate(summary=None)
+    job_id = await env.job(**JOB)
+
+    general = await env.guidance.compute(record_id=record_id, job_id=None)
+    for_job = await env.guidance.compute(record_id=record_id, job_id=job_id)
+
+    assert general is not None and for_job is not None
+    general_items, job_items = _items(general), _items(for_job)
+    # The general guidance keeps the missing summary and every listed-only skill.
+    assert any(i["kind"] == "add_section" for i in general_items)
+    assert any("docker" in i["title"] for i in general_items if i["kind"] == "add_context")
+    # The job's: its gaps and the one listed-only skill it asks for, nothing else.
+    assert {i["kind"] for i in job_items} == {"gap_required", "add_context", "gap_nice_to_have"}
+    assert [i["title"] for i in job_items if i["kind"] == "add_context"] == [
+        i["title"] for i in general_items if i["kind"] == "add_context" and "python" in i["title"]
+    ]
+    for language in LANGUAGES:
+        titles = [i["title"] for i in _items(for_job, language)]
+        assert len(titles) == len(set(titles))
+
+
 async def test_guidance_has_at_most_seven_tips_each_with_a_reason_in_every_language(
     env: Env,
 ) -> None:

@@ -595,7 +595,11 @@ class MatchService:
 - **Responsibility:** Build CV_Guidance: deterministic candidates (required Gaps
   for the target Job or the most frequent Required_Skills across open Jobs,
   missing profile sections, skills listed without context) → `model.guide` →
-  `ground_guidance` → at most seven items, each with `why` (3.3, 3.4). Stored
+  `ground_guidance` → at most seven items, each with `why` (3.3, 3.4). A Job's
+  guidance holds only what is particular to that Job (its Gaps and the
+  listed-only skills it asks for); missing sections and the other listed-only
+  skills stay in the general guidance, which the page shows above the Jobs, and
+  no list holds the same tip twice (issue #82). Stored
   per `(record_id, job_id | null)` with input identifiers; recomputed on confirm
   and on job change through the worker.
 - **Location:** `app/services/guidance.py`.

@@ -39,6 +39,7 @@ from app.models.job_snapshot import JobSnapshot
 from app.models.match_result import MatchResult
 from app.services.job_alert_rules import is_eligible
 from app.services.job_alert_settings import ensure_setting_row
+from app.services.phone import is_phone
 from app.services.skills import find_skills, fold, normalize, normalize_location
 
 DECLINED = "Declined"
@@ -51,7 +52,6 @@ _CONTACT_FACT_NAME = re.compile(
     r"e[-_]?mail|phone|mobile|telephone|whatsapp|address|url|link|github|website|contact", re.I
 )
 _EMAIL_VALUE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE_VALUE = re.compile(r"\+?\d[\d\s().-]{6,}\d")
 _URL_VALUE = re.compile(r"(?:https?://|www\.)\S+|(?:linkedin|github)\.com/\S+", re.I)
 _PROFILE_SEARCH_FIELDS = ("full_name", "location", "desired_title", "summary")
 
@@ -129,7 +129,10 @@ def _text(value: Any) -> str:
 
 def _is_contact_value(text: str) -> bool:
     stripped = text.strip()
-    return any(pattern.fullmatch(stripped) for pattern in (_EMAIL_VALUE, _PHONE_VALUE, _URL_VALUE))
+    # A range of years ("2021-2026") is a date, not a phone number (issue #82).
+    return is_phone(stripped) or any(
+        pattern.fullmatch(stripped) for pattern in (_EMAIL_VALUE, _URL_VALUE)
+    )
 
 
 def matching_facts(facts: Mapping[str, Any] | None) -> dict[str, Any]:
