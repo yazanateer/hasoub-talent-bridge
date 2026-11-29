@@ -90,8 +90,12 @@ class Settings(BaseSettings, EmailSettings):
     queue_url: str = ""
     match_queue_url: str = ""
     queue_max_attempts: int = Field(default=5, ge=1)
-    # Model_Client_Interface selection; `stub` until infra-baseline adds `bedrock`.
+    # Model_Client_Interface selection: `stub` or `bedrock` (infra-baseline 2.5).
     model_client_kind: str = "stub"
+    # MODEL_CLIENT_KIND=bedrock only: the Bedrock model ids. The small one extracts and
+    # routes; the large one words explanations, guidance and Answers.
+    bedrock_model_small: str = ""
+    bedrock_model_large: str = ""
     # Raw text, read through ``ocr_threshold``.
     ocr_sufficiency_threshold: str | None = None
 

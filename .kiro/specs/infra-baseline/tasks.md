@@ -73,7 +73,7 @@ Conventions for every task:
     - As 2.3, in `app/services/queue_sqs.py` and `python -m app.worker`; the visibility timeout covers a CV parse (300 seconds).
     - Tests: as 2.3, with a parse task and a match task.
     - _Requirements: 4.4, 4.8, 8.2_
-  - [ ] 2.5 `BedrockModelClient`
+  - [x] 2.5 `BedrockModelClient`
     - `app/services/model_client_bedrock.py`; `build_model_client` accepts `bedrock` and names a missing `BEDROCK_MODEL_SMALL`, `BEDROCK_MODEL_LARGE` or `CLOUD_REGION`. Converse API with structured JSON output; the small model for extraction and routing, the large one for guidance and Answers.
     - It is wrapped by the existing `LoggedModelClient`, unchanged.
     - Tests (Stubber): each `ModelClient` method parses a recorded Bedrock response into the same draft types as the stub; the input guard, the `model_invocation` row and grounding behave as with the stub; a timeout and an error raise what callers already handle.
