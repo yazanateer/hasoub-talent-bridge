@@ -5,6 +5,9 @@ Local demo of Hasoub Talent Bridge for all three Roles, on the data created by
 person, company and address is fictional; `example.org` is reserved for
 documentation.
 
+What shipped since the mentor review and what is next:
+[`progress-since-2026-11-26.md`](progress-since-2026-11-26.md).
+
 ## Accounts
 
 All demo accounts share one **local-only** password, `DEMO_PASSWORD` in
