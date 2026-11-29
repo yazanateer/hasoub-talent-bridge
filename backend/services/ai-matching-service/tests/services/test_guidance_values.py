@@ -8,10 +8,13 @@ import pytest
 
 from app.models import CandidateSnapshot
 from app.schemas.matching import CvGuidanceSelf, is_self_safe
+from app.services.grounding import GuidanceItem
 from app.services.guidance import (
     GENERAL_GAP_LIMIT,
     CvGuidanceView,
     build_profile_facts,
+    distinct,
+    for_job,
     general_gaps,
     missing_sections,
 )
@@ -163,3 +166,38 @@ def test_guidance_self_shape_is_candidate_safe() -> None:
         "items": [],
         "stale": True,
     }
+
+
+# --- one job's tips (issue #82) ----------------------------------------------------
+
+
+def test_for_job_keeps_only_that_jobs_listed_skills_and_no_sections() -> None:
+    profile = build_profile_facts(
+        _candidate(facts={"skill_1": "Docker", "skill_2": "SQL"}, summary=None)
+    )
+    assert profile.missing_sections and {i.skill for i in profile.listed_only} >= {"docker"}
+
+    narrowed = for_job(profile, ["sql"])
+
+    assert [item.skill for item in narrowed.listed_only] == ["sql"]
+    assert narrowed.missing_sections == ()
+    assert narrowed.evidence == profile.evidence
+
+
+def test_distinct_drops_repeats_and_renumbers() -> None:
+    ref = EvidenceRef("profile", "key_skills", "Python")
+    items = [
+        GuidanceItem(1, "gap_required", "Learn Terraform", "Asked for.", gap="terraform"),
+        GuidanceItem(2, "gap_required", "Show Terraform", "Asked for.", gap="terraform"),
+        GuidanceItem(3, "add_context", "Describe  python work", "Why.", evidence=ref),
+        GuidanceItem(4, "add_section", "describe python work", "Why.", section="projects"),
+        GuidanceItem(5, "add_section", "Add a summary", "Why.", section="summary"),
+    ]
+
+    kept = distinct(items)
+
+    assert [(i.priority, i.title) for i in kept] == [
+        (1, "Learn Terraform"),
+        (2, "Describe  python work"),
+        (3, "Add a summary"),
+    ]
