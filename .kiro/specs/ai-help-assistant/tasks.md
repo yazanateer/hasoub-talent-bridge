@@ -93,7 +93,7 @@ Conventions for every task:
   - [x] 5.1 Add the API client and hooks
     - `src/lib/assistant/assistantApi.ts` (`status`, `ask` against `/api/ai/assistant/...`), `useAssistantStatus` (once per session), `useAskAssistant` (TanStack mutation), and `errors.ts` mapping each error code to an i18n key.
     - _Requirements: 5.3, 5.5, 8.1_
-  - [ ] 5.2 Add the translations
+  - [x] 5.2 Add the translations
     - Keys under `assistant.*` in `en.json`, `ar.json`, `he.json`: button name, panel title, input label, counter, send, pending announcement, example Questions per Role, limit reached, unavailable with retry, disabled, source link labels.
     - _Requirements: 1.7, 7.2_
   - [ ] 5.3 Build the button and the panel

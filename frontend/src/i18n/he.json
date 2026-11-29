@@ -1586,5 +1586,75 @@
       "unavailable": "לא ניתן להפסיק את התראות המשרות כרגע. כדאי לנסות שוב.",
       "accountLink": "מעבר לדף החשבון שלך"
     }
+  },
+  "assistant": {
+    "button": "לשאול את העוזר",
+    "title": "עוזר",
+    "intro": "אפשר לשאול על מה שכבר מוצג לך בפלטפורמה. העוזר מסביר בלבד ואינו משנה דבר בשמך.",
+    "inputLabel": "השאלה שלך",
+    "counter": "{{count}} מתוך {{max}} תווים",
+    "send": "שליחה",
+    "pending": "מכין תשובה…",
+    "remaining": "שאלות שנותרו היום: {{count}}",
+    "you": "את/ה",
+    "answerLabel": "עוזר",
+    "examplesTitle": "אפשר לשאול למשל",
+    "sourcesTitle": "מאיפה זה מגיע",
+    "retry": "לנסות שוב",
+    "examples": {
+      "Candidate": {
+        "q1": "מה הסטטוס שלי?",
+        "q2": "אילו משרות מתאימות לי ביותר?",
+        "q3": "איך מגישים מועמדות למשרה?",
+        "q4": "מתי פגישת האחד-על-אחד שלי?"
+      },
+      "Referrer": {
+        "q1": "האם החשבון שלי אושר?",
+        "q2": "כמה מועמדויות יש למשרות שלי?",
+        "q3": "איך מפרסמים משרת הפניה?",
+        "q4": "אילו מהמשרות שלי נסגרות בקרוב?"
+      },
+      "HL_Admin": {
+        "q1": "מי ממתין לבדיקה?",
+        "q2": "אילו מועמדים יודעים Python?",
+        "q3": "אילו מועמדויות דורשות טיפול?",
+        "q4": "איך קובעים פגישת אחד-על-אחד?"
+      }
+    },
+    "errors": {
+      "empty": "יש לכתוב שאלה קודם.",
+      "tooLong": "השאלה ארוכה מדי. נא לקצר אותה.",
+      "limitReached": "ניצלת את כל השאלות של היום. אפשר לשאול שוב ב-{{time}}.",
+      "limitReachedTomorrow": "ניצלת את כל השאלות של היום. אפשר לשאול שוב מחר.",
+      "disabled": "העוזר אינו זמין.",
+      "unavailable": "העוזר לא הצליח לענות כרגע. נא לנסות שוב."
+    },
+    "sources": {
+      "page": "פתיחת הדף",
+      "home": "בית",
+      "candidate_register": "הרשמה",
+      "candidate_profile": "הפרופיל שלי",
+      "candidate_cv": "קורות החיים שלי",
+      "candidate_file": "התיק שלי",
+      "candidate_scheduling": "פגישת האחד-על-אחד שלי",
+      "candidate_jobs": "משרות",
+      "candidate_applications": "המועמדויות שלי",
+      "candidate_matches": "ההתאמות שלי",
+      "candidate_threads": "שרשורים",
+      "candidate_job": "משרה: {{name}}",
+      "referrer_profile": "הפרופיל שלי",
+      "referrer_jobs": "משרות ההפניה שלי",
+      "referrer_threads": "שרשורים",
+      "admin_home": "דף הבית של הניהול",
+      "admin_new_registrations": "הרשמות חדשות",
+      "admin_review": "תור לבדיקה",
+      "admin_referrers": "ממליצים",
+      "admin_scheduling": "תזמון",
+      "admin_jobs": "משרות",
+      "admin_applications": "מועמדויות",
+      "admin_candidates": "מועמדים",
+      "admin_candidate": "מועמד/ת: {{name}}",
+      "admin_job_ranking": "דירוג עבור {{name}}"
+    }
   }
 }

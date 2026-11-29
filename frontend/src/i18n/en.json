@@ -1586,5 +1586,75 @@
       "unavailable": "Job alerts could not be turned off right now. Try again.",
       "accountLink": "Go to your account page"
     }
+  },
+  "assistant": {
+    "button": "Ask the assistant",
+    "title": "Assistant",
+    "intro": "Ask about what you can already see on the platform. The assistant explains; it never makes changes for you.",
+    "inputLabel": "Your question",
+    "counter": "{{count}} of {{max}} characters",
+    "send": "Send",
+    "pending": "Preparing an answer…",
+    "remaining": "Questions left today: {{count}}",
+    "you": "You",
+    "answerLabel": "Assistant",
+    "examplesTitle": "You could ask",
+    "sourcesTitle": "Where this comes from",
+    "retry": "Try again",
+    "examples": {
+      "Candidate": {
+        "q1": "What is my status?",
+        "q2": "Which jobs match me best?",
+        "q3": "How do I apply to a job?",
+        "q4": "When is my one-on-one?"
+      },
+      "Referrer": {
+        "q1": "Is my account approved?",
+        "q2": "How many applications do my jobs have?",
+        "q3": "How do I post a referral job?",
+        "q4": "Which of my jobs close soon?"
+      },
+      "HL_Admin": {
+        "q1": "Who is waiting for review?",
+        "q2": "Which candidates know Python?",
+        "q3": "Which applications need attention?",
+        "q4": "How do I schedule a one-on-one?"
+      }
+    },
+    "errors": {
+      "empty": "Write a question first.",
+      "tooLong": "Your question is too long. Please shorten it.",
+      "limitReached": "You have used all of today's questions. You can ask again at {{time}}.",
+      "limitReachedTomorrow": "You have used all of today's questions. You can ask again tomorrow.",
+      "disabled": "The assistant is not available.",
+      "unavailable": "The assistant could not answer right now. Please try again."
+    },
+    "sources": {
+      "page": "Open the page",
+      "home": "Home",
+      "candidate_register": "Registration",
+      "candidate_profile": "My profile",
+      "candidate_cv": "My CV",
+      "candidate_file": "My file",
+      "candidate_scheduling": "My one-on-one",
+      "candidate_jobs": "Jobs",
+      "candidate_applications": "My applications",
+      "candidate_matches": "My matches",
+      "candidate_threads": "Threads",
+      "candidate_job": "Job: {{name}}",
+      "referrer_profile": "My profile",
+      "referrer_jobs": "My referral jobs",
+      "referrer_threads": "Threads",
+      "admin_home": "Admin home",
+      "admin_new_registrations": "New registrations",
+      "admin_review": "Review queue",
+      "admin_referrers": "Referrers",
+      "admin_scheduling": "Scheduling",
+      "admin_jobs": "Jobs",
+      "admin_applications": "Applications",
+      "admin_candidates": "Candidates",
+      "admin_candidate": "Candidate: {{name}}",
+      "admin_job_ranking": "Ranking for {{name}}"
+    }
   }
 }
