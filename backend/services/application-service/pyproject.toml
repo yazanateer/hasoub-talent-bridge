@@ -14,6 +14,7 @@ dependencies = [
     "alembic",
     "httpx>=0.28.1",
     "hasoub-shared-notifications",
+    "boto3>=1.44.13",
 ]
 
 [dependency-groups]
@@ -23,6 +24,7 @@ dev = [
     "ruff",
     "mypy",
     "asyncpg-stubs",
+    "moto[sqs]>=5.2.6",
 ]
 
 [tool.uv]
@@ -49,6 +51,12 @@ strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
+
+# The AWS SDK and its test double ship without type information; only the cloud
+# module imports them (infra-baseline 1.5).
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "moto", "moto.*"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
