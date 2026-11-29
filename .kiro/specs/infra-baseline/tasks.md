@@ -69,7 +69,7 @@ Conventions for every task:
     - Long poll, delete on success, visible again on failure; `QUEUE_MAX_ATTEMPTS` matches the DLQ's `maxReceiveCount`.
     - Tests: the existing queue cases for `local` and `sqs`; a failing handler is retried, then the message lands in the DLQ; a consumer stopped mid-message loses nothing.
     - _Requirements: 4.4, 4.8, 8.2_
-  - [ ] 2.4 `SqsQueue` and Worker in ai-matching-service
+  - [x] 2.4 `SqsQueue` and Worker in ai-matching-service
     - As 2.3, in `app/services/queue_sqs.py` and `python -m app.worker`; the visibility timeout covers a CV parse (300 seconds).
     - Tests: as 2.3, with a parse task and a match task.
     - _Requirements: 4.4, 4.8, 8.2_
@@ -120,7 +120,7 @@ Conventions for every task:
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9, 3.12, NFR 1.1_
   - [ ] 3.4 Storage and queues
     - `infra/modules/storage/`: the private CV bucket (SSE; no CORS, since uploads go through candidate-service, see design 2.2 note) and the private SPA bucket.
-    - `infra/modules/queues/`: one queue and DLQ per queue-using Service, `maxReceiveCount` and visibility timeout as the design writes them.
+    - `infra/modules/queues/`: a queue and DLQ for application-service, and two for ai-matching-service (Parse_Jobs and match tasks, design 2.4 note), `maxReceiveCount` and visibility timeout as the design writes them.
     - _Requirements: 4.3, 4.4, NFR 1.1_
   - [ ] 3.5 Secrets
     - `infra/modules/secrets/`: the KMS key and the SSM parameter names under `/hasoub/dev/<service>/` and `/hasoub/dev/shared/`, created with a placeholder and `ignore_changes` on the value, so no value is in state.

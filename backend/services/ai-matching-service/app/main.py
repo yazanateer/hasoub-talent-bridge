@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from shared.observability.sentry import init_error_tracking
@@ -31,6 +32,19 @@ async def _no_tick() -> None:
     return None
 
 
+async def start_in_process_consumers(state: Any) -> bool:
+    """Start both queue consumers when this process consumes (the local queue).
+
+    With SQS the Worker (python -m app.worker) consumes and this process only
+    sends (infra-baseline 2.4). True when the consumers were started here.
+    """
+    if not state.queue.consumes_in_process:
+        return False
+    await state.queue.start(state.parse_worker.handle)
+    await state.match_queue.start(state.match_worker.handle)
+    return True
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     # Error tracking only with SENTRY_DSN; reports carry no candidate data
@@ -45,7 +59,7 @@ def create_app() -> FastAPI:
     # QUEUE_KIND and MODEL_CLIENT_KIND; unknown kinds fail startup.
     queue = build_queue(settings)
     # Match tasks have their own queue: a queue delivers to one handler.
-    match_queue = build_queue(settings)
+    match_queue = build_queue(settings, match=True)
     model = build_model_client(settings)
     candidate_client = HttpStatusCallbackClient(
         base_url=settings.candidate_service_base_url,
@@ -82,23 +96,34 @@ def create_app() -> FastAPI:
     # The Assistant reads other services as the Asker, with the Asker's token.
     sources = assistant_sources(settings)
 
+    # The two queue handlers. With the local queue they run in this process; with
+    # SQS the Worker (python -m app.worker) runs them, from this same app.
+    parse_worker = ParseWorker(
+        sessions=get_sessionmaker(),
+        candidate=candidate_client,
+        model=model,
+        ocr=TesseractOcr(),
+        ocr_threshold=settings.ocr_threshold,
+    )
+    match_worker = MatchWorker(
+        sessions=get_sessionmaker(),
+        services=lambda db: worker_services(db, peers),
+        queue=match_queue,
+        max_attempts=settings.match_max_attempts,
+    )
+
+    async def close_clients() -> None:
+        await candidate_client.aclose()
+        await identity_client.aclose()
+        await profiles.aclose()
+        await sources.aclose()
+        for client in (notes, jobs):
+            close = getattr(client, "aclose", None)
+            if close is not None:
+                await close()
+
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        # With the local queue the workers run in this process; with SQS they will
-        # run as their own task (infra-baseline).
-        parse_worker = ParseWorker(
-            sessions=get_sessionmaker(),
-            candidate=candidate_client,
-            model=model,
-            ocr=TesseractOcr(),
-            ocr_threshold=settings.ocr_threshold,
-        )
-        match_worker = MatchWorker(
-            sessions=get_sessionmaker(),
-            services=lambda db: worker_services(db, peers),
-            queue=match_queue,
-            max_attempts=settings.match_max_attempts,
-        )
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         reconciler = Reconciler(
             sessions=get_sessionmaker(),
             tasks=lambda db: MatchTaskService(db, match_queue),
@@ -127,8 +152,7 @@ def create_app() -> FastAPI:
             ),
             enabled=alerts is not None,
         )
-        await queue.start(parse_worker.handle)
-        await match_queue.start(match_worker.handle)
+        await start_in_process_consumers(application.state)
         # The first pass re-queues what a restart lost and finds what was missed
         # while the service was down; an interval of 0 turns the loop off.
         await reconciler.start()
@@ -139,14 +163,7 @@ def create_app() -> FastAPI:
         await match_queue.stop()
         await match_worker.stop()
         await queue.stop()
-        await candidate_client.aclose()
-        await identity_client.aclose()
-        await profiles.aclose()
-        await sources.aclose()
-        for client in (notes, jobs):
-            close = getattr(client, "aclose", None)
-            if close is not None:
-                await close()
+        await close_clients()
 
     application = FastAPI(
         title="AI Matching Service",
@@ -155,6 +172,10 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     application.state.queue = queue
+    application.state.match_queue = match_queue
+    application.state.parse_worker = parse_worker
+    application.state.match_worker = match_worker
+    application.state.close_clients = close_clients
     application.state.identity_client = identity_client
     application.state.matching = peers
     application.state.assistant_sources = sources

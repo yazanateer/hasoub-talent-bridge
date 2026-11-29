@@ -35,6 +35,8 @@ MAX_ATTEMPTS = 3
 class RecordingQueue:
     """A queue that keeps the messages until the test hands them to the worker."""
 
+    consumes_in_process = True
+
     def __init__(self) -> None:
         self.sent: list[uuid.UUID] = []
 

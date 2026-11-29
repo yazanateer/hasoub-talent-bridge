@@ -85,6 +85,11 @@ class Settings(BaseSettings, EmailSettings):
     candidate_client_timeout_seconds: float = Field(default=15.0, gt=0, le=30)
     # Background_Queue_Interface selection; `local` until infra-baseline adds `sqs`.
     queue_kind: str = "local"
+    # QUEUE_KIND=sqs only (infra-baseline 2.4): the Parse_Job and match-task queues, and
+    # the receives before the dead-letter queue (the same number as maxReceiveCount).
+    queue_url: str = ""
+    match_queue_url: str = ""
+    queue_max_attempts: int = Field(default=5, ge=1)
     # Model_Client_Interface selection; `stub` until infra-baseline adds `bedrock`.
     model_client_kind: str = "stub"
     # Raw text, read through ``ocr_threshold``.

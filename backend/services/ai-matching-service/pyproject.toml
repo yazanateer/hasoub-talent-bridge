@@ -21,6 +21,7 @@ dependencies = [
     "hasoub-shared-notifications",
     # zoneinfo needs an IANA time-zone database; Windows has none (issue #151).
     "tzdata>=2026.6",
+    "boto3>=1.44.13",
 ]
 
 [dependency-groups]
@@ -31,6 +32,7 @@ dev = [
     "mypy",
     "asyncpg-stubs",
     "hypothesis>=6.170.9",
+    "moto[sqs]>=5.2.6",
 ]
 
 [tool.uv]
@@ -61,6 +63,12 @@ warn_unreachable = true
 # Parsing libraries without type information (cv-upload-and-parsing).
 [[tool.mypy.overrides]]
 module = ["pypdfium2", "pypdfium2.*", "pytesseract"]
+ignore_missing_imports = true
+
+# The AWS SDK and its test double ship without type information; only the cloud
+# modules import them (infra-baseline 1.5).
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "moto", "moto.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]
