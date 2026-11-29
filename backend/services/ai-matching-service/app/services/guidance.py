@@ -9,14 +9,18 @@ Guidance is Candidate-facing, so it is built without notes: ``ProfileFacts`` has
 no field for them and the guarded model client refuses note evidence (3.7, 6.3).
 
 For one job the tips lead with that job's missing required skills, then the
-skills the candidate only lists (the job's first), then nice-to-have gaps (3.4).
-The general guidance uses the required skills that most open jobs ask for.
+skills of that job the candidate only lists, then nice-to-have gaps (3.4). The
+general guidance uses the required skills that most open jobs ask for, every
+skill the candidate only lists and the missing profile sections. A job's tips
+leave out that general advice, which the page already shows above the jobs, so
+each job adds only what is particular to it; no list holds the same tip twice
+(issue #82).
 """
 
 import uuid
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -133,6 +137,38 @@ def build_profile_facts(candidate: CandidateSnapshot, *, first: Sequence[str] = 
     )
 
 
+def for_job(profile: ProfileFacts, skills: Sequence[str]) -> ProfileFacts:
+    """The part of ``profile`` particular to one job: its listed-only skills.
+
+    Missing sections and the other listed-only skills are the same for every job;
+    they belong to the general guidance, not to each job's (issue #82).
+    """
+    wanted = set(skills)
+    return replace(
+        profile,
+        listed_only=tuple(item for item in profile.listed_only if item.skill in wanted),
+        missing_sections=(),
+    )
+
+
+def distinct(items: Sequence[GuidanceItem]) -> list[GuidanceItem]:
+    """The tips without repeats, renumbered from 1 in their order (issue #82).
+
+    Two tips repeat when they are of the same kind about the same gap, field or
+    section, or when they read the same.
+    """
+    seen: set[object] = set()
+    kept: list[GuidanceItem] = []
+    for item in items:
+        about = (item.kind, item.gap, item.section, item.evidence.key if item.evidence else None)
+        title = " ".join(item.title.casefold().split())
+        if about in seen or title in seen:
+            continue
+        seen.update((about, title))
+        kept.append(replace(item, priority=len(kept) + 1))
+    return kept
+
+
 def general_gaps(candidate: CandidateSnapshot, demand: Counter[str]) -> list[Gap]:
     """The required skills most open jobs ask for that the candidate does not show."""
     own = evidence_by_skill(candidate, NotesRead(record_id=candidate.record_id))
@@ -189,9 +225,8 @@ class GuidanceService:
             # The candidate's own view of the job: no notes.
             own = score(candidate, job, NotesRead(record_id=record_id), self._bands)
             gaps = list(own.gaps)
-            profile = build_profile_facts(
-                candidate, first=[item.requirement for item in own.uncertainties]
-            )
+            uncertain = [item.requirement for item in own.uncertainties]
+            profile = for_job(build_profile_facts(candidate, first=uncertain), uncertain)
         else:
             demand = await self._demand()
             gaps = general_gaps(candidate, demand)
@@ -203,7 +238,8 @@ class GuidanceService:
             items = await self._model.guide(
                 profile=profile, gaps=gaps, language=language, record_id=record_id, job_id=job_id
             )
-            packs.append({"language": language, "items": _stored_items(items[:MAX_GUIDANCE_ITEMS])})
+            kept = distinct(items)[:MAX_GUIDANCE_ITEMS]
+            packs.append({"language": language, "items": _stored_items(kept)})
 
         values = {
             "items": packs,

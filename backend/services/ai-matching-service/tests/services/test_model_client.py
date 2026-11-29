@@ -21,6 +21,19 @@ async def test_stub_extracts_grounded_fields_with_confidence_and_spans() -> None
         assert 0 <= draft.confidence <= 1
 
 
+async def test_stub_never_takes_a_range_of_years_for_a_phone_number() -> None:
+    """Issue #82: "2021-2026" in the experience was extracted as the phone."""
+    text = "Rami Haddad\nBackend developer, Acme 2021-2026\nPython, SQL\n"
+    drafts = ground(text, await StubModelClient().extract(raw_text=text))
+    assert "phone" not in {d.name for d in drafts}
+
+    # A real number after the years is still found, with its own span.
+    text = "Rami Haddad\nAcme 2019 - 2021\nrami@example.com, 050-1234567\n"
+    drafts = ground(text, await StubModelClient().extract(raw_text=text))
+    [phone] = [d for d in drafts if d.name == "phone"]
+    assert phone.value == "050-1234567" and text[phone.start : phone.end] == phone.value
+
+
 async def test_stub_handles_arabic_and_hebrew_text() -> None:
     text = "דנה לוי\nמפתחת Python\nدانة ليفي dana@example.com"
     drafts = ground(text, await StubModelClient().extract(raw_text=text))
