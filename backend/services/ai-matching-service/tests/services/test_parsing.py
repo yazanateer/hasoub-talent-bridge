@@ -12,6 +12,8 @@ pytestmark = [pytest.mark.integration, requires_db]
 
 
 class RecordingQueue:
+    consumes_in_process = True
+
     def __init__(self) -> None:
         self.enqueued: list[uuid.UUID] = []
 
