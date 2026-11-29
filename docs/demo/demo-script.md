@@ -80,6 +80,27 @@ has passed; it fills by itself after that.
    approval). **My referral jobs** is marked "Available once HL approves your
    account" and opens the page that explains the approval state.
 
+## Flow 4: Job alerts
+
+Job alerts are on in the local demo (`JOB_ALERTS_ENABLED=true` in ai-matching-service's
+`.env.example`). The jobs open when alerts were first switched on count as already sent,
+so the flow posts a new one.
+
+1. Sign in as `demo.candidate.7@example.org` (ريم). **Account**: "Job alerts" is on.
+2. As `demo.admin@example.org`, post a job under **Jobs** with the required skills
+   Python, FastAPI and PostgreSQL. Wait about a minute: in ريم's **My matches** it shows
+   "Recommended".
+3. The email goes out at 09:00 local time. To send it now, run from
+   `backend/services/ai-matching-service`:
+   `uv run python -m app.cli job-alerts-run`. The email is printed by the local sink in
+   that command's output (or caught by Mailpit with `EMAIL_LOCAL_SINK_MODE=smtp`): the
+   job, its match level, and links to the job, the matches page, the stop link and the
+   account page.
+4. Open the stop link from the email: "You will no longer get job alerts". ريم's
+   **Account** now shows alerts off.
+5. As the admin, open ريم's record: the aside reads "Job alerts: Off · last sent …".
+6. Run the command again: nothing is sent to her.
+
 ## Self-service screens (any Role)
 
 - **Register**: from the start page, "Create an account". The verification
