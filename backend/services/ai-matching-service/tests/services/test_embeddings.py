@@ -155,9 +155,9 @@ def test_factory_refuses_a_dimension_that_differs_from_the_stored_width() -> Non
 
 def test_factory_rejects_an_unknown_kind_naming_the_supported_ones() -> None:
     settings = _settings()
-    object.__setattr__(settings, "embedding_client_kind", "bedrock")  # bypass Settings validation
+    object.__setattr__(settings, "embedding_client_kind", "kafka")  # bypass Settings validation
 
     with pytest.raises(
-        ValueError, match=r"Unknown EMBEDDING_CLIENT_KIND 'bedrock'; supported: 'local'"
+        ValueError, match=r"Unknown EMBEDDING_CLIENT_KIND 'kafka'; supported: 'local', 'bedrock'"
     ):
         build_embedding_client(settings)

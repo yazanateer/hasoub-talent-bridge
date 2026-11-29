@@ -139,7 +139,7 @@ def test_every_matching_key_is_read_from_the_environment(bare_env: pytest.Monkey
     [
         ("JOB_SOURCE_KIND", "'fixture', 'http'"),
         ("NOTES_SOURCE_KIND", "'none', 'http'"),
-        ("EMBEDDING_CLIENT_KIND", "'local'"),
+        ("EMBEDDING_CLIENT_KIND", "'local', 'bedrock'"),
     ],
 )
 def test_unknown_kind_stops_startup_naming_the_supported_values(
@@ -155,13 +155,21 @@ def test_unknown_kind_stops_startup_naming_the_supported_values(
     assert f"supported: {supported}" in message
 
 
-def test_bedrock_embeddings_are_not_accepted_before_infra_baseline(
+def test_bedrock_embeddings_are_accepted_and_need_their_model(
     bare_env: pytest.MonkeyPatch,
 ) -> None:
-    bare_env.setenv("EMBEDDING_CLIENT_KIND", "bedrock")
+    """infra-baseline 2.6 replaces the earlier refusal: `bedrock` is a known kind, and
+    building the client without BEDROCK_EMBEDDING_MODEL fails startup naming it."""
+    from app.services.embeddings import build_embedding_client
 
-    with pytest.raises(ValidationError):
-        Settings()
+    bare_env.setenv("EMBEDDING_CLIENT_KIND", "bedrock")
+    bare_env.setenv("CLOUD_REGION", "eu-central-1")
+
+    settings = Settings()
+
+    assert settings.embedding_client_kind == "bedrock"
+    with pytest.raises(ValueError, match="BEDROCK_EMBEDDING_MODEL"):
+        build_embedding_client(settings)
 
 
 @pytest.mark.parametrize(

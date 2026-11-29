@@ -387,6 +387,14 @@ class AuthProvider(Protocol):
   `education_N`, `project_N`, `certification_N`, `language_N`). Model ids are
   `BEDROCK_MODEL_SMALL` and `BEDROCK_MODEL_LARGE`, chosen at provisioning (Open
   Question 6).
+- *Implementation note (task 2.6):* `BedrockEmbeddingClient` calls Cohere Embed
+  Multilingual v3 with `input_type` `search_document` for profiles and jobs and
+  `search_query` for a search question. The `EmbeddingClient.embed` interface gains
+  an optional `purpose` ("document" or "query"); `LoggedEmbeddingClient` sets "query"
+  whenever it is given a query, and the local client ignores it (its vectors are
+  symmetric). Requests carry at most 96 texts, long texts are truncated at the end,
+  an empty text gets the zero vector without a request, and any vector that is not
+  `EMBEDDING_DIMENSION` wide fails loudly. The model id is `BEDROCK_EMBEDDING_MODEL`.
 - **`ScheduledTrigger`** (4.6): see Scheduled work.
 - **Job and notes sources** (4.7): already `http` in `.env.example`; in the cloud their
   base URLs are the Cloud Map names. No code change.
