@@ -49,7 +49,7 @@ Conventions for every task:
     - `@sentry/react` initialised in `src/main.tsx` only when `VITE_SENTRY_DSN` is set, with the same scrubbing rules and the build's commit as release.
     - Tests: the `beforeSend` scrubber; nothing initialised without the DSN.
     - _Requirements: 7.3, 7.4_
-  - [ ] 1.5 Keep the local setup free of AWS
+  - [x] 1.5 Keep the local setup free of AWS
     - A static test in each Service (and `backend/shared`) fails if `boto3` or `botocore` is imported outside the Cloud_Implementation modules.
     - _Requirements: 4.10_
 
