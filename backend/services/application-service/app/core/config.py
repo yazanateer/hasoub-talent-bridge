@@ -33,6 +33,8 @@ class Settings(BaseSettings, EmailSettings):
     # The commit this process runs, set by the image build; /health/live reports it
     # (infra-baseline 1.1). Empty outside a build, reported as "local".
     git_sha: str = ""
+    # Error tracking (Sentry). "disabled" sends nothing (infra-baseline 1.3).
+    sentry_dsn: str = "disabled"
     service_name: str = "application-service"
 
     # identity-service: GET /auth/me (caller's bearer token) and

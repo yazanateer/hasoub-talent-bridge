@@ -8,6 +8,7 @@ from shared.email.engine import DeliveryEngine
 from shared.email.observability import LoggingDeliveryLogSink
 from shared.email.senders import build_email_sender
 from shared.email.templates import TemplateRenderer
+from shared.observability.sentry import init_error_tracking
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
@@ -28,6 +29,14 @@ from app.worker.trigger import build_sweep_trigger
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    # Error tracking only with SENTRY_DSN; reports carry no candidate data
+    # (infra-baseline 1.3).
+    init_error_tracking(
+        service="application-service",
+        release=settings.git_sha,
+        dsn=settings.sentry_dsn,
+        environment=settings.app_env,
+    )
     # Unknown selectors, invalid nudge thresholds and the placeholder internal
     # keys outside dev all fail startup here.
     check_settings(settings)
