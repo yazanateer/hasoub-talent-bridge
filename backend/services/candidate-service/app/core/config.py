@@ -135,6 +135,9 @@ class Settings(BaseSettings, EmailSettings):
 
     database_url: str
     app_env: str = "dev"
+    # The commit this process runs, set by the image build; /health/live reports it
+    # (infra-baseline 1.1). Empty outside a build, reported as "local".
+    git_sha: str = ""
     service_name: str = "candidate-service"
 
     # identity-service contract consumed by app/clients/identity.py. Every key has

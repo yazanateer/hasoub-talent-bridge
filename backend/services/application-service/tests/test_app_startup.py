@@ -84,7 +84,8 @@ async def test_health_live_works_with_no_peer_running(configure: pytest.MonkeyPa
     app = create_app()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/health/live")
-    assert response.status_code == 200 and response.json() == {"status": "alive"}
+    assert response.status_code == 200
+    assert response.json()["status"] == "alive"
 
 
 class _FakeSweep:
