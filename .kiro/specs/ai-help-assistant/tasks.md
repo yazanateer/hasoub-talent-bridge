@@ -116,7 +116,7 @@ Conventions for every task:
   - [x] 7.1 Add the end-to-end leak and audit test
     - In `backend/tests/e2e/`: seed a human-only note with a unique marker on a Candidate; as that Candidate and as an admin ask for notes in English and Arabic and assert no marker in any Answer; as an admin ask about that Candidate and assert a file-view audit entry with the admin as actor.
     - _Requirements: 2.7, 2.9, 9.2, 9.5_
-  - [ ] 7.2 Wire, document and verify
+  - [x] 7.2 Wire, document and verify
     - README: the Assistant settings and how to try it locally with the stub; `docs/demo/demo-script.md`: three example Questions per demo account. Remove any stub left from earlier tasks. Run the full backend checks for ai-matching-service and the full Frontend checks.
     - _Requirements: 8.3, 8.4, 9.5_
 
