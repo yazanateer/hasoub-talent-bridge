@@ -2,9 +2,9 @@
 
 ``EmbeddingClient`` is the narrow interface matching and search depend on.
 ``LocalEmbeddingClient`` is deterministic, offline and pure Python, so the whole
-feature runs with no cloud account (8.2). A cloud provider (Cohere
-embed-multilingual-v3 on Bedrock) is a future EMBEDDING_CLIENT_KIND switch owned
-by infra-baseline, with no change to matching logic (8.3).
+feature runs with no cloud account (8.2). ``BedrockEmbeddingClient``
+(embeddings_bedrock.py, infra-baseline 2.6) is Cohere Embed Multilingual v3 on
+Bedrock, EMBEDDING_CLIENT_KIND=bedrock, with no change to matching logic (8.3).
 
 The local vectors are lexical, not semantic: hashed character n-grams and whole
 words. They rank texts that share wording above unrelated ones, in any script.
@@ -14,7 +14,7 @@ Equivalence across languages is the SkillNormalizer's job, not this client's.
 import math
 import zlib
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Literal, Protocol
 
 from app.core.config import EMBEDDING_CLIENT_KINDS, Settings
 from app.models.matching_enums import EMBEDDING_COLUMN_DIMENSION
@@ -26,8 +26,15 @@ _WORD_WEIGHT = 2.0
 _SIGN_SALT = b"\x01"
 
 
+# What a text is for: a stored document (a profile, a job) or a search question.
+# Retrieval models embed the two differently; the local client treats them alike.
+EmbeddingPurpose = Literal["document", "query"]
+
+
 class EmbeddingClient(Protocol):
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(
+        self, texts: list[str], *, purpose: EmbeddingPurpose = "document"
+    ) -> list[list[float]]:
         """One vector per text, each of the configured dimension."""
         ...
 
@@ -86,7 +93,10 @@ class LocalEmbeddingClient:
             return vector
         return [value / norm for value in vector]
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(
+        self, texts: list[str], *, purpose: EmbeddingPurpose = "document"
+    ) -> list[list[float]]:
+        # Lexical vectors are symmetric: a question and a document are embedded alike.
         return [self.embed_one(text) for text in texts]
 
 
@@ -104,6 +114,15 @@ def build_embedding_client(settings: Settings) -> EmbeddingClient:
         )
     if settings.embedding_client_kind == "local":
         return LocalEmbeddingClient(settings.embedding_dimension)
+    if settings.embedding_client_kind == "bedrock":
+        # Imported only when selected, so the local setup never loads boto3 (4.10).
+        from app.services.embeddings_bedrock import BedrockEmbeddingClient
+
+        return BedrockEmbeddingClient(
+            model=settings.bedrock_embedding_model,
+            region=settings.cloud_region,
+            dimension=settings.embedding_dimension,
+        )
     names = ", ".join(repr(kind) for kind in EMBEDDING_CLIENT_KINDS)
     raise ValueError(
         f"Unknown EMBEDDING_CLIENT_KIND {settings.embedding_client_kind!r}; supported: {names}"

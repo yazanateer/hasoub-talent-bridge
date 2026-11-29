@@ -396,7 +396,7 @@ async def test_embedding_a_query_records_its_hash() -> None:
 
 async def test_an_embedding_error_is_recorded_and_raised() -> None:
     class Broken:
-        async def embed(self, texts: list[str]) -> list[list[float]]:
+        async def embed(self, texts: list[str], *, purpose: str = "document") -> list[list[float]]:
             raise RuntimeError("provider down")
 
     sink = MemorySink()

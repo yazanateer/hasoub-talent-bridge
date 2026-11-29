@@ -78,7 +78,7 @@ Conventions for every task:
     - It is wrapped by the existing `LoggedModelClient`, unchanged.
     - Tests (Stubber): each `ModelClient` method parses a recorded Bedrock response into the same draft types as the stub; the input guard, the `model_invocation` row and grounding behave as with the stub; a timeout and an error raise what callers already handle.
     - _Requirements: 4.5, 4.8_
-  - [ ] 2.6 `BedrockEmbeddingClient`
+  - [x] 2.6 `BedrockEmbeddingClient`
     - `app/services/embeddings_bedrock.py`; the embedding factory accepts `bedrock` and names a missing `BEDROCK_EMBEDDING_MODEL`. Cohere Embed Multilingual v3, `search_document` for profiles and jobs, `search_query` for questions, 1024 dimensions.
     - Tests (Stubber): vectors of 1024 floats; a wrong dimension fails loudly; batch splitting at the model's limit.
     - _Requirements: 4.5, 4.8_

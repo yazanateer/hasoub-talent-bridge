@@ -364,7 +364,10 @@ class LoggedEmbeddingClient(_Logged):
         }
         started = self._timer()
         try:
-            vectors = await self._embeddings.embed(texts)
+            # A search question is embedded as a query, everything else as a document.
+            vectors = await self._embeddings.embed(
+                texts, purpose="query" if query is not None else "document"
+            )
         except Exception:
             await self._record("embed", ids, started, OUTCOME_ERROR)
             raise
