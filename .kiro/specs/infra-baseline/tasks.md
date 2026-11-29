@@ -45,7 +45,7 @@ Conventions for every task:
     - `sentry-sdk` added to `backend/shared` (the design names it).
     - Tests: the scrubber on a sample event holding an email, a CV snippet and an `Authorization` header; nothing sent without a DSN.
     - _Requirements: 7.3, 7.4, 5.4, NFR 1.3_
-  - [ ] 1.4 Error tracking in the SPA
+  - [x] 1.4 Error tracking in the SPA
     - `@sentry/react` initialised in `src/main.tsx` only when `VITE_SENTRY_DSN` is set, with the same scrubbing rules and the build's commit as release.
     - Tests: the `beforeSend` scrubber; nothing initialised without the DSN.
     - _Requirements: 7.3, 7.4_
