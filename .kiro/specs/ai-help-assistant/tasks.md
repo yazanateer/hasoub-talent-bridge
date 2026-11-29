@@ -90,7 +90,7 @@ Conventions for every task:
     - _Requirements: 2.2, 2.8, 4.1, 5.1, 5.5, 6.4, 8.1, 8.2, 9.3, 9.4_
 
 - [ ] 5. Frontend panel
-  - [ ] 5.1 Add the API client and hooks
+  - [x] 5.1 Add the API client and hooks
     - `src/lib/assistant/assistantApi.ts` (`status`, `ask` against `/api/ai/assistant/...`), `useAssistantStatus` (once per session), `useAskAssistant` (TanStack mutation), and `errors.ts` mapping each error code to an i18n key.
     - _Requirements: 5.3, 5.5, 8.1_
   - [ ] 5.2 Add the translations
