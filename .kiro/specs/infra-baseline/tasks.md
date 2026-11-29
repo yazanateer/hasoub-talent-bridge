@@ -64,7 +64,7 @@ Conventions for every task:
     - Presigned PUT and GET with the local time limits; delete raises `ObjectStoreError` when S3 refuses.
     - Tests: the existing object store cases for `local` and `s3`; a refused delete makes the erasure report a failure, as locally.
     - _Requirements: 4.3, 4.8, 4.9, NFR 1.5_
-  - [ ] 2.3 `SqsQueue` and Worker in application-service
+  - [x] 2.3 `SqsQueue` and Worker in application-service
     - `app/worker/queue_sqs.py`; `build_queue` accepts `sqs` and names a missing `QUEUE_URL`. `python -m app.worker` runs the consumer alone (the API process only sends when `QUEUE_KIND=sqs`).
     - Long poll, delete on success, visible again on failure; `QUEUE_MAX_ATTEMPTS` matches the DLQ's `maxReceiveCount`.
     - Tests: the existing queue cases for `local` and `sqs`; a failing handler is retried, then the message lands in the DLQ; a consumer stopped mid-message loses nothing.

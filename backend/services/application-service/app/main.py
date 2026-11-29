@@ -98,7 +98,9 @@ def create_app() -> FastAPI:
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         # Read from app.state so a test can substitute any of them before startup.
         state = application.state
-        await state.queue.start(state.work_handler.handle)
+        # With SQS the Worker consumes (python -m app.worker); this process only sends.
+        if state.queue.consumes_in_process:
+            await state.queue.start(state.work_handler.handle)
         await state.sweep_trigger.start(state.sweep_service.run_once)
         yield
         await state.sweep_trigger.stop()
