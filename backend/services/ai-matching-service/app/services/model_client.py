@@ -1,9 +1,10 @@
 """Model_Client_Interface: extraction drafts, and the wording of matching outputs.
 
 ``ModelClient`` is the narrow interface the worker depends on. ``StubModelClient``
-is the deterministic local implementation; Bedrock Claude with structured JSON
-output is a future MODEL_CLIENT_KIND switch owned by infra-baseline, with no
-change to parsing logic (cv-upload-and-parsing 4.6, 11).
+is the deterministic local implementation; ``BedrockModelClient``
+(model_client_bedrock.py, infra-baseline 2.5) is Bedrock with structured JSON
+output, MODEL_CLIENT_KIND=bedrock, with no change to parsing logic
+(cv-upload-and-parsing 4.6, 11).
 
 Grounding is part of the contract regardless of implementation: ``ground`` admits
 only drafts whose provenance span is a valid span of the raw text that actually
@@ -656,4 +657,15 @@ def build_model_client(settings: Settings) -> ModelClient:
     """Select the implementation named by MODEL_CLIENT_KIND; unknown values fail startup."""
     if settings.model_client_kind == "stub":
         return StubModelClient()
-    raise ValueError(f"Unknown MODEL_CLIENT_KIND {settings.model_client_kind!r}; supported: 'stub'")
+    if settings.model_client_kind == "bedrock":
+        # Imported only when selected, so the local setup never loads boto3 (4.10).
+        from app.services.model_client_bedrock import BedrockModelClient
+
+        return BedrockModelClient(
+            small_model=settings.bedrock_model_small,
+            large_model=settings.bedrock_model_large,
+            region=settings.cloud_region,
+        )
+    raise ValueError(
+        f"Unknown MODEL_CLIENT_KIND {settings.model_client_kind!r}; supported: 'stub', 'bedrock'"
+    )

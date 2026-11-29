@@ -377,6 +377,16 @@ class AuthProvider(Protocol):
   `LoggedModelClient`, so the input guard (no notes, no contact details), the
   `model_invocation` log with ids only, and `ground_*` run exactly as with the stub.
   The small model parses and routes; the large one writes guidance and Answers.
+  *Implementation note (task 2.5):* the structured output is a forced tool call: one
+  tool whose input schema is the output shape, with `toolChoice` set to it, and each
+  input sent as JSON inside `<data>`, which the system prompt marks as never an
+  instruction. `extract` asks for values only and finds each span in the raw text
+  itself, so a value that is not in the CV gets no span and `ground` drops it; field
+  names are limited to the forms matching reads (`full_name`, `email`, `phone`,
+  `profile_url`, `location`, `summary`, numbered `skill_N`, `experience_N`,
+  `education_N`, `project_N`, `certification_N`, `language_N`). Model ids are
+  `BEDROCK_MODEL_SMALL` and `BEDROCK_MODEL_LARGE`, chosen at provisioning (Open
+  Question 6).
 - **`ScheduledTrigger`** (4.6): see Scheduled work.
 - **Job and notes sources** (4.7): already `http` in `.env.example`; in the cloud their
   base URLs are the Cloud Map names. No code change.
