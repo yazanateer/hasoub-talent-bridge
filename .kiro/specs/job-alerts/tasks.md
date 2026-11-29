@@ -93,7 +93,7 @@ Conventions for every task:
   - [x] 5.1 End-to-end test
     - In `backend/tests/e2e`: a job created after launch that scores Recommended reaches the local mail sink in the candidate's language; its Stop_Link turns alerts off and the next run sends nothing.
     - _Requirements: 1.1, 3.2, 4.2, 4.3_
-  - [ ] 5.2 Performance check and wiring
+  - [x] 5.2 Performance check and wiring
     - A pytest marked `slow` with 5,000 eligible candidates, 500 open jobs and fake peers finishing a run within 15 minutes.
     - Enable job alerts in the local `.env.example` and the demo setup; set the roadmap row of slice 11j to `done`.
     - _Requirements: NFR 1.1, 2.4_
