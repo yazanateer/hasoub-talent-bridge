@@ -30,6 +30,9 @@ class Settings(BaseSettings, EmailSettings):
 
     database_url: str
     app_env: str = "dev"
+    # The commit this process runs, set by the image build; /health/live reports it
+    # (infra-baseline 1.1). Empty outside a build, reported as "local".
+    git_sha: str = ""
     service_name: str = "application-service"
 
     # identity-service: GET /auth/me (caller's bearer token) and

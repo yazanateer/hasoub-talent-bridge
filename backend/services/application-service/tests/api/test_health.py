@@ -35,6 +35,8 @@ def _fresh_settings() -> Iterator[None]:
 @pytest.fixture
 def dummy_db_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", DUMMY_DATABASE_URL)
+    # Empty, so a developer's own .env cannot change the reported version.
+    monkeypatch.setenv("GIT_SHA", "")
     _clear_caches()
 
 
@@ -51,7 +53,21 @@ async def test_health_live_returns_200_without_db(client: AsyncClient) -> None:
     response = await client.get("/health/live")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "alive"}
+    assert response.json() == {"status": "alive", "version": "local"}
+
+
+@pytest.mark.usefixtures("dummy_db_env")
+async def test_health_live_reports_the_commit_of_the_build(
+    monkeypatch: pytest.MonkeyPatch, client: AsyncClient
+) -> None:
+    """infra-baseline 1.1: the image build sets GIT_SHA; /health/live shows it (7.7)."""
+    monkeypatch.setenv("GIT_SHA", "  a1b2c3d  ")
+    get_settings.cache_clear()
+
+    response = await client.get("/health/live")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "alive", "version": "a1b2c3d"}
 
 
 @pytest.mark.usefixtures("unreachable_db_env")

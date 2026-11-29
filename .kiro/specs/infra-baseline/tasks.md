@@ -32,7 +32,7 @@ Conventions for every task:
 ## Tasks
 
 - [ ] 1. What every Service shares
-  - [ ] 1.1 Report the running commit
+  - [x] 1.1 Report the running commit
     - `/health/live` in all five Services returns `{"status": "alive", "version": <GIT_SHA or "local">}`; `GIT_SHA` is a new optional setting in each `Settings` and `.env.example`.
     - Tests: the field is present, `"local"` without the setting, the value with it; `/health/ready` unchanged.
     - _Requirements: 7.7, 2.8_
