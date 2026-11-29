@@ -16,7 +16,7 @@ DEV_CANDIDATE_INTERNAL_KEY = "dev-internal-key"
 DEV_APPLICATION_INTERNAL_API_KEY = "local-dev-application-internal-key"
 # Selector values; cloud implementations are added by infra-baseline (spec 12).
 KNOWN_SWEEP_TRIGGERS = ("local", "disabled")
-KNOWN_QUEUE_KINDS = ("local",)
+KNOWN_QUEUE_KINDS = ("local", "sqs")
 KNOWN_NOTIFIERS = ("logging", "email")
 
 
@@ -72,6 +72,10 @@ class Settings(BaseSettings, EmailSettings):
     sweep_interval_seconds: int = Field(default=60, gt=0)
     sweep_batch_size: int = Field(default=100, gt=0)
     queue_kind: str = "local"
+    # QUEUE_KIND=sqs only (infra-baseline 2.3): the work queue's URL, and the receives
+    # before the dead-letter queue (the same number as its maxReceiveCount).
+    queue_url: str = ""
+    queue_max_attempts: int = Field(default=5, ge=1)
     notifier: str = "logging"
     nudge_email_max_attempts: int = Field(default=5, ge=1)
     placement_retry_seconds: int = Field(default=300, gt=0)
