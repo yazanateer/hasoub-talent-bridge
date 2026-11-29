@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Outlet } from "react-router";
 
+import { AssistantButton } from "@/components/assistant/AssistantButton";
 import { AccountMenu } from "@/components/layout/AccountMenu";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { DocumentTitleProvider } from "@/components/layout/DocumentTitle";
@@ -46,6 +47,9 @@ function ShellFrame({ children }: { children?: ReactNode }) {
           {session && <NavSheet items={items} />}
           <BrandMark to={session ? landingPath(session.role) : "/"} />
           <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+            {session && (
+              <AssistantButton key={session.id} role={session.role} />
+            )}
             <LanguageSwitcher />
             {session && <AccountMenu session={session} />}
           </div>

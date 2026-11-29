@@ -1655,6 +1655,7 @@
       "admin_candidates": "المرشحون",
       "admin_candidate": "المرشح: {{name}}",
       "admin_job_ranking": "ترتيب المرشحين لوظيفة {{name}}"
-    }
+    },
+    "close": "إغلاق المساعد"
   }
 }
