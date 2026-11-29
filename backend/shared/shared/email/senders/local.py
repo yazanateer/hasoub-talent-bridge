@@ -12,12 +12,12 @@ import smtplib
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
-from email.message import EmailMessage
 from urllib.parse import urlsplit
 
 from ..errors import EmailSenderConfigError
 from ..interface import OutcomeKind, SendOutcome
 from ..messages import RenderedMessage
+from ..mime import build_mime
 from ..store import utc_now
 
 logger = logging.getLogger(__name__)
@@ -95,22 +95,7 @@ class LocalEmailSink:
         return outcome
 
     def _send_smtp(self, message: RenderedMessage) -> SendOutcome:
-        mime = EmailMessage()
-        mime["From"] = LOCAL_FROM_ADDRESS
-        mime["To"] = message.recipient_email
-        mime["Subject"] = message.subject
-        mime.set_content(message.body)
-        # After set_content, which clears every Content-* header it finds.
-        mime["Content-Language"] = message.locale
-        for attachment in message.attachments:
-            maintype, _, subtype = attachment.media_type.partition("/")
-            mime.add_attachment(
-                attachment.content,
-                maintype=maintype,
-                subtype=subtype,
-                filename=attachment.filename,
-                params=dict(attachment.parameters),
-            )
+        mime = build_mime(message, LOCAL_FROM_ADDRESS)
         try:
             with smtplib.SMTP(self._smtp_host, self._smtp_port, timeout=10) as smtp:
                 smtp.send_message(mime)

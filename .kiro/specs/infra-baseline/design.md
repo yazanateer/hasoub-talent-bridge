@@ -291,12 +291,12 @@ factories' current errors.
 
 | Switch | New value | Class | Location | Settings it needs |
 |---|---|---|---|---|
-| `AUTH_PROVIDER` | `cognito` | `CognitoAuthProvider` | `identity-service/app/services/auth_provider/cognito.py` | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `AWS_REGION` |
-| `EMAIL_SENDER` | `ses` | `SesEmailSender` | `backend/shared/shared/email/senders/ses.py` | `SES_SENDER_ADDRESS`, `SES_CONFIGURATION_SET`, `AWS_REGION` |
-| `OBJECT_STORE_KIND` | `s3` | `S3ObjectStore` | `candidate-service/app/services/object_storage.py` (new module `object_storage_s3.py`) | `OBJECT_STORE_BUCKET`, `AWS_REGION` |
-| `QUEUE_KIND` | `sqs` | `SqsQueue` | `application-service/app/worker/queue_sqs.py`, `ai-matching-service/app/services/queue_sqs.py` | `QUEUE_URL`, `QUEUE_MAX_ATTEMPTS`, `AWS_REGION` |
-| `MODEL_CLIENT_KIND` | `bedrock` | `BedrockModelClient` | `ai-matching-service/app/services/model_client_bedrock.py` | `BEDROCK_MODEL_SMALL`, `BEDROCK_MODEL_LARGE`, `AWS_REGION` |
-| `EMBEDDING_CLIENT_KIND` | `bedrock` | `BedrockEmbeddingClient` | `ai-matching-service/app/services/embeddings_bedrock.py` | `BEDROCK_EMBEDDING_MODEL` (Cohere Embed Multilingual v3, 1024 dimensions, as the `vector(1024)` columns expect), `AWS_REGION` |
+| `AUTH_PROVIDER` | `cognito` | `CognitoAuthProvider` | `identity-service/app/services/auth_provider/cognito.py` | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `CLOUD_REGION` |
+| `EMAIL_SENDER` | `ses` | `SesEmailSender` | `backend/shared/shared/email/senders/ses.py` | `SES_SENDER_ADDRESS`, `SES_CONFIGURATION_SET`, `CLOUD_REGION` |
+| `OBJECT_STORE_KIND` | `s3` | `S3ObjectStore` | `candidate-service/app/services/object_storage.py` (new module `object_storage_s3.py`) | `OBJECT_STORE_BUCKET`, `CLOUD_REGION` |
+| `QUEUE_KIND` | `sqs` | `SqsQueue` | `application-service/app/worker/queue_sqs.py`, `ai-matching-service/app/services/queue_sqs.py` | `QUEUE_URL`, `QUEUE_MAX_ATTEMPTS`, `CLOUD_REGION` |
+| `MODEL_CLIENT_KIND` | `bedrock` | `BedrockModelClient` | `ai-matching-service/app/services/model_client_bedrock.py` | `BEDROCK_MODEL_SMALL`, `BEDROCK_MODEL_LARGE`, `CLOUD_REGION` |
+| `EMBEDDING_CLIENT_KIND` | `bedrock` | `BedrockEmbeddingClient` | `ai-matching-service/app/services/embeddings_bedrock.py` | `BEDROCK_EMBEDDING_MODEL` (Cohere Embed Multilingual v3, 1024 dimensions, as the `vector(1024)` columns expect), `CLOUD_REGION` |
 | `REMINDER_TRIGGER`, `EXPIRY_SWEEP_TRIGGER`, `SWEEP_TRIGGER` | `scheduled` | `ScheduledTrigger` (does nothing in the process) | each Service's trigger module | none; the schedule lives in Terraform |
 
 Details per implementation:
@@ -338,6 +338,14 @@ class AuthProvider(Protocol):
   the `DeliveryEngine` already produces. Throttling and 5xx map to the transient
   outcome, a rejected recipient to the permanent one, so the engine's existing retry
   and dedup rules apply unchanged.
+  *Implementation note (task 2.1):* every message goes as raw MIME
+  (`Content.Raw`), built by `shared/email/mime.py`, the same builder the local SMTP
+  sink uses. The one-on-one invitation carries a calendar attachment
+  (`method=REQUEST`), which a simple `SendEmail` body cannot carry; the reserved
+  `ses.py` slot already required this. The region setting is `CLOUD_REGION`, one
+  name for every Cloud_Implementation: identity's auth-and-roles guard (10.7, 10.8)
+  allows no setting named `aws_*` in identity-service, which inherits the email
+  settings.
 - **`S3ObjectStore`** (4.3, 4.9). Private bucket, public access blocked, SSE-S3, a
   CORS rule allowing `PUT` from the Public_Origin. Upload and download links are
   presigned per object with the same time limits the local store signs today; delete
