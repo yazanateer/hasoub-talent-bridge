@@ -100,7 +100,7 @@ Conventions for every task:
     - `src/components/assistant/AssistantButton.tsx` in the `AppShell` header next to the language switcher, hidden when disabled.
     - `src/components/assistant/AssistantPanel.tsx` in the existing `Sheet` at the inline end: session-only conversation in component state, newest last; labelled textarea with counter and blocking at the limit; send with pending state and a polite live region; up to four example Questions for the Role when empty; Answers rendered with `BidiText` and Source_Links as router links; remaining count; failure message with retry. Cleared on sign-out.
     - _Requirements: 1.1, 1.4, 1.5, 1.6, 1.7, 1.8, 5.3, 5.5, 6.1, 7.4, 8.1_
-  - [ ] 5.4 Test the panel
+  - [x] 5.4 Test the panel
     - Opens from the shell on a signed-in page, labelled, focus moves in and returns; mirrored under `dir="rtl"`; example Questions per Role; counter and blocking; pending announced; Answers and links in order; limit and failure messages; hidden when disabled; no browser storage written.
     - _Requirements: 1.1, 1.4, 1.5, 1.6, 1.7, 1.8, 5.3, 5.5, 6.1, 7.2, 8.1_
 
