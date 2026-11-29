@@ -263,6 +263,44 @@ async def test_storage_failure_keeps_erasing_and_retry_finishes(db_session: Asyn
     assert MARK not in await env.dump(rid)
 
 
+async def test_a_refused_s3_delete_is_reported_and_retry_finishes(
+    db_session: AsyncSession,
+) -> None:
+    """infra-baseline 2.2 (4.9): S3ObjectStore fails erasure exactly as the local store."""
+    import boto3
+    from botocore.stub import Stubber
+    from moto import mock_aws
+
+    from app.services.object_storage_s3 import S3ObjectStore
+
+    env = Env(db_session)
+    rid, req = await env.seed()
+    refusing = boto3.client(
+        "s3", region_name="eu-central-1", aws_access_key_id="x", aws_secret_access_key="x"
+    )
+    stubber = Stubber(refusing)
+    stubber.add_client_error("delete_object", "AccessDenied", "denied", 403)
+    stubber.activate()
+    env.erasure._store = S3ObjectStore(bucket="hasoub-cv", region="eu-central-1", client=refusing)
+
+    with pytest.raises(ErasureStorageFailed):
+        await env.erasure.fulfil(session=ADMIN, request_id=req)
+    stubber.deactivate()
+    row = await db_session.get(DeletionRequest, req, populate_existing=True)
+    assert row is not None and row.status is DeletionStatus.ERASING
+    assert row.last_error_code == "storage_delete_failed"
+    assert MARK in await env.dump(rid)
+
+    with mock_aws():
+        boto3.client("s3", region_name="eu-central-1").create_bucket(
+            Bucket="hasoub-cv", CreateBucketConfiguration={"LocationConstraint": "eu-central-1"}
+        )
+        env.erasure._store = S3ObjectStore(bucket="hasoub-cv", region="eu-central-1")
+        done = await env.erasure.retry(session=ADMIN, request_id=req)
+    assert done.status is DeletionStatus.COMPLETED
+    assert MARK not in await env.dump(rid)
+
+
 async def test_fault_in_the_local_transaction_erases_nothing(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

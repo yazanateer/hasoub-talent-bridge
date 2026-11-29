@@ -173,6 +173,9 @@ class Settings(BaseSettings, EmailSettings):
     object_store_location: str = "./.var/cv-store"
     # Signs local presigned-style URLs. Local-only placeholder default.
     object_store_signing_key: str = "local-dev-signing-key"
+    # OBJECT_STORE_KIND=s3 only: the private CV bucket (infra-baseline 2.2). The region
+    # is CLOUD_REGION, inherited with the email settings.
+    object_store_bucket: str = ""
     presigned_url_ttl_seconds: int = Field(default=300, gt=0)
     # Raw text, read through ``max_cv_file_size``.
     max_cv_file_size_bytes: str | None = None

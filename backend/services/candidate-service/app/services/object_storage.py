@@ -2,9 +2,9 @@
 
 ``ObjectStore`` is the narrow interface CvService depends on. ``LocalObjectStore``
 is the development implementation: bytes on the local filesystem and signed,
-expiring presigned-style URLs served by app/api/cv_files.py. The S3 presigned-URL
-implementation is a future OBJECT_STORE_KIND switch owned by infra-baseline; no
-business logic changes when it lands (cv-upload-and-parsing, Requirement 11).
+expiring presigned-style URLs served by app/api/cv_files.py. ``S3ObjectStore``
+(app/services/object_storage_s3.py, infra-baseline 2.2) is the cloud one, selected
+by OBJECT_STORE_KIND=s3; no business logic differs (cv-upload-and-parsing, 11).
 
 A minted URL is a time-limited capability, not an internal address: callers mint
 one only after the access check passes (Requirement 10.5).
@@ -136,6 +136,11 @@ def build_object_store(settings: Settings) -> ObjectStore:
             root=Path(settings.object_store_location),
             signing_key=settings.object_store_signing_key,
         )
+    if settings.object_store_kind == "s3":
+        # Imported only when selected, so the local setup never loads boto3 (4.10).
+        from app.services.object_storage_s3 import S3ObjectStore
+
+        return S3ObjectStore(bucket=settings.object_store_bucket, region=settings.cloud_region)
     raise ValueError(
-        f"Unknown OBJECT_STORE_KIND {settings.object_store_kind!r}; supported: 'local'"
+        f"Unknown OBJECT_STORE_KIND {settings.object_store_kind!r}; supported: 'local', 's3'"
     )
