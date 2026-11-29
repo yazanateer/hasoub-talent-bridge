@@ -57,9 +57,11 @@ hasoub-talent-bridge/
 > The former monolithic `backend/app/` scaffold was migrated into the services
 > above and removed by the `microservices-foundation` spec.
 
-The per-service `Dockerfile` and `alembic.ini` are documented as the target
-structure only; do not create them yet. Each service must be independently
-buildable, migratable and deployable.
+Each service has its own `alembic.ini` and `Dockerfile` (all five `Dockerfile`s
+aligned by `infra-baseline` task 1.2). Images are built with `backend/` as the build context,
+because `backend/shared` is a path dependency; each service's
+`Dockerfile.dockerignore` keeps everything else out. Each service must be
+independently buildable, migratable and deployable.
 
 ## Service ownership
 

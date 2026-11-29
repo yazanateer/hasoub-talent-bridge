@@ -222,10 +222,15 @@ module "service" {
 }
 ```
 
-- **Service_Image** (5.3): built from the Service's own directory, `python:3.12-slim`,
-  `uv sync --frozen --no-dev`, non-root user, no `.env` file copied (a
-  `.dockerignore` excludes `.env*`, `.venv`, tests). The image runs
-  `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+- **Service_Image** (5.3): `services/<service>/Dockerfile`, `python:3.12-slim`,
+  `uv sync --frozen --no-dev --no-editable`, non-root user, no `.env` file copied.
+  The image runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+  *Implementation note (task 1.2):* every Service depends on `backend/shared` by
+  path, so the build context is `backend/`, not the Service's own directory, and the
+  ignore rules are in `services/<service>/Dockerfile.dockerignore` (BuildKit reads
+  the file next to the Dockerfile), which lets in only `shared/` and that Service and
+  excludes `.env*`, `.venv` and tests. ai-matching's image adds Tesseract with the
+  Hebrew and Arabic packs for the OCR fallback.
 - **Commit exposed** (7.7): `/health/live` gains a `version` field (`GIT_SHA`, or
   `"local"` when unset). This is the only change to an existing route, and it adds a
   field without changing the existing ones.

@@ -1,0 +1,18 @@
+# Build context is backend/ (see Dockerfile); only what the image needs gets in.
+**
+!shared/pyproject.toml
+!shared/README.md
+!shared/shared/
+!services/ai-matching-service/
+
+# Never in an image: local settings, environments, tests, caches, local data (5.3).
+**/.env
+**/.env.*
+**/.venv
+**/tests
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+**/.var
+services/ai-matching-service/Dockerfile*
