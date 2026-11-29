@@ -366,6 +366,12 @@ class AuthProvider(Protocol):
   lets the message become visible again on failure, so a restarted Worker loses
   nothing. The visibility timeout is longer than the slowest handler (CV parsing:
   300 seconds).
+  *Implementation note (task 2.4):* ai-matching-service has two queues, each with one
+  handler: Parse_Jobs (`QUEUE_URL`) and match tasks (`MATCH_QUEUE_URL`), each with its
+  own DLQ. Its Worker consumes both; the reconciler and the job-alert dispatcher stay in
+  the API process, since they only enqueue or hold a database lock. The match worker
+  records its own retries and never raises, so its messages are deleted after one
+  delivery, as with the local queue.
 - **`BedrockModelClient`** (4.5). Implements the existing `ModelClient` protocol with
   the Bedrock Converse API and structured JSON output. It sits behind the same
   `LoggedModelClient`, so the input guard (no notes, no contact details), the
