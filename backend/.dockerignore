@@ -1,17 +1,14 @@
-# Context root for the services built with context backend/ (identity-service,
-# candidate-service, application-service). Only shared/ and the one service being
-# built are needed; the other services build from their own directory and stay
-# out of this context.
-services/job-service
-services/ai-matching-service
-
-# Folded in from the per-service .dockerignore files.
+# Fallback for a build with context backend/ and no Dockerfile.dockerignore of its own.
+# Each Service builds with services/<service>/Dockerfile.dockerignore, which BuildKit
+# prefers and which lets in only shared/ and that one Service (infra-baseline 1.2).
 **/.venv
 **/.git
 **/.env
+**/.env.*
 **/__pycache__
 **/*.pyc
 **/.pytest_cache
 **/.mypy_cache
 **/.ruff_cache
+**/.var
 **/tests

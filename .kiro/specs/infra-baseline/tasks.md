@@ -36,7 +36,7 @@ Conventions for every task:
     - `/health/live` in all five Services returns `{"status": "alive", "version": <GIT_SHA or "local">}`; `GIT_SHA` is a new optional setting in each `Settings` and `.env.example`.
     - Tests: the field is present, `"local"` without the setting, the value with it; `/health/ready` unchanged.
     - _Requirements: 7.7, 2.8_
-  - [ ] 1.2 Service_Images
+  - [x] 1.2 Service_Images
     - A `Dockerfile` and `.dockerignore` in each Service directory as the design says: `python:3.12-slim`, `uv sync --frozen --no-dev`, non-root user, `GIT_SHA` build argument, `.env*`, `.venv` and `tests` excluded.
     - A CI job builds the image of each changed Service (no push) and fails if a `.env` file is inside it.
     - _Requirements: 2.1, 5.3_

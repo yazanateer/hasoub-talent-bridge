@@ -1,34 +1,47 @@
-# syntax=docker/dockerfile:1
-FROM python:3.12-slim AS builder
+# syntax=docker/dockerfile:1.7
+# The job-service Service_Image (infra-baseline 1.2).
+#
+# Build from backend/, because backend/shared is a path dependency:
+#   docker build -f services/job-service/Dockerfile --build-arg GIT_SHA=$(git rev-parse HEAD) backend
+# BuildKit reads services/job-service/Dockerfile.dockerignore for this build.
 
-COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
+FROM python:3.12-slim AS build
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.0 /uv /bin/uv
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=0
+    UV_PYTHON_DOWNLOADS=never
 
-WORKDIR /app
+WORKDIR /srv/backend/services/job-service
 
-COPY pyproject.toml uv.lock ./
+# backend/shared, at the same relative path the lockfile names.
+COPY shared /srv/backend/shared
+
+# Dependencies first, so a code change reuses this layer.
+COPY services/job-service/pyproject.toml services/job-service/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project
+    uv sync --frozen --no-dev --no-editable --no-install-project
 
-COPY . .
+COPY services/job-service/ ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
+    uv sync --frozen --no-dev --no-editable
 
 
 FROM python:3.12-slim AS runtime
 
-ENV PYTHONUNBUFFERED=1 \
-    PATH="/app/.venv/bin:$PATH"
+RUN useradd --system --uid 10001 --user-group --no-create-home app
 
-RUN groupadd --system app && useradd --system --gid app --home-dir /app app
+WORKDIR /srv/backend/services/job-service
+COPY --from=build --chown=app:app /srv/backend/services/job-service /srv/backend/services/job-service
 
-WORKDIR /app
-COPY --from=builder --chown=app:app /app /app
+# The commit this image was built from; /health/live reports it (infra-baseline 1.1).
+ARG GIT_SHA=local
+ENV GIT_SHA=$GIT_SHA \
+    PYTHONUNBUFFERED=1 \
+    PATH="/srv/backend/services/job-service/.venv/bin:$PATH"
 
 USER app
-EXPOSE 8003
+EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8003"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
