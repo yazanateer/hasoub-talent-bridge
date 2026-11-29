@@ -3,6 +3,7 @@
 
 import argparse
 import asyncio
+import logging
 import sys
 from datetime import UTC, date, datetime
 from typing import Any
@@ -107,6 +108,9 @@ def _add_demo_purge(commands: Any) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # As in app.main: without a root handler the local email sink's INFO records
+    # (the Job_Alert it prints) would be dropped. No-op when already configured.
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     _add_demo_purge(commands)

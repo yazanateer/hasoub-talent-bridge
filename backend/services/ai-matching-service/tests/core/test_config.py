@@ -444,7 +444,9 @@ def test_env_example_documents_the_job_alert_defaults() -> None:
         for line in example.read_text().splitlines()
         if line and not line.startswith("#") and "=" in line
     )
-    assert documented["JOB_ALERTS_ENABLED"] == "false"
+    # The local demo runs with alerts on (job-alerts 5.2); the code default is off,
+    # see test_job_alert_defaults.
+    assert documented["JOB_ALERTS_ENABLED"] == "true"
     assert documented["JOB_ALERT_RUN_TIME"] == "09:00"
     assert documented["BUSINESS_DAY_TIMEZONE"] == "Asia/Jerusalem"
     assert documented["JOB_ALERT_MAX_JOBS"] == "10"

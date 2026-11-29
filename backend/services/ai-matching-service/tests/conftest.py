@@ -31,6 +31,9 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers",
         "performance: full-size timing checks; run with RUN_PERFORMANCE_TESTS=1 -m performance",
     )
+    config.addinivalue_line(
+        "markers", "slow: takes minutes; runs only with RUN_PERFORMANCE_TESTS=1 (job-alerts 5.2)"
+    )
 
 
 @pytest.fixture
