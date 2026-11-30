@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from shared.email.engine import DeliveryEngine
@@ -33,6 +34,16 @@ from app.services.thread_notifications import (
     ThreadNotifier,
 )
 from app.worker.digest_dispatcher import DigestDispatcher
+
+
+async def close_clients(state: Any) -> None:
+    """Close the outbound clients ``create_app`` opened; the service and ``app.cli`` share it."""
+    await state.identity_client.aclose()
+    await state.candidate_client.aclose()
+    if isinstance(state.referral_count_source, HttpReferralCountSource):
+        await state.referral_count_source.aclose()
+    if isinstance(state.job_application_count_source, HttpJobApplicationCountSource):
+        await state.job_application_count_source.aclose()
 
 
 def create_app() -> FastAPI:
@@ -99,12 +110,7 @@ def create_app() -> FastAPI:
         yield
         await digest_dispatcher.stop()
         await expiry_trigger.stop()
-        await identity_client.aclose()
-        await candidate_client.aclose()
-        if isinstance(referral_count_source, HttpReferralCountSource):
-            await referral_count_source.aclose()
-        if isinstance(job_application_count_source, HttpJobApplicationCountSource):
-            await job_application_count_source.aclose()
+        await close_clients(application.state)
 
     application = FastAPI(
         title="Job Service",

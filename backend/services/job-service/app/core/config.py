@@ -14,8 +14,9 @@ MAX_PEER_TIMEOUT_SECONDS = 10.0
 DEV_IDENTITY_INTERNAL_API_KEY = "local-dev-identity-internal-key"
 DEV_JOB_INTERNAL_API_KEY = "local-dev-job-internal-key"
 DEV_APPLICATION_INTERNAL_API_KEY = "local-dev-application-internal-key"
-# EXPIRY_SWEEP_TRIGGER values; a cloud trigger is added by infra-baseline (spec 12).
-KNOWN_EXPIRY_SWEEP_TRIGGERS = ("local", "disabled")
+# EXPIRY_SWEEP_TRIGGER values; `scheduled` leaves the sweep to the cloud scheduler and
+# `python -m app.cli expiry-sweep-run` (infra-baseline 2.10).
+KNOWN_EXPIRY_SWEEP_TRIGGERS = ("local", "disabled", "scheduled")
 # REFERRAL_COUNT_SOURCE_KIND values; `http` is application-service's
 # Referral_Count_Contract (applications-external-flow, spec 8).
 KNOWN_REFERRAL_COUNT_SOURCE_KINDS = ("unavailable", "http")
