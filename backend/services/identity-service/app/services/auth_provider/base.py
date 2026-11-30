@@ -8,6 +8,20 @@ class InvalidTokenError(Exception):
     """An access token is malformed, mis-signed, from another issuer or expired."""
 
 
+class AuthProviderError(Exception):
+    """The provider could not answer: an outage, throttling, or a password its policy refuses.
+
+    Never raised for a wrong password, which is a ``False`` from ``check_password``.
+    The message carries the operation and the provider's error code only, never a
+    password or an email.
+    """
+
+    def __init__(self, operation: str, code: str) -> None:
+        super().__init__(f"{operation}: {code}")
+        self.operation = operation
+        self.code = code
+
+
 class TokenClaims(Protocol):
     @property
     def sub(self) -> str:  # Account id
