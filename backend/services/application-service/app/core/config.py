@@ -14,8 +14,9 @@ DEV_IDENTITY_INTERNAL_API_KEY = "local-dev-identity-internal-key"
 DEV_JOB_INTERNAL_API_KEY = "local-dev-job-internal-key"
 DEV_CANDIDATE_INTERNAL_KEY = "dev-internal-key"
 DEV_APPLICATION_INTERNAL_API_KEY = "local-dev-application-internal-key"
-# Selector values; cloud implementations are added by infra-baseline (spec 12).
-KNOWN_SWEEP_TRIGGERS = ("local", "disabled")
+# Selector values. SWEEP_TRIGGER=scheduled leaves the sweep to the cloud scheduler and
+# `python -m app.cli sweep-run` (infra-baseline 2.11).
+KNOWN_SWEEP_TRIGGERS = ("local", "disabled", "scheduled")
 KNOWN_QUEUE_KINDS = ("local", "sqs")
 KNOWN_NOTIFIERS = ("logging", "email")
 
@@ -100,6 +101,17 @@ def check_settings(settings: Settings) -> None:
     _check_selector("SWEEP_TRIGGER", settings.sweep_trigger, KNOWN_SWEEP_TRIGGERS)
     _check_selector("QUEUE_KIND", settings.queue_kind, KNOWN_QUEUE_KINDS)
     _check_selector("NOTIFIER", settings.notifier, KNOWN_NOTIFIERS)
+    if (
+        settings.sweep_trigger.strip().lower() == "scheduled"
+        and settings.queue_kind.strip().lower() == "local"
+    ):
+        # The scheduled run is its own process: work it put on an in-process queue
+        # would die with it, and this service no longer sweeps, so no nudge email or
+        # placement would ever be sent (infra-baseline 2.11).
+        raise ApplicationServiceConfigError(
+            "SWEEP_TRIGGER=scheduled needs QUEUE_KIND=sqs; with QUEUE_KIND=local the "
+            "scheduled run's work would never be handled"
+        )
     try:
         validate_thresholds(
             settings.nudge_email_after_days,

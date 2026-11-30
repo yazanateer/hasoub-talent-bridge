@@ -2,6 +2,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from typing import Any
 
 from fastapi import FastAPI
 from shared.email.engine import DeliveryEngine
@@ -25,6 +26,12 @@ from app.services.sweep import SweepService
 from app.worker.handlers import WorkHandler
 from app.worker.queue import build_queue
 from app.worker.trigger import build_sweep_trigger
+
+
+async def close_clients(state: Any) -> None:
+    """Close the outbound clients ``create_app`` opened; the service and ``app.cli`` share it."""
+    for client in (state.identity_client, state.job_client, state.candidate_client):
+        await client.aclose()
 
 
 def create_app() -> FastAPI:
@@ -105,9 +112,7 @@ def create_app() -> FastAPI:
         yield
         await state.sweep_trigger.stop()
         await state.queue.stop()
-        await identity_client.aclose()
-        await job_client.aclose()
-        await candidate_client.aclose()
+        await close_clients(state)
 
     application = FastAPI(
         title="Application Service",

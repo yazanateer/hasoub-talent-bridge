@@ -1,4 +1,4 @@
-"""Operational commands: ``uv run python -m app.cli demo-purge``."""
+"""Operational commands: ``uv run python -m app.cli demo-purge | sweep-run``."""
 
 import argparse
 import asyncio
@@ -54,13 +54,51 @@ def _add_demo_purge(commands: Any) -> None:
         purge.add_argument(flag, default="", help="comma-separated ids")
 
 
+async def _sweep_run() -> int:
+    """Run the stale and nudge sweep once (infra-baseline 2.11).
+
+    EventBridge Scheduler starts this every hour while SWEEP_TRIGGER is ``scheduled``.
+    It calls the same ``SweepService.run_once`` the local loop calls, wired exactly as
+    the service wires it, inside an advisory lock: a run that overlaps another does
+    nothing and exits 3. The sweep puts nudge emails and placements on the queue for
+    the Worker, so it refuses a queue consumed only inside the service (exit 2).
+    """
+    from app.main import close_clients, create_app
+    from app.services.run_lock import SWEEP_LOCK_KEY, run_locked
+
+    state = create_app().state
+    try:
+        if getattr(state.queue, "consumes_in_process", True):
+            print(
+                "sweep-run refused: QUEUE_KIND=local is consumed inside the service; "
+                "work queued by this command would be lost. It runs with QUEUE_KIND=sqs",
+                file=sys.stderr,
+            )
+            return 2
+        result = await run_locked(get_sessionmaker(), SWEEP_LOCK_KEY, state.sweep_service.run_once)
+    finally:
+        await close_clients(state)
+        await get_engine().dispose()
+    if result is None:
+        print("sweep-run: another run holds the lock; nothing done", file=sys.stderr)
+        return 3
+    print(
+        f"sweep-run: staled={result.staled} flagged={result.flagged} "
+        f"nudge_emails={result.emails_enqueued} placements={result.placements_enqueued}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     _add_demo_purge(commands)
+    commands.add_parser("sweep-run", help="run the stale and nudge sweep once, under the run lock")
     args = parser.parse_args(argv)
     if args.command == "demo-purge":
         return asyncio.run(_demo_purge(args))
+    if args.command == "sweep-run":
+        return asyncio.run(_sweep_run())
     return 1  # pragma: no cover - argparse rejects unknown commands
 
 
