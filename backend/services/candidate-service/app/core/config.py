@@ -31,9 +31,9 @@ DEV_APPLICATION_INTERNAL_API_KEY = "local-dev-application-internal-key"
 CANDIDATE_ACTIVITY_SOURCE_KINDS = ("unavailable", "http")
 # Upper bound on the application-service request timeout.
 MAX_APPLICATION_TIMEOUT_SECONDS = 10.0
-# REMINDER_TRIGGER values (one-on-one-scheduling); a cloud trigger is added by
-# infra-baseline (spec 12).
-KNOWN_REMINDER_TRIGGERS = ("local", "disabled")
+# REMINDER_TRIGGER values (one-on-one-scheduling); `scheduled` leaves the runs to the
+# cloud scheduler and `python -m app.cli reminders-run` (infra-baseline 2.9).
+KNOWN_REMINDER_TRIGGERS = ("local", "disabled", "scheduled")
 # Syntactic email check (local@domain.tld, no whitespace).
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 

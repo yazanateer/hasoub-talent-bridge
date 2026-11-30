@@ -91,7 +91,7 @@ Conventions for every task:
     - `AdminCreateUser` in the role's group, `AdminInitiateAuth` to check a password, `AdminSetUserPassword`, `AdminDeleteUser`; no hash stored; tokens stay identity's own.
     - Tests (moto and Stubber): registration puts the user in the right group; sign-in succeeds and fails as locally; a password reset changes the pool's password; a Google-only account has none; erasure deletes the pool user.
     - _Requirements: 4.1, 4.8, NFR 1.5_
-  - [ ] 2.9 Scheduled reminders in candidate-service
+  - [x] 2.9 Scheduled reminders in candidate-service
     - `REMINDER_TRIGGER=scheduled` (known kind) runs no loop; `python -m app.cli reminders-run` calls `ReminderDispatcher.dispatch_due` once inside an advisory lock released on its own connection.
     - Tests: no loop with `scheduled`; the command sends due reminders once; a second run while the lock is held does nothing.
     - _Requirements: 4.6_

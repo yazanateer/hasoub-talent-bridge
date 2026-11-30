@@ -461,6 +461,18 @@ class AuthProvider(Protocol):
   overlaps a scheduled one therefore does nothing.
 - Job alerts already run once per day under an advisory lock in the ai-matching
   process, and the match reconciler is idempotent; both stay as they are.
+- *Implementation note (task 2.9):* `reminders-run` builds the service with
+  `create_app()` and calls its `reminder_dispatcher.dispatch_due`, so the command uses
+  exactly the service's wiring (notifier, email engine, identity client), then closes
+  the clients through `close_clients`, which the service's lifespan now shares. The
+  lock helper is `app/services/run_lock.py` (`run_locked`, key `REMINDERS_LOCK_KEY`),
+  a copy of `JobAlertRunService._locked`; tasks 2.10 and 2.11 add the same helper
+  to their Services. The command prints `reminders-run: sent=N` and exits 0, or exits
+  3 when another run holds the lock. One run claims at most `REMINDER_BATCH_SIZE`
+  (50) Reminders, so every 5 minutes is up to 600 an hour, far above one-on-one
+  volume. The claim already uses `FOR UPDATE SKIP LOCKED` and commits before sending,
+  so even a local loop overlapping a scheduled run never sends a Reminder twice; the
+  command does not refuse when `REMINDER_TRIGGER` is `local`.
 - *Alternative not chosen:* keep the local loop in every instance with an advisory
   lock. It runs once, but not at all while no instance is up, and it ties a sweep's
   memory and failure to a request-serving process.
