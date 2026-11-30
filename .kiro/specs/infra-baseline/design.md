@@ -488,6 +488,18 @@ class AuthProvider(Protocol):
   `expiry-sweep-run: closed=N`, exit 3 while another run holds the lock.
   `ExpiryService.run_once` already sweeps with `FOR UPDATE SKIP LOCKED` and a closed job
   is never selected again, so overlapping runs could not close a job twice anyway.
+- *Implementation note (task 2.11):* `sweep-run` follows task 2.9 (`create_app()`
+  wiring, `close_clients` shared with the lifespan, `run_lock.py` with key
+  `SWEEP_LOCK_KEY`, exit 3 while another run holds the lock) and prints
+  `sweep-run: staled=N flagged=N nudge_emails=N placements=N`. The sweep applies the
+  stale and attention transitions itself but only queues the nudge emails and
+  placements for the Worker. A scheduled run is its own process, so work it put on
+  the in-process queue would die with it, and with `scheduled` the service no longer
+  sweeps: no nudge email or placement would ever be sent. So `SWEEP_TRIGGER=scheduled`
+  with `QUEUE_KIND=local` refuses start-up naming both settings, and `sweep-run`
+  refuses a queue consumed inside the service (exit 2) before sweeping, also when
+  run by hand under `SWEEP_TRIGGER=local`. Nothing queued is lost either way: each
+  sweep picks due rows from the database state again.
 - *Alternative not chosen:* keep the local loop in every instance with an advisory
   lock. It runs once, but not at all while no instance is up, and it ties a sweep's
   memory and failure to a request-serving process.
