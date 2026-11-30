@@ -1,4 +1,4 @@
-"""Operational commands: ``uv run python -m app.cli demo-purge``."""
+"""Operational commands: ``uv run python -m app.cli demo-purge | expiry-sweep-run``."""
 
 import argparse
 import asyncio
@@ -41,6 +41,32 @@ async def _demo_purge(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _expiry_sweep_run() -> int:
+    """Close the expired jobs once (infra-baseline 2.10).
+
+    EventBridge Scheduler starts this while EXPIRY_SWEEP_TRIGGER is ``scheduled``. It
+    calls the same ``ExpiryService.run_once`` the local loop calls, wired exactly as the
+    service wires it, inside an advisory lock: a run that overlaps another does nothing
+    and exits 3.
+    """
+    from app.main import close_clients, create_app
+    from app.services.run_lock import EXPIRY_SWEEP_LOCK_KEY, run_locked
+
+    state = create_app().state
+    try:
+        closed = await run_locked(
+            get_sessionmaker(), EXPIRY_SWEEP_LOCK_KEY, state.expiry_service.run_once
+        )
+    finally:
+        await close_clients(state)
+        await get_engine().dispose()
+    if closed is None:
+        print("expiry-sweep-run: another run holds the lock; nothing done", file=sys.stderr)
+        return 3
+    print(f"expiry-sweep-run: closed={closed}")
+    return 0
+
+
 def _split(value: str | None) -> set[str]:
     return {part.strip() for part in (value or "").split(",") if part.strip()}
 
@@ -58,9 +84,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     _add_demo_purge(commands)
+    commands.add_parser("expiry-sweep-run", help="close the expired jobs once, under the run lock")
     args = parser.parse_args(argv)
     if args.command == "demo-purge":
         return asyncio.run(_demo_purge(args))
+    if args.command == "expiry-sweep-run":
+        return asyncio.run(_expiry_sweep_run())
     return 1  # pragma: no cover - argparse rejects unknown commands
 
 

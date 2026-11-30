@@ -452,7 +452,7 @@ class AuthProvider(Protocol):
 | Work | Service | Command | Schedule |
 |---|---|---|---|
 | One-on-one reminders | candidate | `reminders-run` | every 5 minutes |
-| Job expiry sweep | job | `expiry-sweep-run` | daily 00:15 Asia/Jerusalem |
+| Job expiry sweep | job | `expiry-sweep-run` | every 5 minutes from 00:00 to 00:55 UTC (corrected in task 2.10) |
 | Stale and nudge sweeps | application | `sweep-run` | hourly |
 
 - Each command calls the same function the local loop calls (`dispatch_due`,
@@ -473,6 +473,21 @@ class AuthProvider(Protocol):
   volume. The claim already uses `FOR UPDATE SKIP LOCKED` and commits before sending,
   so even a local loop overlapping a scheduled run never sends a Reminder twice; the
   command does not refuse when `REMINDER_TRIGGER` is `local`.
+- *Implementation note (task 2.10):* the schedule above first read "daily 00:15
+  Asia/Jerusalem", which breaks referrers-and-jobs requirement 9.2: a job closes
+  within `EXPIRY_MAX_DELAY_MINUTES` (15) after the end of its expiry date in UTC, and
+  the sweep compares with the UTC date. 00:15 in Jerusalem is 22:15 or 21:15 UTC on
+  the day before, while the UTC date has not changed, so a job would close about 22
+  hours late. The schedule is now every 5 minutes during the first UTC hour
+  (`cron(0/5 0 * * ? *)` in UTC): the 00:00 run closes the day's expired jobs, the
+  00:05 and 00:10 runs are retries inside the 15 minutes, and the rest find nothing
+  (12 short tasks a day). A job can only pass its expiry date at a UTC midnight, and
+  Is_Open is computed at read time (9.1, 9.3), so no run is needed during the day.
+  `expiry-sweep-run` follows task 2.9: `create_app()` wiring, `close_clients` shared
+  with the lifespan, `run_lock.py` with key `EXPIRY_SWEEP_LOCK_KEY`, output
+  `expiry-sweep-run: closed=N`, exit 3 while another run holds the lock.
+  `ExpiryService.run_once` already sweeps with `FOR UPDATE SKIP LOCKED` and a closed job
+  is never selected again, so overlapping runs could not close a job twice anyway.
 - *Alternative not chosen:* keep the local loop in every instance with an advisory
   lock. It runs once, but not at all while no instance is up, and it ties a sweep's
   memory and failure to a request-serving process.

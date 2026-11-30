@@ -95,7 +95,7 @@ Conventions for every task:
     - `REMINDER_TRIGGER=scheduled` (known kind) runs no loop; `python -m app.cli reminders-run` calls `ReminderDispatcher.dispatch_due` once inside an advisory lock released on its own connection.
     - Tests: no loop with `scheduled`; the command sends due reminders once; a second run while the lock is held does nothing.
     - _Requirements: 4.6_
-  - [ ] 2.10 Scheduled expiry sweep in job-service
+  - [x] 2.10 Scheduled expiry sweep in job-service
     - As 2.9: `EXPIRY_SWEEP_TRIGGER=scheduled` and `python -m app.cli expiry-sweep-run`.
     - _Requirements: 4.6_
   - [ ] 2.11 Scheduled sweeps in application-service

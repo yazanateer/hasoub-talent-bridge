@@ -1,8 +1,10 @@
 """When the expiry sweep runs: a replaceable trigger behind one interface.
 
 A trigger only calls ``tick``; every decision lives in ExpiryService, so a cloud
-scheduler (infra-baseline, spec 12) can replace the local interval without
-touching business logic. No implementation here contacts AWS.
+scheduler replaces the local interval without touching business logic. With
+``scheduled`` (infra-baseline 2.10) the process runs no loop: EventBridge Scheduler
+starts ``python -m app.cli expiry-sweep-run``, which calls the same ``run_once`` once
+under an advisory lock. No implementation here contacts AWS.
 """
 
 import asyncio
@@ -61,6 +63,16 @@ class DisabledExpiryTrigger:
         return None
 
 
+class ScheduledExpiryTrigger:
+    """EXPIRY_SWEEP_TRIGGER=scheduled: the cloud scheduler runs ``expiry-sweep-run``."""
+
+    async def start(self, tick: Tick) -> None:
+        logger.info("expiry sweep runs on a schedule (python -m app.cli expiry-sweep-run)")
+
+    async def stop(self) -> None:
+        return None
+
+
 class ManualExpiryTrigger:
     """Test double: ``await trigger.tick()`` runs one sweep through the same path."""
 
@@ -86,6 +98,8 @@ def build_expiry_trigger(settings: Settings) -> ExpiryTrigger:
         return LocalIntervalExpiryTrigger(settings.expiry_sweep_interval_seconds)
     if name == "disabled":
         return DisabledExpiryTrigger()
+    if name == "scheduled":
+        return ScheduledExpiryTrigger()
     raise JobServiceConfigError(
         f"EXPIRY_SWEEP_TRIGGER={settings.expiry_sweep_trigger!r} is not known; "
         f"expected one of: {', '.join(KNOWN_EXPIRY_SWEEP_TRIGGERS)}"
