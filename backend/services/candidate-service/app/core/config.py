@@ -1,12 +1,15 @@
 import math
 import re
+from collections.abc import Mapping
 from datetime import timedelta
 from functools import lru_cache
+from types import MappingProxyType
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.config.placeholders import placeholder_credential, placeholder_refusal
 from shared.email.settings import EmailSettings
 
 # Six months, the cooling period applied when COOLING_PERIOD_DAYS is absent or
@@ -302,3 +305,50 @@ def check_thread_settings(settings: Settings) -> None:
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+# --- infra-baseline 2.12 (requirement 5.5) ---------------------------------------------
+# Every Service_Credential this service reads, with the values that only belong on a
+# developer's machine: its .env.example value and its code default. Outside
+# APP_ENV=dev a credential in use that still holds one stops start-up, naming the
+# setting (tests/core/test_placeholder_credentials.py keeps this list and
+# .env.example in step).
+PLACEHOLDER_CREDENTIALS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        "DATABASE_URL": frozenset(
+            {"postgresql+asyncpg://candidate_svc:changeme@localhost:5432/candidate"}
+        ),
+        "INTERNAL_CALLBACK_SIGNING_KEY": frozenset({"local-dev-callback-key"}),
+        "INTERNAL_SERVICE_KEY": frozenset({"dev-internal-key"}),
+        "OBJECT_STORE_SIGNING_KEY": frozenset({"local-dev-signing-key"}),
+        "INTERNAL_AI_NOTES_TOKEN": frozenset({"local-dev-ai-notes-token"}),
+        "IDENTITY_INTERNAL_API_KEY": frozenset({DEV_INTERNAL_API_KEY}),
+        "APPLICATION_INTERNAL_API_KEY": frozenset({DEV_APPLICATION_INTERNAL_API_KEY}),
+    }
+)
+
+
+def credentials_in_use(settings: Settings) -> dict[str, str | None]:
+    """The credentials this configuration uses, by setting name."""
+    in_use: dict[str, str | None] = {
+        "DATABASE_URL": settings.database_url,
+        "INTERNAL_CALLBACK_SIGNING_KEY": settings.internal_callback_signing_key,
+        "INTERNAL_SERVICE_KEY": settings.internal_service_key,
+        "INTERNAL_AI_NOTES_TOKEN": settings.internal_ai_notes_token,
+        "IDENTITY_INTERNAL_API_KEY": settings.identity_internal_api_key,
+    }
+    # Signs the local store's URLs only; S3 presigns with the task role.
+    if settings.object_store_kind.strip().lower() == "local":
+        in_use["OBJECT_STORE_SIGNING_KEY"] = settings.object_store_signing_key
+    if settings.candidate_activity_source_kind == "http":
+        in_use["APPLICATION_INTERNAL_API_KEY"] = settings.application_internal_api_key
+    return in_use
+
+
+def check_placeholder_credentials(settings: Settings) -> None:
+    """Refuse a credential in use that still has its local example value outside dev."""
+    name = placeholder_credential(
+        settings.app_env, credentials_in_use(settings), PLACEHOLDER_CREDENTIALS
+    )
+    if name is not None:
+        raise InternalApiKeyConfigError(placeholder_refusal(name))

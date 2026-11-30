@@ -101,7 +101,7 @@ Conventions for every task:
   - [x] 2.11 Scheduled sweeps in application-service
     - As 2.9: `SWEEP_TRIGGER=scheduled` and `python -m app.cli sweep-run`.
     - _Requirements: 4.6_
-  - [ ] 2.12 Refuse local placeholders outside dev
+  - [x] 2.12 Refuse local placeholders outside dev
     - With `APP_ENV` other than `dev`, every Service refuses to start while any credential it uses still has its `.env.example` value, naming the setting; add the check where a Service lacks it.
     - Tests: per Service, each credential setting with its example value and `APP_ENV=aws-dev` fails start-up with its name.
     - _Requirements: 5.5, 4.8_
