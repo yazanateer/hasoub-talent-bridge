@@ -38,11 +38,17 @@ async def seed_admin(
         return SeedResult(account=existing, created=False)
 
     check_password_policy(settings.seed_admin_password, settings, field="SEED_ADMIN_PASSWORD")
+    account_id = uuid.uuid4()
     account = Account(
-        id=uuid.uuid4(),
+        id=account_id,
         email=settings.seed_admin_email.strip(),
         email_normalized=normalize_email(settings.seed_admin_email),
-        hashed_password=provider.hash_password(settings.seed_admin_password),
+        hashed_password=await provider.create_user(
+            account_id=str(account_id),
+            email=settings.seed_admin_email.strip(),
+            password=settings.seed_admin_password,
+            role=Role.HL_ADMIN,
+        ),
         role=Role.HL_ADMIN,
         account_state=AccountState.ACTIVE,
     )

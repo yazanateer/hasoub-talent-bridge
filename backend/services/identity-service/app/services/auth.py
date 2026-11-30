@@ -35,16 +35,6 @@ class IssuedSession:
     expires_in: int
 
 
-_DUMMY_HASHES: dict[int, str] = {}
-
-
-def _dummy_hash(provider: AuthProvider) -> str:
-    key = id(provider)
-    if key not in _DUMMY_HASHES:
-        _DUMMY_HASHES[key] = provider.hash_password(uuid.uuid4().hex)
-    return _DUMMY_HASHES[key]
-
-
 def issue_session(
     provider: AuthProvider, settings: Settings, account: Account, refresh_token: str | None
 ) -> IssuedSession:
@@ -89,11 +79,14 @@ class AuthService:
         check_password_policy(password, self._settings)
         if await find_account_by_email(self._db, email) is not None:
             raise Conflict()
+        account_id = uuid.uuid4()
         account = Account(
-            id=uuid.uuid4(),
+            id=account_id,
             email=email.strip(),
             email_normalized=normalize_email(email),
-            hashed_password=self._provider.hash_password(password),
+            hashed_password=await self._provider.create_user(
+                account_id=str(account_id), email=email.strip(), password=password, role=role
+            ),
             role=role,
             account_state=AccountState.UNVERIFIED,
         )
@@ -142,17 +135,27 @@ class AuthService:
     ) -> IssuedSession:
         account = await find_account_by_email(self._db, email)
         if account is None:
-            # Spend a hash verification so unknown emails and wrong passwords take as long.
-            self._provider.verify_password(password, _dummy_hash(self._provider))
+            # The provider spends the same work, so unknown emails and wrong passwords
+            # take as long.
+            await self._provider.check_password(
+                account_id="", email=email, password=password, stored=None
+            )
             await self._fail_login(email, source, reason="invalid_credentials")
             raise InvalidCredentials()
         if not account.has_password:
             # A Google-only Account: refused like a wrong password, after the same
-            # hash work, so neither the answer nor its timing tells them apart (4.1).
-            self._provider.verify_password(password, _dummy_hash(self._provider))
+            # work, so neither the answer nor its timing tells them apart (4.1).
+            await self._provider.check_password(
+                account_id=str(account.id), email=account.email, password=password, stored=None
+            )
             await self._fail_login(email, source, reason="invalid_credentials")
             raise InvalidCredentials()
-        if not self._provider.verify_password(password, account.hashed_password):
+        if not await self._provider.check_password(
+            account_id=str(account.id),
+            email=account.email,
+            password=password,
+            stored=account.hashed_password,
+        ):
             await self._fail_login(email, source, reason="invalid_credentials")
             raise InvalidCredentials()
         if account.account_state is AccountState.UNVERIFIED:
@@ -194,7 +197,9 @@ class AuthService:
             await self._db.rollback()  # release the row lock; the token stays usable
             raise
         account = await self._tokens.consume_reset_token(token)
-        account.hashed_password = self._provider.hash_password(new_password)
+        account.hashed_password = await self._provider.set_password(
+            account_id=str(account.id), email=account.email, password=new_password
+        )
         await self._tokens.revoke_refresh_tokens(account.id)
         await self._audit.record(
             action=audit.PASSWORD_RESET,

@@ -73,11 +73,18 @@ def test_app_holds_exactly_one_provider_instance(monkeypatch: pytest.MonkeyPatch
 # Feature: auth-and-roles, Property 21: Provider implementations satisfy the same
 # interface contract
 @pytest.mark.parametrize("name", KNOWN_PROVIDERS)
-def test_every_known_provider_satisfies_the_contract(name: str) -> None:
+async def test_every_known_provider_satisfies_the_contract(name: str) -> None:
     provider: AuthProvider = build_auth_provider(_settings(auth_provider=name))
-    hashed = provider.hash_password("correct horse battery staple")
-    assert provider.verify_password("correct horse battery staple", hashed)
-    assert not provider.verify_password("wrong", hashed)
+    # infra-baseline 2.7: the credential contract speaks in users, not hashes.
+    stored = await provider.create_user(
+        account_id="acc-1",
+        email="acc-1@example.org",
+        password="correct horse battery staple",
+        role=Role.CANDIDATE,
+    )
+    credential = {"account_id": "acc-1", "email": "acc-1@example.org", "stored": stored}
+    assert await provider.check_password(password="correct horse battery staple", **credential)
+    assert not await provider.check_password(password="wrong", **credential)
     for role in Role:
         token = provider.issue_access_token(account_id="acc-1", role=role)
         claims = provider.verify_access_token(token)
