@@ -1,12 +1,15 @@
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import time
 from functools import lru_cache
+from types import MappingProxyType
 from typing import Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.config.placeholders import placeholder_credential, placeholder_refusal
 from shared.email.settings import EmailSettings
 
 # Minimum characters of directly extracted text before OCR_Fallback is skipped,
@@ -232,6 +235,13 @@ class Settings(BaseSettings, EmailSettings):
         return self
 
     @model_validator(mode="after")
+    def _no_placeholder_credentials(self) -> Self:
+        # Outside APP_ENV=dev, a credential in use still holding its local example
+        # value stops start-up, naming the setting (infra-baseline 2.12).
+        check_placeholder_credentials(self)
+        return self
+
+    @model_validator(mode="after")
     def _valid_band_thresholds(self) -> Self:
         # Building the value object applies its ordering rule at startup.
         BandThresholds(
@@ -262,3 +272,50 @@ class Settings(BaseSettings, EmailSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+# --- infra-baseline 2.12 (requirement 5.5) ---------------------------------------------
+# Every Service_Credential this service reads, with the values that only belong on a
+# developer's machine: its .env.example value and its code default. Outside
+# APP_ENV=dev a credential in use that still holds one stops start-up, naming the
+# setting (tests/core/test_placeholder_credentials.py keeps this list and
+# .env.example in step).
+PLACEHOLDER_CREDENTIALS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        "DATABASE_URL": frozenset(
+            {"postgresql+asyncpg://ai_matching_svc:changeme@localhost:5432/ai_matching"}
+        ),
+        "INTERNAL_SERVICE_KEY": frozenset({"dev-internal-key"}),
+        "JOB_SERVICE_INTERNAL_API_KEY": frozenset({"local-dev-job-internal-key"}),
+        "INTERNAL_AI_NOTES_TOKEN": frozenset({"local-dev-ai-notes-token"}),
+        "JOB_ALERT_LINK_SECRET": frozenset({"local-dev-job-alert-link-secret"}),
+        "APPLICATION_SERVICE_INTERNAL_API_KEY": frozenset({"local-dev-application-internal-key"}),
+        "IDENTITY_INTERNAL_API_KEY": frozenset({"local-dev-identity-internal-key"}),
+    }
+)
+
+
+def credentials_in_use(settings: Settings) -> dict[str, str | None]:
+    """The credentials this configuration uses, by setting name."""
+    in_use: dict[str, str | None] = {
+        "DATABASE_URL": settings.database_url,
+        "INTERNAL_SERVICE_KEY": settings.internal_service_key,
+        "APPLICATION_SERVICE_INTERNAL_API_KEY": settings.application_service_internal_api_key,
+        "IDENTITY_INTERNAL_API_KEY": settings.identity_internal_api_key,
+    }
+    if settings.job_source_kind.strip().lower() == "http":
+        in_use["JOB_SERVICE_INTERNAL_API_KEY"] = settings.job_service_internal_api_key
+    if settings.notes_source_kind.strip().lower() == "http":
+        in_use["INTERNAL_AI_NOTES_TOKEN"] = settings.internal_ai_notes_token
+    if settings.job_alerts_enabled:
+        in_use["JOB_ALERT_LINK_SECRET"] = settings.job_alert_link_secret
+    return in_use
+
+
+def check_placeholder_credentials(settings: Settings) -> None:
+    """Refuse a credential in use that still has its local example value outside dev."""
+    name = placeholder_credential(
+        settings.app_env, credentials_in_use(settings), PLACEHOLDER_CREDENTIALS
+    )
+    if name is not None:
+        raise ValueError(placeholder_refusal(name))

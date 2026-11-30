@@ -18,7 +18,12 @@ from app.clients.application_activity import (
     build_candidate_activity_source,
 )
 from app.clients.identity import HttpIdentityClient, ServiceRecipientResolver
-from app.core.config import check_internal_api_key, check_thread_settings, get_settings
+from app.core.config import (
+    check_internal_api_key,
+    check_placeholder_credentials,
+    check_thread_settings,
+    get_settings,
+)
 from app.db.session import get_sessionmaker
 from app.services.email_delivery import SqlDeliveryStore
 from app.services.notifications import build_notifier
@@ -56,6 +61,9 @@ def create_app() -> FastAPI:
     )
     # The placeholder internal API key is refused outside dev.
     check_internal_api_key(settings)
+    # Every credential in use still holding its local example value is refused
+    # outside dev, naming the setting (infra-baseline 2.12).
+    check_placeholder_credentials(settings)
     # Thread settings: a missing or invalid value fails startup naming the setting.
     check_thread_settings(settings)
     identity_client = HttpIdentityClient(
