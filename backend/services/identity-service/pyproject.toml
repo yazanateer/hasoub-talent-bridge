@@ -19,6 +19,7 @@ dependencies = [
     "hasoub-shared-notifications",
     # zoneinfo needs an IANA time-zone database; Windows has none (issue #151).
     "tzdata>=2026.6",
+    "boto3>=1.44.13",
 ]
 
 [dependency-groups]
@@ -29,6 +30,7 @@ dev = [
     "mypy",
     "asyncpg-stubs",
     "hypothesis>=6.170.1",
+    "moto[cognitoidp]>=5.2.6",
 ]
 
 [tool.uv]
@@ -59,6 +61,11 @@ warn_unreachable = true
 [[tool.mypy.overrides]]
 # passlib ships no type information.
 module = ["passlib.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The AWS SDK ships no type information (infra-baseline 2.8).
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "moto", "moto.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

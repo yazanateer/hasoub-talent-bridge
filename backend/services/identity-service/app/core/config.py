@@ -41,6 +41,11 @@ class Settings(BaseSettings, EmailSettings):
     auth_verification_token_ttl_seconds: int = 86_400
     auth_reset_token_ttl_seconds: int = 3_600
     auth_password_min_length: int = 12
+    # AUTH_PROVIDER=cognito only (infra-baseline 2.8): the user pool and its app
+    # client (no client secret; ADMIN_USER_PASSWORD_AUTH allowed). The region is
+    # CLOUD_REGION. No credential: the task role grants the pool's admin calls.
+    cognito_user_pool_id: str = ""
+    cognito_client_id: str = ""
 
     # Token delivery seam: `logging` (dev token reveal) or `email` (the shared
     # Email_Capability). Validated by build_token_notifier at startup.

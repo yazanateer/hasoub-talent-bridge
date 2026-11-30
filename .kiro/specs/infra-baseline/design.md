@@ -349,6 +349,31 @@ class AuthProvider(Protocol):
   now exercises the protocol through `create_user` and `check_password`; every other
   identity test is unchanged. `delete_user` has no caller yet: identity has no
   account erasure flow, so task 2.8's "erasure deletes the pool user" needs one.
+  *Implementation note (task 2.8):* the pool username is the account id; the email
+  attribute is set with `email_verified=true` and `MessageAction=SUPPRESS`, because
+  identity verifies addresses and sends every email itself. Identity stores the marker
+  `cognito-pool` for an account whose password the pool holds. A Google-only account
+  is created in its group with no password Cognito can be signed in with (the pool's
+  own temporary one answers only with a challenge, which is a refusal). Cognito has no
+  "no password", so clearing one sets a long random password nobody knows. A check
+  without a usable password makes one `AdminInitiateAuth` for a username no account
+  has and ignores the answer, so its timing matches a wrong password. A wrong
+  password, an unknown user or a challenge is `False`; throttling, an outage or a
+  password the pool's policy refuses raises `AuthProviderError` (in `base.py`) with
+  the Cognito error code only, never the password or the email, so the request fails
+  instead of reading as a wrong password. `create_user` carries on when the user
+  already exists (a retry after the Account row failed to commit). Task 3.6 must
+  provision what this assumes: an app client with no secret and
+  `ALLOW_ADMIN_USER_PASSWORD_AUTH`; groups named `HL_Admin`, `Candidate` and
+  `Referrer` (the `ROLE_GROUP_MAP` values); and a password policy of at least
+  `AUTH_PASSWORD_MIN_LENGTH` (12) characters with no character-class requirement,
+  or the pool refuses passwords identity accepted and sign-up fails. The task role
+  needs `AdminCreateUser`, `AdminAddUserToGroup`, `AdminSetUserPassword`,
+  `AdminInitiateAuth` and `AdminDeleteUser` on the pool only. `delete_user` is built
+  and tested, but no code calls it yet: no approved spec gives identity an account
+  erasure flow, and `demo-purge` is refused outside `APP_ENV=dev`, so it never runs
+  in the cloud. Erasing a Candidate end to end (NFR 1.5) therefore does not yet reach
+  the pool; that needs a spec decision.
 - **`SesEmailSender`** (4.2). SES v2 `SendEmail` with the rendered plain-text message
   the `DeliveryEngine` already produces. Throttling and 5xx map to the transient
   outcome, a rejected recipient to the permanent one, so the engine's existing retry
