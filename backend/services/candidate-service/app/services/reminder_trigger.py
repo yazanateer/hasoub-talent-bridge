@@ -1,9 +1,11 @@
 """When reminder dispatch runs: a replaceable trigger behind one interface.
 
 A trigger only calls ``tick``; every decision lives in ReminderDispatcher, so
-swapping the local interval for a cloud scheduler (infra-baseline, spec 12)
-changes no business logic, and ManualTrigger exercises the identical path
-(one-on-one-scheduling 15.7). No implementation here contacts AWS.
+swapping the local interval for a cloud scheduler changes no business logic, and
+ManualTrigger exercises the identical path (one-on-one-scheduling 15.7). With
+``scheduled`` (infra-baseline 2.9) the process runs no loop: EventBridge Scheduler
+starts ``python -m app.cli reminders-run``, which calls the same ``dispatch_due``
+once under an advisory lock. No implementation here contacts AWS.
 """
 
 import asyncio
@@ -85,6 +87,16 @@ class DisabledTrigger:
         return None
 
 
+class ScheduledTrigger:
+    """REMINDER_TRIGGER=scheduled: the cloud scheduler runs ``reminders-run``; no loop here."""
+
+    async def start(self, tick: Tick) -> None:
+        logger.info("reminders run on a schedule (python -m app.cli reminders-run); no loop")
+
+    async def stop(self) -> None:
+        return None
+
+
 def build_reminder_trigger(settings: Settings) -> ReminderTrigger:
     """Select by REMINDER_TRIGGER; an unknown value fails startup naming the setting."""
     name = settings.reminder_trigger.strip().lower()
@@ -92,6 +104,8 @@ def build_reminder_trigger(settings: Settings) -> ReminderTrigger:
         return LocalIntervalTrigger(settings.reminder_poll_interval_seconds)
     if name == "disabled":
         return DisabledTrigger()
+    if name == "scheduled":
+        return ScheduledTrigger()
     raise ReminderTriggerConfigError(
         f"REMINDER_TRIGGER={settings.reminder_trigger!r} is not known; "
         f"expected one of: {', '.join(KNOWN_REMINDER_TRIGGERS)}"

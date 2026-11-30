@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from shared.email.engine import DeliveryEngine
@@ -33,6 +34,14 @@ from app.services.thread_notifications import (
     ThreadNotifier,
 )
 from app.worker.digest_dispatcher import DigestDispatcher
+
+
+async def close_clients(state: Any) -> None:
+    """Close the outbound clients ``create_app`` opened; the service and ``app.cli`` share it."""
+    await state.identity_client.aclose()
+    await state.ai_matching_client.aclose()
+    if isinstance(state.candidate_activity_source, HttpCandidateActivitySource):
+        await state.candidate_activity_source.aclose()
 
 
 def create_app() -> FastAPI:
@@ -109,10 +118,7 @@ def create_app() -> FastAPI:
         yield
         await digest_dispatcher.stop()
         await reminder_trigger.stop()
-        await identity_client.aclose()
-        await ai_matching_client.aclose()
-        if isinstance(candidate_activity_source, HttpCandidateActivitySource):
-            await candidate_activity_source.aclose()
+        await close_clients(application.state)
 
     application = FastAPI(
         title="Candidate Service",
