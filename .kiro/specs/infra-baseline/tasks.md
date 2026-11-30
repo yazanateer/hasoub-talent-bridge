@@ -98,7 +98,7 @@ Conventions for every task:
   - [x] 2.10 Scheduled expiry sweep in job-service
     - As 2.9: `EXPIRY_SWEEP_TRIGGER=scheduled` and `python -m app.cli expiry-sweep-run`.
     - _Requirements: 4.6_
-  - [ ] 2.11 Scheduled sweeps in application-service
+  - [x] 2.11 Scheduled sweeps in application-service
     - As 2.9: `SWEEP_TRIGGER=scheduled` and `python -m app.cli sweep-run`.
     - _Requirements: 4.6_
   - [ ] 2.12 Refuse local placeholders outside dev
