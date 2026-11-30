@@ -86,7 +86,7 @@ Conventions for every task:
     - The protocol in `identity-service/app/services/auth_provider/base.py` gains `create_user`, `check_password`, `set_password` and `delete_user` as the design writes them; `hash_password` and `verify_password` leave the protocol. `LocalAuthProvider` implements them with today's bcrypt hashing; `AuthService`, `AccountService`, `seed.py` and the Google sign-in path call the new methods.
     - Tests: every existing identity test passes unchanged; the timing-safe check for an unknown email is kept.
     - _Requirements: 4.1, 4.10_
-  - [ ] 2.8 `CognitoAuthProvider`
+  - [x] 2.8 `CognitoAuthProvider`
     - `app/services/auth_provider/cognito.py`; `build_auth_provider` accepts `cognito` and names a missing `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` or `CLOUD_REGION`.
     - `AdminCreateUser` in the role's group, `AdminInitiateAuth` to check a password, `AdminSetUserPassword`, `AdminDeleteUser`; no hash stored; tokens stay identity's own.
     - Tests (moto and Stubber): registration puts the user in the right group; sign-in succeeds and fails as locally; a password reset changes the pool's password; a Google-only account has none; erasure deletes the pool user.
@@ -126,7 +126,7 @@ Conventions for every task:
     - `infra/modules/secrets/`: the KMS key and the SSM parameter names under `/hasoub/dev/<service>/` and `/hasoub/dev/shared/`, created with a placeholder and `ignore_changes` on the value, so no value is in state.
     - _Requirements: 5.1, 5.2, 1.7_
   - [ ] 3.6 Cognito and SES
-    - `infra/modules/identity/`: the user pool, the three groups, an app client allowing `ADMIN_USER_PASSWORD_AUTH`.
+    - `infra/modules/identity/`: the user pool, the three groups (`HL_Admin`, `Candidate`, `Referrer`), an app client with no secret allowing `ADMIN_USER_PASSWORD_AUTH`, and a password policy of at least 12 characters with no character-class requirement (implementation note, task 2.8).
     - `infra/modules/email/`: the SES sender identity and configuration set.
     - _Requirements: 4.1, 4.2_
   - [ ] 3.7 Services and Workers

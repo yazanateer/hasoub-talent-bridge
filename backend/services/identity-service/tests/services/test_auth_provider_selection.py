@@ -1,4 +1,6 @@
 import ast
+from collections.abc import Iterator
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -14,6 +16,8 @@ from app.services.auth_provider import (
     LocalAuthProvider,
     build_auth_provider,
 )
+from app.services.auth_provider.cognito import CognitoAuthProvider
+from tests.aws import REGION, cognito_pool
 
 APP_DIR = Path(__file__).resolve().parents[2] / "app"
 PROVIDER_PACKAGE = APP_DIR / "services" / "auth_provider"
@@ -34,7 +38,7 @@ def test_local_is_the_default_provider() -> None:
     assert provider.name == "local"
 
 
-@pytest.mark.parametrize("value", ["", "  ", "cognito", "LDAP", "locall"])
+@pytest.mark.parametrize("value", ["", "  ", "cognitoo", "LDAP", "locall"])
 def test_unknown_provider_fails_naming_the_key(value: str) -> None:
     with pytest.raises(AuthProviderConfigError, match="AUTH_PROVIDER"):
         build_auth_provider(_settings(auth_provider=value))
@@ -70,11 +74,80 @@ def test_app_holds_exactly_one_provider_instance(monkeypatch: pytest.MonkeyPatch
     assert isinstance(app.state.auth_provider, LocalAuthProvider)
 
 
+COGNITO_SETTINGS = {
+    "cognito_user_pool_id": "eu-central-1_pool",
+    "cognito_client_id": "client",
+    "cloud_region": REGION,
+}
+
+
+@pytest.mark.parametrize(
+    "absent",
+    [
+        ("cognito_user_pool_id",),
+        ("cognito_client_id",),
+        ("cloud_region",),
+        ("cognito_user_pool_id", "cognito_client_id", "cloud_region"),
+    ],
+)
+def test_cognito_without_its_settings_fails_naming_each_missing_one(
+    absent: tuple[str, ...],
+) -> None:
+    settings = {**COGNITO_SETTINGS, **dict.fromkeys(absent, " ")}
+
+    with pytest.raises(AuthProviderConfigError) as raised:
+        build_auth_provider(_settings(auth_provider="cognito", **settings))
+
+    for key in absent:
+        assert key.upper() in str(raised.value)
+    for key in set(COGNITO_SETTINGS) - set(absent):
+        assert key.upper() not in str(raised.value)
+
+
+def test_cognito_refuses_the_dev_secret_outside_dev() -> None:
+    with pytest.raises(AuthProviderConfigError, match="AUTH_JWT_SECRET"):
+        build_auth_provider(
+            _settings(
+                auth_provider="cognito",
+                app_env="aws-dev",
+                auth_jwt_secret=DEV_JWT_SECRET,
+                **COGNITO_SETTINGS,
+            )
+        )
+
+
+def test_cognito_is_built_from_its_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    with cognito_pool(monkeypatch):
+        provider = build_auth_provider(_settings(auth_provider=" Cognito ", **COGNITO_SETTINGS))
+
+    assert isinstance(provider, CognitoAuthProvider)
+    assert provider.name == "cognito"
+
+
+@pytest.fixture
+def contract_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, dict[str, object]]]:
+    """Settings per known provider; the cloud ones point at a moto pool."""
+    with ExitStack() as stack:
+        pool = stack.enter_context(cognito_pool(monkeypatch))
+        yield {
+            "local": {},
+            "cognito": {
+                "cognito_user_pool_id": pool.pool_id,
+                "cognito_client_id": pool.client_id,
+                "cloud_region": REGION,
+            },
+        }
+
+
 # Feature: auth-and-roles, Property 21: Provider implementations satisfy the same
 # interface contract
 @pytest.mark.parametrize("name", KNOWN_PROVIDERS)
-async def test_every_known_provider_satisfies_the_contract(name: str) -> None:
-    provider: AuthProvider = build_auth_provider(_settings(auth_provider=name))
+async def test_every_known_provider_satisfies_the_contract(
+    name: str, contract_settings: dict[str, dict[str, object]]
+) -> None:
+    provider: AuthProvider = build_auth_provider(
+        _settings(auth_provider=name, **contract_settings[name])
+    )
     # infra-baseline 2.7: the credential contract speaks in users, not hashes.
     stored = await provider.create_user(
         account_id="acc-1",

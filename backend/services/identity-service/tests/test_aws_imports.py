@@ -7,6 +7,9 @@ that imports them fails this test.
 """
 
 import ast
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1] / "app"
@@ -37,3 +40,35 @@ def test_no_aws_sdk_import_outside_the_cloud_modules() -> None:
 
 def test_the_scan_sees_the_source() -> None:
     assert any(SOURCE.rglob("*.py")), SOURCE
+
+
+def test_the_local_setup_never_loads_an_aws_sdk() -> None:
+    """The cloud provider is imported only when selected (infra-baseline 2.8)."""
+    probe = (
+        "import sys\n"
+        "from app.main import create_app\n"
+        "create_app()\n"
+        "loaded = sorted(n for n in sys.modules if n.split('.')[0] in "
+        f"{sorted(AWS_SDKS)!r})\n"
+        "print(loaded)\n"
+    )
+    env = {
+        **os.environ,
+        "DATABASE_URL": "postgresql+asyncpg://x:x@localhost/x",
+        "AUTH_PROVIDER": "local",
+        "EMAIL_SENDER": "local",
+        "GOOGLE_SIGN_IN_ENABLED": "false",
+        "SENTRY_DSN": "disabled",
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=SOURCE.parent,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert result.stdout.strip().splitlines()[-1] == "[]"
