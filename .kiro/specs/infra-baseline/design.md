@@ -525,6 +525,26 @@ class AuthProvider(Protocol):
 - Placeholders refused (5.5): `APP_ENV=aws-dev` turns on the existing non-dev checks.
   Where a Service lacks such a check for a credential it uses, the task adds it, with a
   test.
+  *Implementation note (task 2.12):* the existing checks compared a key with its code
+  default only, and several `.env.example` values differ from it: identity's
+  `AUTH_JWT_SECRET` (`replace-with-...`), `GOOGLE_CLIENT_SECRET` and
+  `SEED_ADMIN_PASSWORD`, and every `DATABASE_URL` with its `changeme` password.
+  ai-matching had no check at all. So every Service now lists each credential it reads
+  in `PLACEHOLDER_CREDENTIALS` with its example value and code default, and
+  `check_placeholder_credentials` refuses start-up outside `APP_ENV=dev` while one in
+  use still holds one of them. The rule and an `.env.example` reader live in
+  `shared/config/placeholders.py`; the check runs in identity's and candidate's
+  `create_app`, inside job's and application's `check_settings`, and as a Settings
+  validator in ai-matching. The message names the setting, never the value (5.4). A
+  credential counts only while its Service uses it: candidate's
+  `OBJECT_STORE_SIGNING_KEY` only with the local store, candidate's and job's
+  `APPLICATION_INTERNAL_API_KEY` only with an `http` source, identity's
+  `GOOGLE_CLIENT_SECRET` only with real Google sign-in, ai-matching's job key, notes
+  token and alert link secret only with their `http` source or job alerts on, and an
+  unset value (seed password, optional keys) never. Each Service's
+  `tests/core/test_placeholder_credentials.py` reads its `.env.example` and fails when
+  a credential-like setting is not listed or its example value is missing, so a new
+  credential cannot be added without the check.
 - *Alternative not chosen:* Secrets Manager, 0.40 USD per secret a month (about 20
   secrets) and built-in rotation that none of these keys can use. tech.md already names
   SSM.

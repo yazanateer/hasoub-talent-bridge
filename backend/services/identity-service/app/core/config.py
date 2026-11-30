@@ -1,7 +1,10 @@
+from collections.abc import Mapping
 from functools import lru_cache
+from types import MappingProxyType
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.config.placeholders import placeholder_credential, placeholder_refusal
 from shared.email.settings import EmailSettings
 
 # Local-development signing secret. Only usable while APP_ENV=dev: the provider
@@ -87,3 +90,49 @@ def check_internal_api_key(settings: Settings) -> None:
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+class PlaceholderCredentialError(RuntimeError):
+    """A credential still has its local example value outside dev (infra-baseline 2.12)."""
+
+
+# --- infra-baseline 2.12 (requirement 5.5) ---------------------------------------------
+# Every Service_Credential this service reads, with the values that only belong on a
+# developer's machine: its .env.example value and its code default. Outside
+# APP_ENV=dev a credential in use that still holds one stops start-up, naming the
+# setting (tests/core/test_placeholder_credentials.py keeps this list and
+# .env.example in step).
+PLACEHOLDER_CREDENTIALS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        "DATABASE_URL": frozenset(
+            {"postgresql+asyncpg://identity_svc:changeme@localhost:5432/identity"}
+        ),
+        "AUTH_JWT_SECRET": frozenset({DEV_JWT_SECRET, "replace-with-a-long-random-secret"}),
+        "IDENTITY_INTERNAL_API_KEY": frozenset({DEV_INTERNAL_API_KEY}),
+        "GOOGLE_CLIENT_SECRET": frozenset({"replace-with-your-google-client-secret"}),
+        "SEED_ADMIN_PASSWORD": frozenset({"demo-local-only-2026"}),
+    }
+)
+
+
+def credentials_in_use(settings: Settings) -> dict[str, str | None]:
+    """The credentials this configuration uses, by setting name."""
+    in_use: dict[str, str | None] = {
+        "DATABASE_URL": settings.database_url,
+        "AUTH_JWT_SECRET": settings.auth_jwt_secret,
+        "IDENTITY_INTERNAL_API_KEY": settings.identity_internal_api_key,
+        # Read by `python -m app.cli seed-admin`, and only when set.
+        "SEED_ADMIN_PASSWORD": settings.seed_admin_password,
+    }
+    if settings.google_sign_in_enabled and settings.google_provider.strip().lower() == "google":
+        in_use["GOOGLE_CLIENT_SECRET"] = settings.google_client_secret.get_secret_value()
+    return in_use
+
+
+def check_placeholder_credentials(settings: Settings) -> None:
+    """Refuse a credential in use that still has its local example value outside dev."""
+    name = placeholder_credential(
+        settings.app_env, credentials_in_use(settings), PLACEHOLDER_CREDENTIALS
+    )
+    if name is not None:
+        raise PlaceholderCredentialError(placeholder_refusal(name))

@@ -9,7 +9,12 @@ from shared.observability.sentry import init_error_tracking
 
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
-from app.core.config import Settings, check_internal_api_key, get_settings
+from app.core.config import (
+    Settings,
+    check_internal_api_key,
+    check_placeholder_credentials,
+    get_settings,
+)
 from app.db.session import get_sessionmaker
 from app.services.auth_provider import build_auth_provider
 from app.services.auth_provider.google import build_google_provider
@@ -76,6 +81,9 @@ def create_app() -> FastAPI:
     )
     # The placeholder internal API key is refused outside dev.
     check_internal_api_key(settings)
+    # Every credential in use still holding its local example value is refused
+    # outside dev, naming the setting (infra-baseline 2.12).
+    check_placeholder_credentials(settings)
     # Resolved once per process; an unknown AUTH_PROVIDER raises here, so the
     # service fails to start and no auth operation is reachable.
     auth_provider = build_auth_provider(settings)

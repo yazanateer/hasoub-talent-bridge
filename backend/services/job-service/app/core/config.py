@@ -1,10 +1,13 @@
+from collections.abc import Mapping
 from datetime import timedelta
 from functools import lru_cache
+from types import MappingProxyType
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.config.placeholders import placeholder_credential, placeholder_refusal
 from shared.email.settings import EmailSettings
 
 # Upper bound on every peer request timeout (referrers-and-jobs 6.3, 15.4).
@@ -149,6 +152,7 @@ class Settings(BaseSettings, EmailSettings):
 def check_settings(settings: Settings) -> None:
     """Startup refusals: unknown selectors, an interval that would miss the maximum
     delay, and the placeholder internal keys outside dev."""
+    check_placeholder_credentials(settings)
     trigger = settings.expiry_sweep_trigger.strip().lower()
     if trigger not in KNOWN_EXPIRY_SWEEP_TRIGGERS:
         raise JobServiceConfigError(
@@ -208,3 +212,41 @@ def check_settings(settings: Settings) -> None:
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+# --- infra-baseline 2.12 (requirement 5.5) ---------------------------------------------
+# Every Service_Credential this service reads, with the values that only belong on a
+# developer's machine: its .env.example value and its code default. Outside
+# APP_ENV=dev a credential in use that still holds one stops start-up, naming the
+# setting (tests/core/test_placeholder_credentials.py keeps this list and
+# .env.example in step).
+PLACEHOLDER_CREDENTIALS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        "DATABASE_URL": frozenset({"postgresql+asyncpg://job_svc:changeme@localhost:5432/job"}),
+        "IDENTITY_INTERNAL_API_KEY": frozenset({DEV_IDENTITY_INTERNAL_API_KEY}),
+        "JOB_INTERNAL_API_KEY": frozenset({DEV_JOB_INTERNAL_API_KEY}),
+        "APPLICATION_INTERNAL_API_KEY": frozenset({DEV_APPLICATION_INTERNAL_API_KEY}),
+    }
+)
+
+
+def credentials_in_use(settings: Settings) -> dict[str, str | None]:
+    """The credentials this configuration uses, by setting name."""
+    in_use: dict[str, str | None] = {
+        "DATABASE_URL": settings.database_url,
+        "IDENTITY_INTERNAL_API_KEY": settings.identity_internal_api_key,
+        "JOB_INTERNAL_API_KEY": settings.job_internal_api_key,
+    }
+    kinds = (settings.referral_count_source_kind, settings.job_application_count_source_kind)
+    if any(kind.strip().lower() == "http" for kind in kinds):
+        in_use["APPLICATION_INTERNAL_API_KEY"] = settings.application_internal_api_key
+    return in_use
+
+
+def check_placeholder_credentials(settings: Settings) -> None:
+    """Refuse a credential in use that still has its local example value outside dev."""
+    name = placeholder_credential(
+        settings.app_env, credentials_in_use(settings), PLACEHOLDER_CREDENTIALS
+    )
+    if name is not None:
+        raise JobServiceConfigError(placeholder_refusal(name))
