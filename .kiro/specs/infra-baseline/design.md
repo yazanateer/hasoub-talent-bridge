@@ -309,9 +309,9 @@ Details per implementation:
 ```python
 class AuthProvider(Protocol):
     name: str
-    async def create_user(self, *, account_id: str, email: str, password: str | None, role: Role) -> str | None: ...
+    async def create_user(self, *, account_id: str, email: str, password: str | None, role: Role) -> str: ...
     async def check_password(self, *, account_id: str, email: str, password: str, stored: str | None) -> bool: ...
-    async def set_password(self, *, account_id: str, email: str, password: str) -> str | None: ...
+    async def set_password(self, *, account_id: str, email: str, password: str | None) -> str: ...
     async def delete_user(self, *, account_id: str) -> None: ...
     def issue_access_token(self, *, account_id: str, role: Role) -> str: ...
     def verify_access_token(self, token: str) -> TokenClaims: ...
@@ -325,7 +325,7 @@ class AuthProvider(Protocol):
   creates the user in the pool with `AdminCreateUser` (username = account id, email
   verified by identity's own flow), puts it in the group of its role, checks a password
   with `AdminInitiateAuth` (`ADMIN_USER_PASSWORD_AUTH`), sets one with
-  `AdminSetUserPassword`, and returns `None` so no hash is stored. A Google-only account
+  `AdminSetUserPassword`, and returns a marker in place of a hash, so no hash is stored. A Google-only account
   is created without a password, as today. Access and refresh tokens stay identity's
   own, signed with `JWT_SECRET` from SSM, so `/auth/refresh`, `/auth/logout`, the SPA and
   the four other Services do not change.
@@ -334,6 +334,21 @@ class AuthProvider(Protocol):
   change, and Cognito's hosted screens would replace the SPA's sign-in (a product
   change, Open Question 9). The chosen way meets 4.1 (users authenticate against one
   pool with one group per role) without a product change.
+  *Implementation note (task 2.7):* `create_user` and `set_password` return `str`,
+  never `None`: the value is what identity stores in `Account.hashed_password`, a
+  non-null column whose `UNUSABLE_PASSWORD` value (`"!"`) is how `has_password` tells
+  a Google-only account apart. Locally it is the bcrypt hash; `CognitoAuthProvider`
+  returns a fixed marker in place of a hash (task 2.8), and a missing password gives
+  `UNUSABLE_PASSWORD` for both. `set_password` also takes `None`, which the Google
+  path uses when it activates an existing account without its password.
+  `check_password` returns `False` for a `stored` of `None` or `UNUSABLE_PASSWORD`
+  after the same hash work, so the timing-safe refusal of an unknown email or a
+  Google-only account now lives in the provider (the dummy hash is made once per
+  provider). `LocalAuthProvider` keeps `hash_password` and `verify_password` as its
+  own methods, outside the protocol. The auth-and-roles contract test (Property 21)
+  now exercises the protocol through `create_user` and `check_password`; every other
+  identity test is unchanged. `delete_user` has no caller yet: identity has no
+  account erasure flow, so task 2.8's "erasure deletes the pool user" needs one.
 - **`SesEmailSender`** (4.2). SES v2 `SendEmail` with the rendered plain-text message
   the `DeliveryEngine` already produces. Throttling and 5xx map to the transient
   outcome, a rejected recipient to the permanent one, so the engine's existing retry

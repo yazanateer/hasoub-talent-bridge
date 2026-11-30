@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock, utcnow
 from app.core.config import Settings
-from app.models.account import UNUSABLE_PASSWORD, Account
+from app.models.account import Account
 from app.models.enums import AccountState, Role
 from app.models.google_attempt import GoogleAttempt
 from app.models.linked_identity import GOOGLE, LinkedIdentity
@@ -329,7 +329,9 @@ class GoogleSignInService:
     async def _activate(self, account: Account) -> None:
         """Google proved the email of an Unverified Account (2.6, 2.7)."""
         account.account_state = AccountState.ACTIVE
-        account.hashed_password = UNUSABLE_PASSWORD
+        account.hashed_password = await self._auth_provider.set_password(
+            account_id=str(account.id), email=account.email, password=None
+        )
         await self._tokens.revoke_refresh_tokens(account.id)
         await self._audit.record(
             action=audit.ACCOUNT_VERIFIED,
@@ -368,11 +370,15 @@ class GoogleSignInService:
     async def _create_account(self, identity: GoogleIdentity, role: Role) -> Account:
         if role not in SIGN_UP_ROLES:  # the last guard before an Account exists (3.4)
             raise GoogleSignInFailed("role_not_allowed")
+        account_id = uuid.uuid4()
         account = Account(
-            id=uuid.uuid4(),
+            id=account_id,
             email=identity.email.strip(),
             email_normalized=normalize_email(identity.email),
-            hashed_password=UNUSABLE_PASSWORD,
+            # A Google-only Account has no usable password.
+            hashed_password=await self._auth_provider.create_user(
+                account_id=str(account_id), email=identity.email.strip(), password=None, role=role
+            ),
             role=role,
             account_state=AccountState.ACTIVE,
         )

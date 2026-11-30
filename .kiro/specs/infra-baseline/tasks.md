@@ -82,7 +82,7 @@ Conventions for every task:
     - `app/services/embeddings_bedrock.py`; the embedding factory accepts `bedrock` and names a missing `BEDROCK_EMBEDDING_MODEL`. Cohere Embed Multilingual v3, `search_document` for profiles and jobs, `search_query` for questions, 1024 dimensions.
     - Tests (Stubber): vectors of 1024 floats; a wrong dimension fails loudly; batch splitting at the model's limit.
     - _Requirements: 4.5, 4.8_
-  - [ ] 2.7 Widen `AuthProvider` without changing local behaviour
+  - [x] 2.7 Widen `AuthProvider` without changing local behaviour
     - The protocol in `identity-service/app/services/auth_provider/base.py` gains `create_user`, `check_password`, `set_password` and `delete_user` as the design writes them; `hash_password` and `verify_password` leave the protocol. `LocalAuthProvider` implements them with today's bcrypt hashing; `AuthService`, `AccountService`, `seed.py` and the Google sign-in path call the new methods.
     - Tests: every existing identity test passes unchanged; the timing-safe check for an unknown email is kept.
     - _Requirements: 4.1, 4.10_

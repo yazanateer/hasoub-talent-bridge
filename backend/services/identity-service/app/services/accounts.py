@@ -108,11 +108,14 @@ class AccountService:
         if await find_account_by_email(self._db, email) is not None:
             raise Conflict()
         # Created by an admin, so the account starts Active without email verification.
+        account_id = uuid.uuid4()
         account = Account(
-            id=uuid.uuid4(),
+            id=account_id,
             email=email.strip(),
             email_normalized=normalize_email(email),
-            hashed_password=self._provider.hash_password(password),
+            hashed_password=await self._provider.create_user(
+                account_id=str(account_id), email=email.strip(), password=password, role=role
+            ),
             role=role,
             account_state=AccountState.ACTIVE,
         )

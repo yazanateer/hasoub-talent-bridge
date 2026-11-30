@@ -45,9 +45,33 @@ class AuthProvider(Protocol):
 
     name: str
 
-    def hash_password(self, plaintext: str) -> str: ...
+    # Credentials (infra-baseline 2.7). Each write returns the value identity
+    # stores in Account.hashed_password: the local provider's bcrypt hash, a
+    # managed provider's marker, or UNUSABLE_PASSWORD when there is no password.
 
-    def verify_password(self, plaintext: str, hashed: str) -> bool: ...
+    async def create_user(
+        self, *, account_id: str, email: str, password: str | None, role: Role
+    ) -> str:
+        """Create the credential of a new Account; ``None`` for no usable password."""
+        ...
+
+    async def check_password(
+        self, *, account_id: str, email: str, password: str, stored: str | None
+    ) -> bool:
+        """Whether ``password`` is the Account's; ``stored`` None or unusable is False.
+
+        Takes as long for an unknown or password-less Account as for a wrong
+        password, so the timing tells nothing apart.
+        """
+        ...
+
+    async def set_password(self, *, account_id: str, email: str, password: str | None) -> str:
+        """Replace the credential; ``None`` leaves no usable password."""
+        ...
+
+    async def delete_user(self, *, account_id: str) -> None:
+        """Remove the credential with the Account; nothing to do when it lives in identity."""
+        ...
 
     def issue_access_token(self, *, account_id: str, role: Role) -> str: ...
 

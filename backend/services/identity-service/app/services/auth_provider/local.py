@@ -1,9 +1,11 @@
+import uuid
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 
 import jwt
 from passlib.context import CryptContext
 
+from app.models.account import UNUSABLE_PASSWORD
 from app.models.enums import ROLE_GROUP_MAP, Role
 from app.services.auth_provider.base import AccessTokenClaims, InvalidTokenError
 
@@ -45,6 +47,8 @@ class LocalAuthProvider:
         # bcrypt_rounds is lowered only by tests; production uses passlib's default.
         rounds = {"bcrypt_sha256__rounds": bcrypt_rounds} if bcrypt_rounds else {}
         self._crypt = CryptContext(schemes=["bcrypt_sha256"], **rounds)
+        # Verified against when there is no usable hash, so every check costs the same.
+        self._dummy_hash: str | None = None
 
     def hash_password(self, plaintext: str) -> str:
         hashed: str = self._crypt.hash(plaintext)
@@ -55,6 +59,33 @@ class LocalAuthProvider:
             return bool(self._crypt.verify(plaintext, hashed))
         except (ValueError, TypeError):
             return False
+
+    def _dummy(self) -> str:
+        if self._dummy_hash is None:
+            self._dummy_hash = self.hash_password(uuid.uuid4().hex)
+        return self._dummy_hash
+
+    async def create_user(
+        self, *, account_id: str, email: str, password: str | None, role: Role
+    ) -> str:
+        return UNUSABLE_PASSWORD if password is None else self.hash_password(password)
+
+    async def check_password(
+        self, *, account_id: str, email: str, password: str, stored: str | None
+    ) -> bool:
+        if stored is None or stored == UNUSABLE_PASSWORD:
+            # Spend the same hash work, so neither the answer nor its timing tells
+            # an unknown or password-less Account from a wrong password.
+            self.verify_password(password, self._dummy())
+            return False
+        return self.verify_password(password, stored)
+
+    async def set_password(self, *, account_id: str, email: str, password: str | None) -> str:
+        return UNUSABLE_PASSWORD if password is None else self.hash_password(password)
+
+    async def delete_user(self, *, account_id: str) -> None:
+        # The credential is the Account row's own column; nothing else holds it.
+        return None
 
     def issue_access_token(self, *, account_id: str, role: Role) -> str:
         iat = int(self._clock().timestamp())
