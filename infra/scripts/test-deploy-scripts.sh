@@ -2,6 +2,8 @@
 # Tests changed-services.sh and deploy-service.sh (infra-baseline 4.2). They need bash,
 # git and jq; they never reach AWS: deploy-service.sh runs against a stand-in `aws` that
 # answers from fixtures and logs every call.
+# `[ condition ]; check "..." $?` reads the condition's own status, which is the point:
+# shellcheck disable=SC2319
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

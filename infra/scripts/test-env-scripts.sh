@@ -3,6 +3,8 @@
 # and jq, and run against a stand-in `aws` that answers from fixtures and logs every call:
 # nothing reaches AWS. restore-probe.py, which runs inside a Service's task, was run for
 # real against a throwaway PostgreSQL once; see the design note.
+# `[ condition ]; check "..." $?` reads the condition's own status, which is the point:
+# shellcheck disable=SC2319
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
