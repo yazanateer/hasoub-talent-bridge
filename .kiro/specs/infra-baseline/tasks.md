@@ -129,7 +129,7 @@ Conventions for every task:
     - `infra/modules/identity/`: the user pool, the three groups (`HL_Admin`, `Candidate`, `Referrer`), an app client with no secret allowing `ADMIN_USER_PASSWORD_AUTH`, and a password policy of at least 12 characters with no character-class requirement (implementation note, task 2.8).
     - `infra/modules/email/`: the SES sender identity and configuration set.
     - _Requirements: 4.1, 4.2_
-  - [ ] 3.7 Services and Workers
+  - [x] 3.7 Services and Workers
     - `infra/modules/service/`: task definition, ECR repository, execution and task roles with the least privilege the design lists, log group (30 days), target group on `/health/ready` or container health check, Cloud Map registration, circuit breaker with rollback, ECS Exec on.
     - `envs/dev` calls it for the five Services and the two Workers with the cloud Switch values; every `<SERVICE>_SERVICE_BASE_URL` is the target's Cloud Map name, so ai-matching reads jobs and AI-usable notes with `JOB_SOURCE_KIND=http` and `NOTES_SOURCE_KIND=http` inside the Environment.
     - _Requirements: 2.3, 2.4, 2.7, 4.7, 5.2, 5.7, 7.1, NFR 1.4, NFR 2.1_
