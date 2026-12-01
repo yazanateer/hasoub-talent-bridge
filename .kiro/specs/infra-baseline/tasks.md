@@ -161,7 +161,7 @@ Conventions for every task:
   - [x] 4.4 Rollback
     - `.github/workflows/rollback.yml`: manual, `service` and `image_tag`; registers a task definition with the existing image and updates the service, no build.
     - _Requirements: 2.6_
-  - [ ] 4.5 Stop, start and restore check
+  - [x] 4.5 Stop, start and restore check
     - `infra/scripts/env-stop.sh` and `env-start.sh` (ECS desired counts, RDS stop and start); `infra/scripts/restore-check.sh` runs, for each Service against a given database, the readiness check and `alembic current` and fails on a pending revision. `shellcheck` in CI.
     - _Requirements: NFR 3.4, 3.10, 3.11, NFR 2.2_
 

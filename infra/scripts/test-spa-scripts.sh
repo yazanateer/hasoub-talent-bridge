@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Tests scan-spa.sh and deploy-spa.sh (infra-baseline 4.3). deploy-spa.sh runs against a
 # stand-in `aws` that logs every call; nothing reaches AWS.
+# `[ condition ]; check "..." $?` reads the condition's own status, which is the point:
+# shellcheck disable=SC2319
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
