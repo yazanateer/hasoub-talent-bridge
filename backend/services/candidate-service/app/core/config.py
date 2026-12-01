@@ -134,7 +134,11 @@ def resolve_audit_page_size(raw: str | None, requested_limit: int | None = None)
 
 class Settings(BaseSettings, EmailSettings):
     # EMAIL_* keys (transactional-email) are inherited from EmailSettings.
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # hide_input_in_errors: a settings error must not echo the values it was given,
+    # which hold the Service_Credentials (requirement 5.4).
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True
+    )
 
     database_url: str
     app_env: str = "dev"
