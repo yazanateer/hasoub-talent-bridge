@@ -30,6 +30,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+      # No internal address or cloud identifier in what the SPA serves, and no URL to a host
+      # that is not a known library's text (infra-baseline 4.3; requirement 6.6). A new
+      # library link is allowed in infra/scripts/spa-allowed-hosts.txt, with its reason.
+      - run: ../infra/scripts/scan-spa.sh dist
 
   # Decides which backend services the `backend` matrix checks. A change inside
   # one service directory checks only that service; a change to backend/shared

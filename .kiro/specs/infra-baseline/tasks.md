@@ -155,7 +155,7 @@ Conventions for every task:
   - [x] 4.2 Service deployment
     - `.github/workflows/deploy.yml`: per changed Service, build and push the image tagged with the commit, register the task definition, run `alembic upgrade head` as a one-off task and stop on failure with its log, update the service and wait for it to be stable, write `/hasoub/dev/deployed/<service>`. Values are masked.
     - _Requirements: 2.1, 2.4, 2.5, 2.7, 2.8, 5.4_
-  - [ ] 4.3 SPA deployment
+  - [x] 4.3 SPA deployment
     - In `deploy.yml`: build with `VITE_API_BASE=/api`, sync to the SPA bucket, invalidate CloudFront, write `/hasoub/dev/deployed/spa`; a step fails the job if the built files contain an address other than `/api`.
     - _Requirements: 2.2, 2.8, 6.6_
   - [ ] 4.4 Rollback

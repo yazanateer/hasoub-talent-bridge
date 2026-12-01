@@ -1,0 +1,17 @@
+# Hosts the built SPA may mention (infra-baseline 4.3; requirement 6.6).
+#
+# scan-spa.sh fails when a built file holds a URL whose host is not listed here. Every
+# entry is text inside a library, such as an XML namespace or a link in an error message,
+# not an address the SPA calls: the SPA calls only /api. Add a host only with that reason
+# beside it. The Sentry host of a configured VITE_SENTRY_DSN is allowed by the deployment
+# itself and does not belong here.
+www.w3.org        # XML namespaces in SVG
+localhost         # the placeholder base of URL parsing (axios, react-router); never requested
+react.dev         # links in React's error messages
+json-schema.org   # $schema identifiers
+tailwindcss.com   # a link in a comment
+reactrouter.com   # links in React Router's warnings
+react.i18next.com # a link in react-i18next's warnings
+github.com        # links in library messages
+docs.sentry.io    # a link in @sentry/react's messages
+base-ui.com       # a link in Base UI's warnings
