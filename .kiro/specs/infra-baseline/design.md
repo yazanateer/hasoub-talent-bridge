@@ -938,10 +938,16 @@ class AuthProvider(Protocol):
     saved with the provider lock file as an artifact kept one day; `apply` runs in the
     `dev` environment, so it waits for a reviewer, and applies that file. Terraform
     refuses a plan the state has moved on from. One concurrency group,
-    `infra-dev-environment`, never cancelled, serialises plan, apply and drift. The
-    apply job first checks that `dev` has a required reviewer and stops if it has none:
-    an environment that does not exist is created without reviewers by the first job
-    that names it. If the workflow cannot read the rule, it warns.
+    `infra-dev-environment`, never cancelled, serialises plan, apply and drift.
+    **Correction after review:** a first version had the apply job check that `dev` has a
+    required reviewer. It cannot work: reading an environment needs the Administration
+    permission, which `GITHUB_TOKEN` cannot have, so the check could only warn. An
+    environment that does not exist is created without reviewers by the first job that
+    names it, so an unapproved apply is possible if `dev` is never set up. The gate is
+    now a repository variable, `DEV_REVIEWERS_CONFIRMED=yes`, which `settings` requires
+    before any plan or apply runs. It is a statement by whoever set the reviewers, not a
+    check; the only way to enforce it would be a token with Administration access,
+    which this pipeline does not hold.
   - **Monday 05:00 UTC** (`drift`): a plan with a refresh; exit code 2 fails the run and
     the summary says it is either a change by hand or a merge not yet applied. GitHub
     emails the failure to whoever last edited the cron line. There is no other alert.

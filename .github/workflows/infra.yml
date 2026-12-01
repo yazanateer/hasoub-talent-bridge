@@ -8,8 +8,8 @@ name: Infrastructure
 # a throwaway PostgreSQL (3.3), the CloudFront Functions' unit tests (3.8), and the
 # pipeline's own scripts (4.1).
 #
-# Pipeline, which needs the bootstrap's repository variables (infra/bootstrap/README.md)
-# and is skipped, with a notice, until they are set:
+# Pipeline, which needs the bootstrap's repository variables (infra/bootstrap/README.md),
+# including DEV_REVIEWERS_CONFIRMED, and is skipped, with a notice, until they are set:
 #   pull request  plan, posted on the pull request. It assumes the read-only plan role and
 #                 plans from the state without refreshing, so a pull request can never
 #                 read the Environment's parameters.
@@ -165,11 +165,18 @@ jobs:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           TFVARS_DEV: ${{ vars.TFVARS_DEV }}
+          DEV_REVIEWERS_CONFIRMED: ${{ vars.DEV_REVIEWERS_CONFIRMED }}
         run: |
           missing=""
-          for name in AWS_ROLE_ARN AWS_PLAN_ROLE_ARN TF_STATE_BUCKET AWS_REGION TFVARS_DEV; do
+          for name in AWS_ROLE_ARN AWS_PLAN_ROLE_ARN TF_STATE_BUCKET AWS_REGION TFVARS_DEV DEV_REVIEWERS_CONFIRMED; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
+          # A `dev` environment that does not exist is created without reviewers by the first
+          # job that names it, and the workflow's token cannot read an environment's rules.
+          # So the person who set the reviewers says so, once, before anything can apply.
+          if [ -n "$DEV_REVIEWERS_CONFIRMED" ] && [ "$DEV_REVIEWERS_CONFIRMED" != "yes" ]; then
+            missing="$missing DEV_REVIEWERS_CONFIRMED(must be yes)"
+          fi
           if [ -n "$missing" ]; then
             echo "::notice title=Plan and apply skipped::These repository variables are not set:$missing. See infra/bootstrap/README.md."
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -326,26 +333,11 @@ jobs:
       group: infra-dev-environment
       cancel-in-progress: false
     permissions:
-      actions: read
       contents: read
       id-token: write
     env:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
     steps:
-      # A `dev` environment that does not exist yet is created, without reviewers, by the
-      # first job that names it: this stops an apply nobody approved.
-      - name: the dev environment requires a reviewer
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/dev" --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null)" || rules="unknown"
-          if [ "$rules" = "0" ]; then
-            echo "::error title=No reviewer::The dev environment has no required reviewer, so this apply was not approved by anyone. Add one in Settings, Environments, dev."
-            exit 1
-          fi
-          if [ "$rules" = "unknown" ]; then
-            echo "::warning title=Reviewer not checked::The workflow cannot read the dev environment's rules. Confirm it requires a reviewer."
-          fi
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v4
         with:

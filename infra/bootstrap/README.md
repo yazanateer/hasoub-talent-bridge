@@ -40,6 +40,7 @@ the outputs as repository variables:
 | `TF_STATE_BUCKET` | output `state_bucket_name` |
 | `AWS_REGION` | output `region` |
 | `TFVARS_DEV` | the contents of `envs/dev/terraform.tfvars`, without the `region` line (see `envs/dev/terraform.tfvars.example`) |
+| `DEV_REVIEWERS_CONFIRMED` | `yes`, set only after the `dev` environment has its required reviewers (next paragraph) |
 
 They are repository variables, not variables of the `dev` environment, because the plan
 jobs do not run in it. None is a secret; `TFVARS_DEV` holds the alert addresses, which
@@ -48,7 +49,9 @@ the pipeline hides from its logs and from plan comments.
 Then create the GitHub **dev** environment (Settings, Environments, New environment) and
 add **Required reviewers**: every `terraform apply` waits for one of them. Create it
 before the first merge to `main`: an environment that does not exist is created without
-reviewers by the first job that names it, and the apply job stops itself if it finds none.
+reviewers by the first job that names it, and a workflow cannot read an environment's
+rules to check. So the pipeline stays skipped until you set `DEV_REVIEWERS_CONFIRMED` to
+`yes`, which you do after adding the reviewers.
 
 Until these variables are set, the plan and apply jobs are skipped with a notice, and
 the checks still run.
