@@ -170,10 +170,12 @@ resource "aws_iam_role_policy" "github_deploy" {
 
 # The role a pull request's plan assumes (requirement 1.2; design "Pipeline"). A pull
 # request cannot assume the deploy role above, and a plan on a pull request must not
-# need it: this role can read the state and make the one lookup `terraform plan
-# -refresh=false` does, and nothing else. It cannot read the Environment's resources or
-# parameters, so a pull request's author cannot read a secret through it. Drift is
-# reported by the plans that run on `main` and weekly, with the deploy role.
+# need it: this role can read the state and make the lookups of AWS-owned names that the
+# plan's data sources make (availability zones, CloudFront's managed policies), and
+# nothing else. It cannot read the Environment's resources or parameters, so a pull
+# request's author cannot read a secret through it. Drift is reported by the plans that
+# run on `main` and weekly, with the deploy role. Add a statement here when a module gains
+# a data source that reads from AWS.
 data "aws_iam_policy_document" "github_plan_trust" {
   statement {
     sid     = "GitHubPullRequestsOfThisRepositoryOnly"
@@ -227,6 +229,21 @@ data "aws_iam_policy_document" "github_plan" {
   statement {
     sid       = "AvailabilityZonesLookup"
     actions   = ["ec2:DescribeAvailabilityZones"]
+    resources = ["*"]
+  }
+
+  # modules/edge looks CloudFront's managed cache, origin request and response headers
+  # policies up by name.
+  statement {
+    sid = "CloudFrontManagedPolicyLookups"
+    actions = [
+      "cloudfront:GetCachePolicy",
+      "cloudfront:GetOriginRequestPolicy",
+      "cloudfront:GetResponseHeadersPolicy",
+      "cloudfront:ListCachePolicies",
+      "cloudfront:ListOriginRequestPolicies",
+      "cloudfront:ListResponseHeadersPolicies",
+    ]
     resources = ["*"]
   }
 }

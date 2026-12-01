@@ -928,8 +928,11 @@ class AuthProvider(Protocol):
     assumes the read-only plan role and runs `terraform plan -refresh=false -lock=false`.
     **Decision:** no refresh, because refreshing the SSM parameters needs `kms:Decrypt` on
     the secrets key, which would let a pull request read a secret. The plan role can read
-    the state (`envs/*`), decrypt the state key and describe availability zones, and
-    nothing else. **Consequence for requirement 1.4:** a change made by hand is not in a
+    the state (`envs/*`), decrypt the state key, describe availability zones and read
+    CloudFront's managed policies (the four data sources in `modules/edge` and
+    `modules/network`; a data source runs during a plan even without a refresh), and
+    nothing else. **Whoever adds a data source that reads from AWS must add its
+    permission to the plan role**, or every pull request's plan fails with AccessDenied. **Consequence for requirement 1.4:** a change made by hand is not in a
     pull request's plan; it is in the plan on `main` and in the weekly one, which refresh.
     A pull request from this repository can change the workflow and so use the plan role:
     it can read the state, which holds no secret value by design (write-only secrets, the

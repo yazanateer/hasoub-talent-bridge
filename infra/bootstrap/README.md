@@ -10,7 +10,8 @@ before anything else in `infra/` (infra-baseline task 3.1). It creates:
   `hasoub-<environment>-github-deploy` role. Only this repository's `main` branch and its
   `dev` environment can assume the role, so no long-lived AWS key exists;
 - the `hasoub-<environment>-github-plan` role, which only this repository's pull requests
-  can assume. It reads the state and nothing else, so a pull request's plan cannot read
+  can assume. It reads the state and looks up AWS-owned names (availability zones,
+  CloudFront's managed policies), and nothing else, so a pull request's plan cannot read
   the Environment's parameters (infra-baseline 4.1).
 
 Nothing here is secret, but the bucket name and the account id are inputs, never files
