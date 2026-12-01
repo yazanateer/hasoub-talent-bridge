@@ -125,7 +125,7 @@ Conventions for every task:
   - [x] 3.5 Secrets
     - `infra/modules/secrets/`: the KMS key and the SSM parameter names under `/hasoub/dev/<service>/` and `/hasoub/dev/shared/`, created with a placeholder and `ignore_changes` on the value, so no value is in state.
     - _Requirements: 5.1, 5.2, 1.7_
-  - [ ] 3.6 Cognito and SES
+  - [x] 3.6 Cognito and SES
     - `infra/modules/identity/`: the user pool, the three groups (`HL_Admin`, `Candidate`, `Referrer`), an app client with no secret allowing `ADMIN_USER_PASSWORD_AUTH`, and a password policy of at least 12 characters with no character-class requirement (implementation note, task 2.8).
     - `infra/modules/email/`: the SES sender identity and configuration set.
     - _Requirements: 4.1, 4.2_

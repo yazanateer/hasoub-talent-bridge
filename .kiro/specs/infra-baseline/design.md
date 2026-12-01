@@ -444,10 +444,39 @@ class AuthProvider(Protocol):
   erasure flow, and `demo-purge` is refused outside `APP_ENV=dev`, so it never runs
   in the cloud. Erasing a Candidate end to end (NFR 1.5) therefore does not yet reach
   the pool; that needs a spec decision.
+  *Implementation note (task 3.6):* `infra/modules/identity` provisions what the
+  2.8 note lists.
+  - The pool keeps usernames as given (identity's account id) with `email` as a
+    plain attribute, so no alias or uniqueness rule can disagree with identity's own.
+  - Self sign-up is off (`allow_admin_create_user_only`), and account recovery is
+    `admin_only`, since identity sends resets itself.
+  - The password policy is a minimum length (input, default 12) with no class
+    requirement. MFA is off, and deletion protection is on.
+  - The app client `hasoub-<env>-identity-service` has no secret. It allows
+    `ADMIN_USER_PASSWORD_AUTH` plus `ALLOW_REFRESH_TOKEN_AUTH`, which Cognito requires
+    alongside, and no OAuth.
+  - `prevent_user_existence_errors` is on, so an unknown user answers
+    `NotAuthorizedException` like a wrong password. `CognitoAuthProvider` already maps
+    both to `False`, and `AdminCreateUser`'s `UsernameExistsException` is not affected.
+  - The pool tier is left at the AWS default; dev volume is within its free usage.
 - **`SesEmailSender`** (4.2). SES v2 `SendEmail` with the rendered plain-text message
   the `DeliveryEngine` already produces. Throttling and 5xx map to the transient
   outcome, a rejected recipient to the permanent one, so the engine's existing retry
   and dedup rules apply unchanged.
+  *Implementation note (task 3.6):* `infra/modules/email`: one SES v2 identity and
+  one configuration set `hasoub-<env>`, which is the identity's default and the
+  `SES_CONFIGURATION_SET` every message names.
+  - The identity is the sender address, verified by the link SES mails to it, or,
+    with `verify_domain = true`, its whole domain through Easy DKIM. The module then
+    outputs the three CNAME records for the domain's DNS.
+  - The configuration set:
+    - turns on reputation metrics;
+    - suppresses addresses after a bounce or a complaint;
+    - requires TLS to the receiving server, since messages can name a Candidate.
+  - Production access (leaving the SES sandbox) is a request to AWS, not Terraform;
+    Open Question 5 names who asks.
+  - The module outputs the identity and configuration set ARNs, because
+    `ses:SendEmail` permissions must name both (task 3.7).
   *Implementation note (task 2.1):* every message goes as raw MIME
   (`Content.Raw`), built by `shared/email/mime.py`, the same builder the local SMTP
   sink uses. The one-on-one invitation carries a calendar attachment
