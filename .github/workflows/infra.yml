@@ -6,7 +6,7 @@ name: Infrastructure
 # Checks, with no AWS access: formatting, validity of every module, terraform test against
 # mocked providers, tflint and the tag check (3.11), the database bootstrap script against
 # a throwaway PostgreSQL (3.3), the CloudFront Functions' unit tests (3.8), and the
-# pipeline's own scripts (4.1).
+# pipeline's own scripts (4.1, 4.2). The Services are deployed by deploy.yml.
 #
 # Pipeline, which needs the bootstrap's repository variables (infra/bootstrap/README.md),
 # including DEV_REVIEWERS_CONFIRMED, and is skipped, with a notice, until they are set:
@@ -90,6 +90,10 @@ jobs:
       # render-plan.sh and ci-inputs.sh (4.1): redaction, the size cut, failure notices.
       - name: pipeline scripts
         run: scripts/test-pipeline-scripts.sh
+      # changed-services.sh, running-newer.sh and deploy-service.sh (4.2), against a
+      # stand-in for the AWS CLI.
+      - name: deploy scripts
+        run: scripts/test-deploy-scripts.sh
       - uses: terraform-linters/setup-tflint@v6
         with:
           tflint_version: v0.65.0
