@@ -2,9 +2,9 @@
 # command (design: Service runtime; requirements 2.3, 2.4, 2.7, 4.7, 5.2, 5.7, 7.1,
 # NFR 1.4, NFR 2.1).
 #
-# A Service registers in the Cloud Map namespace for internal calls and, with a
-# public_route, in a target group checked on /health/ready. A Worker has neither: it
-# serves no HTTP, so ECS replaces it when its process exits.
+# A Service registers in the Cloud Map namespace for internal calls and, with a public
+# route, in the target group the edge module made for it, checked on /health/ready. A
+# Worker has neither: it serves no HTTP, so ECS replaces it when its process exits.
 #
 # Terraform registers the first task definition; each deploy registers its own
 # revision with the commit SHA and updates the service (design: Pipeline), so the
@@ -260,30 +260,6 @@ resource "aws_service_discovery_service" "this" {
   }
 }
 
-resource "aws_lb_target_group" "this" {
-  count = var.public_route == null ? 0 : 1
-
-  name                 = substr("hasoub-${var.environment}-${var.name}", 0, 32)
-  port                 = var.port
-  protocol             = "HTTP"
-  target_type          = "ip"
-  vpc_id               = var.vpc_id
-  deregistration_delay = 30
-
-  health_check {
-    path                = "/health/ready"
-    matcher             = "200"
-    interval            = 15
-    timeout             = 5
-    healthy_threshold   = 2
-    unhealthy_threshold = 3
-  }
-
-  tags = {
-    Service = var.service
-  }
-}
-
 # --- Service ----------------------------------------------------------------------
 
 resource "aws_ecs_service" "this" {
@@ -300,7 +276,7 @@ resource "aws_ecs_service" "this" {
   # (2.4, 2.7, NFR 2.1).
   deployment_minimum_healthy_percent = 100
   deployment_maximum_percent         = 200
-  health_check_grace_period_seconds  = var.public_route == null ? null : var.health_check_grace_seconds
+  health_check_grace_period_seconds  = var.target_group_arn == null ? null : var.health_check_grace_seconds
 
   deployment_circuit_breaker {
     enable   = true
@@ -316,10 +292,10 @@ resource "aws_ecs_service" "this" {
   }
 
   dynamic "load_balancer" {
-    for_each = aws_lb_target_group.this
+    for_each = var.target_group_arn == null ? [] : [var.target_group_arn]
 
     content {
-      target_group_arn = load_balancer.value.arn
+      target_group_arn = load_balancer.value
       container_name   = local.container_name
       container_port   = var.port
     }

@@ -1,11 +1,9 @@
-# Load balancer: HTTPS from CloudFront's origin-facing addresses only.
-data "aws_ec2_managed_prefix_list" "cloudfront" {
-  name = "com.amazonaws.global.cloudfront.origin-facing"
-}
-
+# Load balancer: internal, in the private subnets, reached by CloudFront through its
+# VPC origin, whose network interfaces sit in this VPC (edge module). It has no
+# internet address, so the VPC range is the only source.
 resource "aws_security_group" "alb" {
   name        = "${local.name}-alb"
-  description = "Load balancer: HTTPS from CloudFront only"
+  description = "Internal load balancer: HTTP from CloudFront's VPC origin"
   vpc_id      = aws_vpc.this.id
 
   tags = {
@@ -13,13 +11,13 @@ resource "aws_security_group" "alb" {
   }
 }
 
-resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
+resource "aws_vpc_security_group_ingress_rule" "alb_from_vpc_origin" {
   security_group_id = aws_security_group.alb.id
-  description       = "HTTPS from CloudFront origin-facing addresses"
-  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
+  description       = "HTTP from CloudFront's VPC origin inside the VPC"
+  cidr_ipv4         = aws_vpc.this.cidr_block
   ip_protocol       = "tcp"
-  from_port         = 443
-  to_port           = 443
+  from_port         = 80
+  to_port           = 80
 }
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_tasks" {

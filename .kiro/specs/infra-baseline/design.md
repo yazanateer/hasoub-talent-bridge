@@ -173,6 +173,8 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
   only the task security group (requirement 3.5).
 - The load balancer's security group allows HTTPS only from the AWS-managed CloudFront
   origin-facing prefix list, so the load balancer is not reachable directly.
+  *Superseded by the task 3.8 note:* the load balancer is internal, in two private
+  subnets, and takes HTTP from inside the VPC only (CloudFront's VPC origin).
 - *Alternative not chosen:* private subnets with a NAT gateway (about 35 USD a month
   plus traffic) or with interface endpoints for each AWS API (about 8 USD a month
   each, eight or more needed). Public subnets with closed security groups give the same
@@ -400,6 +402,65 @@ function handler(event) { /* signature only in design */ }
   the health-check-based rollback simple and has no 30-second limit on an Assistant or
   search call. Defence in depth stays in the Services: every Internal_Route already
   checks its internal key.
+- *Implementation note (task 3.8):* `infra/modules/edge`. One correction, which
+  changes how CloudFront reaches the load balancer, and the details.
+  - **Correction: CloudFront reaches an internal load balancer through a VPC origin,
+    over HTTP, with no verify header.**
+    - The design's path cannot be built without a domain. A load balancer's HTTPS
+      listener needs a certificate, and there is no "default certificate" for its AWS
+      name. CloudFront also accepts no origin certificate it cannot validate, so the
+      check cannot be "relaxed".
+    - A CloudFront *VPC origin* reaches a load balancer inside the VPC, so the load
+      balancer is `internal`, in two new private subnets with no route out, and has no
+      internet address at all. Only the VPC origin can reach it: its security group
+      takes port 80 from the VPC range only.
+    - Traffic between CloudFront and the load balancer stays on AWS's network, and the
+      viewer's connection to CloudFront is HTTPS, as before. With a custom domain later
+      (Open Question 4), the listener can move to HTTPS with an ACM certificate, the
+      origin to `https-only`, and nothing else changes.
+    - The `X-Origin-Verify` header is dropped. It was there to refuse a direct call
+      that skips CloudFront, and an internal load balancer cannot be called directly.
+      VPC origins belong to the account, so no other distribution can use this one.
+      This also removes the one shared value Terraform would have kept in its state,
+      so `/hasoub/dev/edge/ORIGIN_VERIFY` is not created (secrets note).
+    - VPC origins cost nothing extra. The decision table's row "stopping a direct
+      call" now reads: internal load balancer, reachable only through the VPC origin.
+  - **The SPA fallback is a second CloudFront Function, not error responses.**
+    `functions/spa-rewrite.js` serves `/index.html` for any path whose last segment
+    has no `.`. A distribution-wide 403/404 error response would also have turned the
+    API's own 403 and 404 into the SPA's page.
+  - **`functions/api-router.js`:**
+    - It checks the decoded path with empty and `.` segments removed, so
+      `/api/jobs/%69nternal/...`, `//internal` and `./internal` are refused like
+      `internal/`. A `..` segment or a path that does not decode is also 404.
+    - It replaces any `X-Hasoub-Service` header the viewer sent.
+    - Its prefixes are the SPA's, and the module refuses a route it does not know.
+  - **Load balancer:**
+    - Any request without a known `X-Hasoub-Service` gets 403.
+    - A first rule answers 404 for `/internal` and `/internal/*` whatever the header
+      says, so an Internal_Route is refused at two layers.
+    - `drop_invalid_header_fields` is on.
+  - **Target groups live in the edge module, not the service module.**
+    - The edge module creates one target group per public prefix, and its
+      `target_group_arns` output depends on the listener rules. Each Service module
+      takes its target group from there, so its ECS service is created after the rule
+      that uses its target group, which ECS requires.
+    - With the target groups in the service module, the two modules would each have
+      needed the other's output, a cycle in Terraform.
+    - This changes the task 3.7 service module: `public_route` becomes
+      `target_group_arn`.
+  - **CloudFront details:**
+    - `/api/*` is never cached and forwards every viewer header but `Host`, and the
+      query string.
+    - The SPA uses the managed caching and security-header policies.
+    - The distribution uses the cheapest price class (North America and Europe edges).
+    - The SPA bucket's policy (CloudFront's reads through Origin Access Control, plus
+      TLS only) is written here (storage note).
+  - **Wiring and CI:**
+    - `envs/dev` now takes `public_origin` from the distribution instead of an input.
+    - The CI job `edge functions` runs the functions' 10 unit tests with Node's own
+      test runner. The design named `terraform test` for them; plain `node --test`
+      tests the same code without Terraform.
 
 ### Cloud implementations behind the existing Switches
 
@@ -747,7 +808,7 @@ class AuthProvider(Protocol):
     - `OBJECT_STORE_SIGNING_KEY`, used only by the local object store.
     - `SEED_ADMIN_PASSWORD`, which a placeholder would turn into a refused start; the
       first admin is seeded by a one-off task given the value at run time.
-    - `ORIGIN_VERIFY`, which belongs to the edge module (task 3.8).
+    - `ORIGIN_VERIFY`, which the edge module turned out not to need (task 3.8 note).
   - Every credential in each Service's `PLACEHOLDER_CREDENTIALS` is mapped, except the
     two local-only ones above (checked by hand against the five config files).
 - *Alternative not chosen:* Secrets Manager, 0.40 USD per secret a month (about 20
@@ -864,7 +925,6 @@ EMAIL_LINK_BASE_URL / FRONTEND_BASE_URL=https://<Public_Origin>
 /hasoub/dev/ai-matching/JOB_ALERT_LINK_SECRET
 /hasoub/dev/shared/IDENTITY_INTERNAL_API_KEY, APPLICATION_INTERNAL_API_KEY,
   JOB_INTERNAL_API_KEY, CANDIDATE_INTERNAL_SERVICE_KEY, INTERNAL_AI_NOTES_TOKEN
-/hasoub/dev/edge/ORIGIN_VERIFY   (task 3.8)
 
 # Deployment record
 /hasoub/dev/deployed/<service|spa> = <commit SHA>

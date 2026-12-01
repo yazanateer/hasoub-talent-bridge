@@ -1,9 +1,10 @@
 name: Infrastructure
 
 # Checks the Infrastructure_Code on every change under infra/ (infra-baseline 3.1;
-# NFR 4.2): formatting, validity of every module, and tflint; and the database
-# bootstrap script against a throwaway PostgreSQL (3.3). Plan and apply are added by
-# the pipeline task; these jobs need no AWS access.
+# NFR 4.2): formatting, validity of every module, and tflint; the database
+# bootstrap script against a throwaway PostgreSQL (3.3); and the CloudFront Functions'
+# unit tests (3.8). Plan and apply are added by the pipeline task; these jobs need no
+# AWS access.
 on:
   push:
     branches: [main]
@@ -92,3 +93,15 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
         run: infra/scripts/test-db-bootstrap.sh
+
+  # The CloudFront Functions' rules (infra-baseline 3.8; requirements 6.2, 6.3).
+  edge-functions:
+    name: edge functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: node --test
+        run: node --test infra/modules/edge/functions/*.test.mjs
