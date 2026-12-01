@@ -1,0 +1,167 @@
+name: Deploy
+
+# Deploys the Services a merge changed, one Service at a time (infra-baseline 4.2;
+# requirements 2.1, 2.4, 2.5, 2.7, 2.8, 5.4). Task 4.3 adds the SPA to this file.
+#
+#   push to main  After CI finishes green on main, the Services the commit changed are
+#                 built, migrated and rolled out. The rules for "changed" are the
+#                 ones ci.yml uses (infra/scripts/changed-services.sh).
+#   manual        Run workflow on main with the Services to deploy, or "all". The first
+#                 deployment after the infrastructure is applied needs this: the
+#                 Services start from a placeholder image that does not exist.
+#
+# Each Service has its own job and its own queue (concurrency), so one failing or slow
+# Service never holds back or endangers another (2.7). A deployment never moves a
+# Service back to an older commit: if two merges finish their checks in the opposite
+# order, the older one is skipped (infra/scripts/running-newer.sh).
+#
+# It uses the same OIDC role and repository variables as infra.yml, and is skipped with
+# a notice until they are set. There is no approval step: a change reaches here only
+# through a reviewed pull request and green CI, and a bad version rolls itself back.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      services:
+        description: "Services to deploy: identity, candidate, job, application, ai-matching (comma separated), or all"
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_ENV: dev
+
+jobs:
+  settings:
+    name: deploy settings
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          missing=""
+          for name in AWS_ROLE_ARN AWS_REGION; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=Deployment skipped::These repository variables are not set:$missing. See infra/bootstrap/README.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Which Services, and which commit.
+  select:
+    name: select Services
+    needs: settings
+    if: >-
+      needs.settings.outputs.ready == 'true'
+      && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        || (github.event_name == 'workflow_run'
+            && github.event.workflow_run.conclusion == 'success'
+            && github.event.workflow_run.event == 'push')
+      )
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.pick.outputs.services }}
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          NAMED: ${{ inputs.services }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            services="$(infra/scripts/changed-services.sh named "$NAMED")"
+          else
+            services="$(infra/scripts/changed-services.sh changed "$sha^" "$sha")"
+          fi
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Commit $sha: Services to deploy: $services"
+
+  deploy:
+    name: deploy ${{ matrix.service }}
+    needs: select
+    if: needs.select.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.select.outputs.services) }}
+    # One deployment of a Service at a time, in the order they arrived, never cancelled
+    # part way.
+    concurrency:
+      group: deploy-${{ matrix.service }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SERVICE: ${{ matrix.service }}
+      SHA: ${{ needs.select.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.select.outputs.sha }}
+          fetch-depth: 0
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: A newer commit may already run
+        id: newer
+        run: |
+          if running="$(infra/scripts/running-newer.sh "$SERVICE" "$SHA")"; then
+            echo "::notice title=Skipped $SERVICE::${running:0:7} is already running, and is the same as or newer than ${SHA:0:7}."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The image's repository
+        id: repository
+        if: steps.newer.outputs.skip != 'true'
+        run: |
+          uri="$(aws ecr describe-repositories --repository-names "hasoub-$DEPLOY_ENV/$SERVICE" --query 'repositories[0].repositoryUri' --output text)"
+          echo "uri=$uri" >> "$GITHUB_OUTPUT"
+          # Tags are immutable: a re-run of a deployment that failed later must not push again.
+          if aws ecr describe-images --repository-name "hasoub-$DEPLOY_ENV/$SERVICE" --image-ids "imageTag=$SHA" > /dev/null 2>&1; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: aws-actions/amazon-ecr-login@v2
+        if: steps.newer.outputs.skip != 'true' && steps.repository.outputs.pushed != 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.newer.outputs.skip != 'true' && steps.repository.outputs.pushed != 'true'
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        if: steps.newer.outputs.skip != 'true' && steps.repository.outputs.pushed != 'true'
+        with:
+          context: backend
+          file: backend/services/${{ matrix.service }}-service/Dockerfile
+          build-args: GIT_SHA=${{ needs.select.outputs.sha }}
+          tags: ${{ steps.repository.outputs.uri }}:${{ needs.select.outputs.sha }}
+          push: true
+          # One manifest, not an index with attestations: ECS and the scan read the image as is.
+          provenance: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Migrate and roll out
+        if: steps.newer.outputs.skip != 'true'
+        run: infra/scripts/deploy-service.sh "$SERVICE" "$SHA"
