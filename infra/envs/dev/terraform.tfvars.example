@@ -1,0 +1,27 @@
+# The documented inputs of the dev Environment (requirement 1.1). Copy to
+# terraform.tfvars, which .gitignore keeps out of the repository, or pass them as
+# TF_VAR_* variables from the GitHub dev environment. Values below are examples.
+
+# Open Question 2: a region that offers the chosen Bedrock models.
+region = "eu-central-1"
+
+# Open Question 5: an address the team controls. SES mails it a confirmation link.
+ses_sender        = "no-reply@example.org"
+ses_verify_domain = false
+
+# Open Question 6: model or inference profile ids enabled in the account's Bedrock
+# console, and a 1024-dimension embedding model.
+bedrock_model_small     = "eu.anthropic.claude-haiku-model-id"
+bedrock_model_large     = "eu.anthropic.claude-sonnet-model-id"
+bedrock_embedding_model = "cohere.embed-multilingual-v3"
+
+# Open Question 8: who is alerted. Each address confirms two subscriptions.
+alert_emails = ["ops@example.org"]
+
+# Open Question 1: the monthly budget in USD; the alert fires at 80 percent.
+budget_monthly_usd = 200
+
+# Optional:
+# environment       = "dev"
+# github_repository = "yazanateer/hasoub-talent-bridge"
+# image_tag         = "bootstrap"
