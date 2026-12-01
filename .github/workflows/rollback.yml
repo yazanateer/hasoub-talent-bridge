@@ -1,0 +1,94 @@
+name: Roll back a Service
+
+# Puts one Service back on an earlier image, without building (infra-baseline 4.4;
+# requirements 2.6, 2.7, 2.8). Run it by hand, on main, with the Service and the image tag
+# (the commit) to run again. It registers a task definition revision with that image,
+# updates the Service and its Worker, waits for the rollout to complete and records the
+# tag in /hasoub/<env>/deployed/<service>, the same way a deployment does
+# (infra/scripts/deploy-service.sh --rollback). The other Services keep serving.
+#
+# It never touches the database: the migrations stay where the newer code left them, and
+# the older code has to work with that schema. It shares a queue with the Service's
+# deployments, so the two never run together; GitHub keeps one waiting run per queue, so a
+# rollback that waits behind a running deployment can be replaced by a newer deployment.
+# Check that the run started.
+#
+# Uses the same OIDC role and repository variables as deploy.yml, and is skipped with a
+# notice until they are set. There is no approval step: it is the way out of a bad
+# version, and only someone who can run workflows can start it.
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: The Service to roll back
+        type: choice
+        required: true
+        options:
+          - identity
+          - candidate
+          - job
+          - application
+          - ai-matching
+      image_tag:
+        description: "The image tag to run again: a commit that was deployed before (the ECR repository hasoub-dev/<service> lists them). Nothing is built."
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_ENV: dev
+
+jobs:
+  settings:
+    name: rollback settings
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          missing=""
+          for name in AWS_ROLE_ARN AWS_REGION; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Rollback not possible::These repository variables are not set:$missing. See infra/bootstrap/README.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  rollback:
+    name: roll back ${{ inputs.service }}
+    needs: settings
+    if: needs.settings.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The queue of the Service's deployments: one change to a Service at a time.
+    concurrency:
+      group: deploy-${{ inputs.service }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SERVICE: ${{ inputs.service }}
+      IMAGE_TAG: ${{ inputs.image_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag looks like a tag
+        run: |
+          if ! [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]; then
+            echo "::error title=Not an image tag::Use the tag of an image that was deployed, usually a commit hash."
+            exit 1
+          fi
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Roll back
+        run: infra/scripts/deploy-service.sh "$SERVICE" "$IMAGE_TAG" --rollback

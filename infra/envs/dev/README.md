@@ -76,6 +76,21 @@ The same workflow publishes the SPA when a merge changes anything under `fronten
   `/hasoub/dev/deployed/spa`.
 - **The first time**, run **Deploy** by hand on `main` with `all`, or `spa` alone.
 
+## Rolling back a Service
+
+**Roll back a Service** (Actions, run by hand on `main`) takes the Service and an image
+tag, the commit to run again, and puts that image back without building: a new task
+definition revision, the Service and its Worker updated, the rollout waited for, and the
+tag recorded in `/hasoub/dev/deployed/<service>`. The tags are the commits deployed before;
+`hasoub-dev/<service>` in ECR lists them. Other Services keep serving.
+
+- **The database is not rolled back.** The migrations stay where the newer code left
+  them, and the older code has to work with that schema. Downgrading a schema can destroy
+  data, so it is a decision for a person, not for a workflow.
+- It queues behind a deployment of the same Service. GitHub keeps one waiting run per
+  queue, so a newer deployment can replace a waiting rollback: check that it ran.
+- The next merge that changes the Service deploys the new code again, as usual.
+
 ## Tests
 
 ```bash
