@@ -22,3 +22,18 @@ provider "aws" {
     }
   }
 }
+
+# Route 53 publishes health check metrics in us-east-1 only, so the uptime alarm and
+# its topic live there (uptime.tf).
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      Environment = var.environment
+      Repository  = var.github_repository
+      ManagedBy   = "terraform"
+    }
+  }
+}
