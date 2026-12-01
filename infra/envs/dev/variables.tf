@@ -15,16 +15,6 @@ variable "github_repository" {
   default     = "yazanateer/hasoub-talent-bridge"
 }
 
-variable "public_origin" {
-  description = "https:// address of the Public_Origin, for email links and FRONTEND_BASE_URL. The CloudFront address until the edge module provides it (task 3.8)."
-  type        = string
-
-  validation {
-    condition     = startswith(var.public_origin, "https://") && !endswith(var.public_origin, "/")
-    error_message = "public_origin must start with https:// and have no trailing slash."
-  }
-}
-
 variable "ses_sender" {
   description = "SES_SENDER_ADDRESS (Open Question 5)."
   type        = string

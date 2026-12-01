@@ -21,7 +21,7 @@ locals {
     EMAIL_SENDER          = "ses"
     SES_SENDER_ADDRESS    = module.email.sender_address
     SES_CONFIGURATION_SET = module.email.configuration_set_name
-    EMAIL_LINK_BASE_URL   = var.public_origin
+    EMAIL_LINK_BASE_URL   = local.public_origin
   }
 
   queue_max_attempts = tostring(module.queues.max_receive_count)
@@ -43,7 +43,7 @@ locals {
       REMINDER_TRIGGER               = "scheduled"
       NOTIFIER                       = "email"
       CANDIDATE_ACTIVITY_SOURCE_KIND = "http"
-      FRONTEND_BASE_URL              = var.public_origin
+      FRONTEND_BASE_URL              = local.public_origin
       SCHEDULING_ORGANIZER_EMAIL     = module.email.sender_address
     })
 
@@ -55,7 +55,7 @@ locals {
       JOB_APPLICATION_COUNT_SOURCE_KIND = "http"
       EXPIRY_SWEEP_TRIGGER              = "scheduled"
       THREAD_NOTIFIER                   = "email"
-      FRONTEND_BASE_URL                 = var.public_origin
+      FRONTEND_BASE_URL                 = local.public_origin
 
       # X-Forwarded-For arrives as "viewer, CloudFront": the viewer is two hops back.
       PUBLIC_JOBS_TRUSTED_PROXY_HOPS = "2"
@@ -227,11 +227,10 @@ module "service" {
   secrets_kms_key_arn   = module.secrets.kms_key_arn
   iam_statements        = local.iam_statements[each.key]
 
-  vpc_id            = module.network.vpc_id
   subnet_ids        = module.network.public_subnet_ids
   security_group_id = module.network.task_security_group_id
   namespace_id      = module.network.namespace_id
-  public_route      = each.value.public_route
+  target_group_arn  = module.edge.target_group_arns[each.value.public_route]
 }
 
 module "worker" {
@@ -255,7 +254,6 @@ module "worker" {
   secrets_kms_key_arn   = module.secrets.kms_key_arn
   iam_statements        = concat(local.iam_statements[each.value.of], [local.consume[each.value.of]])
 
-  vpc_id            = module.network.vpc_id
   subnet_ids        = module.network.public_subnet_ids
   security_group_id = module.network.task_security_group_id
 }

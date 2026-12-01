@@ -9,13 +9,13 @@ variable "environment" {
 }
 
 variable "cidr_block" {
-  description = "IPv4 range of the VPC. Each of the two public subnets takes one /20 of it."
+  description = "IPv4 range of the VPC. Each of the four subnets (two public, two private) takes one /20 of it."
   type        = string
   default     = "10.20.0.0/16"
 
   validation {
-    condition     = try(cidrhost(var.cidr_block, 0) != "" && tonumber(split("/", var.cidr_block)[1]) <= 19, false)
-    error_message = "cidr_block must be an IPv4 CIDR of /19 or larger."
+    condition     = try(cidrhost(var.cidr_block, 0) != "" && tonumber(split("/", var.cidr_block)[1]) <= 18, false)
+    error_message = "cidr_block must be an IPv4 CIDR of /18 or larger."
   }
 }
 

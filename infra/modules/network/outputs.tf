@@ -8,8 +8,13 @@ output "public_subnet_ids" {
   value       = aws_subnet.public[*].id
 }
 
+output "private_subnet_ids" {
+  description = "IDs of the two private subnets, for the internal load balancer."
+  value       = aws_subnet.private[*].id
+}
+
 output "alb_security_group_id" {
-  description = "Security group of the load balancer (HTTPS from CloudFront only)."
+  description = "Security group of the internal load balancer (HTTP from inside the VPC only)."
   value       = aws_security_group.alb.id
 }
 
