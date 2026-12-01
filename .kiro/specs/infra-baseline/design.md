@@ -178,6 +178,24 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
   each, eight or more needed). Public subnets with closed security groups give the same
   inbound protection for the development Environment; a production Environment would
   revisit this.
+- *Implementation note (task 3.2):* `infra/modules/network` fills in what the design
+  left open.
+  - Outbound rules, which the design did not list: tasks may send only HTTPS (443) to
+    anywhere (AWS APIs, ECR, Bedrock, SES, Cognito, Sentry, Google), PostgreSQL to the
+    database group, and the Service port to other tasks. The load balancer may send
+    only the Service port to tasks. The database has no outbound rule. DNS goes to the
+    VPC resolver, which security groups do not filter.
+  - The VPC's default security group is kept with no rules, so nothing uses it by
+    accident.
+  - Subnets do not hand out public IPs on their own (`map_public_ip_on_launch = false`).
+    The service module (task 3.7) must set `assign_public_ip = true` on each ECS
+    service and one-off task, or tasks cannot reach AWS APIs without a NAT gateway.
+  - The VPC is `10.20.0.0/16` by default, with one `/20` subnet in each of two
+    availability zones. The Cloud Map namespace is `hasoub-<env>.internal`, and the
+    Service port defaults to 8000, as the Dockerfiles use.
+  - Rules are separate `aws_vpc_security_group_*_rule` resources, so each has its own
+    description and no inline rule set fights another.
+  - The CI `validate` step now also runs on every directory under `infra/modules/`.
 
 ### Database
 
