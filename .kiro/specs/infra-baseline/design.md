@@ -155,7 +155,12 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
     ruleset's `aws_resource_missing_tags` rule with `infra/.tflint-tags.hcl` on
     `envs/dev`, with its modules evaluated in place. That rule reads the provider's
     `default_tags`, and requires `Environment`, `Repository` and `ManagedBy` on every
-    resource type that supports tags.
+    resource type that supports tags. *Limit found by CI:* tflint cannot evaluate
+    `each.value` in a `for_each` module call, so it reports every taggable resource of
+    `module.service` and `module.worker` as untagged; those two calls carry a
+    `tflint-ignore` for this rule, and their resources are checked for the `Service`
+    tag by `terraform test`. They get the other three tags from the provider's
+    `default_tags` like every other resource.
   - **Correction: the service module registers in Cloud Map on a flag
     (`register_in_namespace`), not on `namespace_id == null`.** The first CI run of
     the new `envs/dev` test failed with "Invalid count argument": a namespace created

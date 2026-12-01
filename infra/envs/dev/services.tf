@@ -209,13 +209,17 @@ locals {
   }
 }
 
+# tflint cannot evaluate each.value in a for_each module call, so its tag check (see
+# .tflint-tags.hcl) cannot read the tags these resources get from the provider's
+# default_tags. They get them like every other resource; terraform test checks their
+# Service tag.
 module "service" {
   source   = "../../modules/service"
   for_each = local.services
 
   environment = var.environment
   name        = each.key
-  service     = each.value.service
+  service     = each.value.service # tflint-ignore: aws_resource_missing_tags
   cluster_arn = aws_ecs_cluster.this.arn
   image_tag   = var.image_tag
   cpu         = each.value.cpu
@@ -235,13 +239,17 @@ module "service" {
   register_in_namespace = true
 }
 
+# tflint cannot evaluate each.value in a for_each module call, so its tag check (see
+# .tflint-tags.hcl) cannot read the tags these resources get from the provider's
+# default_tags. They get them like every other resource; terraform test checks their
+# Service tag.
 module "worker" {
   source   = "../../modules/service"
   for_each = local.workers
 
   environment       = var.environment
   name              = each.key
-  service           = local.services[each.value.of].service
+  service           = local.services[each.value.of].service # tflint-ignore: aws_resource_missing_tags
   cluster_arn       = aws_ecs_cluster.this.arn
   create_repository = false
   repository_url    = module.service[each.value.of].repository_url
