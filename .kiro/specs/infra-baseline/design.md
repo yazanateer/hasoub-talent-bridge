@@ -275,6 +275,56 @@ CREATE EXTENSION IF NOT EXISTS vector;
   not ready within the health check grace period of 120 seconds is replaced by the
   previous task definition, and the Pipeline reports the failure.
 - Every task gets `GIT_SHA` and `APP_VERSION` from the image build.
+- *Implementation note (task 3.7):* `infra/modules/service` and
+  `infra/envs/dev/services.tf`. Two corrections and the details the design left open.
+  - **Correction: Workers have no health check.** A Worker (`python -m app.worker`)
+    serves no HTTP, so `/health/ready` cannot be checked inside it. ECS replaces a
+    Worker whose process exits, and the circuit breaker rolls a deploy back when new
+    Worker tasks keep stopping.
+  - **Correction: the interface takes an image tag, not an image.**
+    - The module creates the Service's ECR repository (immutable tags, scan on push,
+      the last 30 images kept); a Worker reuses its Service's repository.
+    - Terraform registers only the first task definition, tagged `bootstrap`. Each
+      deploy registers its own revision with the commit SHA (Pipeline), so the ECS
+      service ignores later `task_definition` changes, and `desired_count` changes
+      from env-stop and env-start.
+  - **Roles:**
+    - The execution role may pull only its own repository, write only its own log
+      group, and read only the parameters in that Service's `service_secrets` map,
+      decrypting through SSM only.
+    - The task role gets ECS Exec's `ssmmessages` actions plus the Service's own
+      statements:
+      - identity: the five Cognito admin calls on its pool;
+      - candidate: put, get and delete on objects in the CV bucket;
+      - application and ai-matching: send to their own queues;
+      - ai-matching: `bedrock:InvokeModel` on the three chosen models;
+      - every Service: `ses:SendEmail` and `ses:SendRawEmail` on the sender identity
+        and configuration set.
+    - Each Worker adds receive, delete, visibility change and attributes on its
+      Service's queues.
+    - A Bedrock id may be a cross-region inference profile (`eu.anthropic...`), so the
+      model is allowed in any region and the profile in this account.
+  - **Settings:** every Switch takes its cloud value, plus the settings the design's
+    list did not name:
+    - `TOKEN_NOTIFIER`, candidate's and application's `NOTIFIER`, and job's
+      `THREAD_NOTIFIER` are `email`;
+    - candidate's `CANDIDATE_ACTIVITY_SOURCE_KIND` and job's two count sources are
+      `http`;
+    - `SCHEDULING_ORGANIZER_EMAIL` is the sender address;
+    - job's `PUBLIC_JOBS_TRUSTED_PROXY_HOPS` is 2, because `X-Forwarded-For` arrives
+      as "viewer, CloudFront".
+  - **Checked:** each Service's `create_app()`, which runs every start-up check,
+    succeeds with exactly these values and dummy secrets. With the SSM placeholder in
+    the secrets, each one refuses to start and names a setting.
+  - **Other details:**
+    - Tasks run on X86_64, because CI builds the images on x86 runners.
+    - They get a public IP (network note).
+    - `linuxParameters.initProcessEnabled` is on, for ECS Exec.
+    - Target groups check `/health/ready` every 15 seconds.
+    - `envs/dev` holds the cluster (Container Insights off, for cost) and the module
+      calls the Services need. The rest of `envs/dev` comes with tasks 3.8 to 3.11.
+    - `public_origin` is an input until the edge module provides the CloudFront
+      address (3.8).
 - **Interface:** the module's inputs.
 
 ```hcl
