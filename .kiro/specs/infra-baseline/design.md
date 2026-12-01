@@ -1042,6 +1042,29 @@ class AuthProvider(Protocol):
     `no-cache` on `index.html` is first seen on a real run, and the `/*` invalidation
     covers it either way.
 
+- *Implementation note (task 4.4):* `.github/workflows/rollback.yml`, which runs
+  `deploy-service.sh <service> <image tag> --rollback`. The rollback is a mode of the
+  deployment script, so it has the same rollout rules, the same Worker handling and the
+  same cleanup, and the script's tests cover both (21 more checks).
+  - **What it does differently:** it checks that the tag exists in ECR and, if not, lists
+    the latest tags and stops before registering anything; it runs no migration; it
+    records the tag as what runs (2.8). It does not apply the newer-commit guard: going
+    back is the point.
+  - **The database is not rolled back, by decision.** `alembic upgrade head` with an older
+    image would fail on a revision it does not know, and a downgrade can destroy data. The
+    older code has to work with the newer schema, which is why each migration should be
+    compatible with the previous release. The workflow says so in its log.
+  - **Same queue as the Service's deployments** (`deploy-<service>`), never cancelled, so
+    a rollback and a deployment of one Service never overlap. GitHub keeps one waiting run
+    per queue: a rollback waiting behind a running deployment can be replaced by a newer
+    deployment, so the operator checks that it ran.
+  - **No approval step.** It is the way out of a bad version and only someone who can run
+    workflows can start it. A rollback is not recorded as "newer": the next deployment of
+    a commit newer than the recorded tag goes ahead, which is the fix being deployed.
+  - **Not covered:** the SPA has no rollback workflow (the task and requirement 2.6 name
+    Services); its bucket keeps earlier versions of each file for 30 days, so a previous
+    `index.html` can be restored by hand. *Not verified here:* it needs AWS.
+
 ### Monitoring and error tracking
 
 - **Responsibility:** tell the named people when something is down or failing, and help

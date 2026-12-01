@@ -180,6 +180,12 @@ JSON
   "logs get-log-events")
     jq -cn '{events:[{message:"INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, add column"},{message:"sqlalchemy.exc.OperationalError: could not connect to postgresql+asyncpg://identity_svc:hunter2@db.internal:5432/identity"}]}'
     ;;
+  "ecr describe-images")
+    if [[ "${ARGS[*]}" == *"--image-ids"* ]]; then
+      [ "${STUB_NO_IMAGE:-0}" = 1 ] && exit 254 || exit 0
+    fi
+    printf 'abc1234\tdef5678\n'
+    ;;
   "ssm get-parameter")
     if [ -z "${STUB_RUNNING:-}" ]; then
       echo "ParameterNotFound" >&2
@@ -281,6 +287,49 @@ run_deploy missing STUB_MISSING=1
 [ "$(status_of missing)" != 0 ]; check "a missing ECS service is refused" $?
 has "$work/missing.out" "Apply the infrastructure first"; check "a missing ECS service says what to do" $?
 lacks "$work/missing.calls" "register-task-definition"; check "a missing ECS service registers nothing" $?
+
+# --- deploy-service.sh --rollback ---------------------------------------------------
+run_rollback() { # run_rollback <name> [VAR=value ...]: rolls identity back to oldtag1234
+  local name="$1"
+  shift
+  rm -f "$stub_dir"/calls.log "$stub_dir"/latest.* "$stub_dir"/counter "$stub_dir"/register.*
+  env "$@" STUB_DIR="$stub_dir" PATH="$stub_dir/bin:$PATH" \
+    ROLLOUT_TIMEOUT_SECONDS=0 ROLLOUT_INTERVAL_SECONDS=0 \
+    "$here/deploy-service.sh" identity oldtag1234 --rollback >"$work/$name.out" 2>&1
+  echo $? >"$work/$name.status"
+  cp "$stub_dir/calls.log" "$work/$name.calls" 2>/dev/null || : >"$work/$name.calls"
+}
+
+run_rollback back STUB_WORKER=1 STUB_RUNNING=abcdef1234567
+[ "$(status_of back)" = 0 ]; check "a rollback to an earlier image succeeds" $?
+has "$work/back.calls" "ecr describe-images --repository-name hasoub-dev/identity --image-ids imageTag=oldtag1234"; check "a rollback checks the image exists" $?
+lacks "$work/back.calls" "ecs run-task"; check "a rollback runs no migration" $?
+has "$work/back.out" "The database stays at its current revision"; check "a rollback says the database is left alone" $?
+has "$work/back.out" "from abcdef1234567 to oldtag1234"; check "a rollback says what it moves from and to" $?
+[ "$(jq -r '.containerDefinitions[0].image' "$stub_dir/register.hasoub-dev-identity.json")" = "111111111111.dkr.ecr.eu-central-1.amazonaws.com/hasoub-dev/identity:oldtag1234" ]; check "the revision carries the earlier image" $?
+has "$work/back.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity "; check "a rollback updates the Service" $?
+has "$work/back.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity-worker"; check "a rollback moves the Worker too" $?
+has "$work/back.calls" "ssm put-parameter --name /hasoub/dev/deployed/identity --value oldtag1234"; check "a rollback records the tag as what runs" $?
+lacks "$work/back.calls" "deregister-task-definition"; check "a good rollback deregisters nothing" $?
+has "$work/back.calls" "ecs describe-services"; check "a rollback waits for its rollout" $?
+
+run_rollback noimage STUB_NO_IMAGE=1
+[ "$(status_of noimage)" != 0 ]; check "a rollback to a tag that does not exist fails" $?
+has "$work/noimage.out" "No image tagged oldtag1234"; check "a missing image is named" $?
+has "$work/noimage.out" "abc1234"; check "the latest tags are listed" $?
+lacks "$work/noimage.calls" "register-task-definition"; check "nothing is registered for a missing image" $?
+lacks "$work/noimage.calls" "update-service"; check "nothing is updated for a missing image" $?
+
+run_rollback badroll STUB_FAIL_SERVICE=hasoub-dev-identity
+[ "$(status_of badroll)" != 0 ]; check "a rollback that does not become ready fails" $?
+has "$work/badroll.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; check "a failed rollback deregisters its revision" $?
+lacks "$work/badroll.calls" "put-parameter"; check "a failed rollback records nothing" $?
+
+run_deploy plainagain
+lacks "$work/plainagain.calls" "ecr describe-images"; check "a deployment does not look for the image: the workflow just pushed it" $?
+
+PATH="$stub_dir/bin:$PATH" STUB_DIR="$stub_dir" "$here/deploy-service.sh" identity abc --sideways >/dev/null 2>&1
+[ $? -eq 2 ]; check "an unknown option is refused" $?
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures check(s) failed"

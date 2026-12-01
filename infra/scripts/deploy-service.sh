@@ -2,7 +2,8 @@
 # Rolls one Service out to the Environment (infra-baseline 4.2; requirements 2.1, 2.4,
 # 2.5, 2.7, 2.8, 5.4). The image is already in ECR, tagged with the commit.
 #
-#   deploy-service.sh <service> <commit sha>        service: identity, candidate, ...
+#   deploy-service.sh <service> <commit sha>                 service: identity, candidate, ...
+#   deploy-service.sh <service> <image tag> --rollback       an earlier image, no migration
 #
 # In order:
 #   1. register a task definition revision with the new image, copied from the family's
@@ -15,6 +16,12 @@
 #   4. do the same for the Service's Worker, if it has one (same image, own command);
 #   5. write the commit to /hasoub/<env>/deployed/<service> (2.8).
 #
+# With --rollback (infra-baseline 4.4; requirement 2.6) the image is one already in ECR,
+# named by its tag (a commit). Nothing is built and step 2 is skipped: the database stays
+# at the revision the newer code migrated it to, and downgrading it is never automatic,
+# because it can destroy data. The older code has to work with that schema. Otherwise the
+# steps and the failure handling are the same, and the tag is recorded as what runs.
+#
 # A revision this run registered and that did not roll out is deregistered, so the
 # scheduler (which runs a family's latest active revision) never runs a broken image.
 # Nothing it prints holds a secret: task definitions are never printed, and a database
@@ -25,8 +32,16 @@
 # the wait for a rollout.
 set -Eeuo pipefail
 
-service="${1:?usage: deploy-service.sh <service> <commit sha>}"
-sha="${2:?missing commit sha}"
+service="${1:?usage: deploy-service.sh <service> <commit sha> | <service> <image tag> --rollback}"
+sha="${2:?missing commit sha or image tag}"
+case "${3:-deploy}" in
+  deploy) rollback=false ;;
+  --rollback) rollback=true ;;
+  *)
+    echo "usage: deploy-service.sh <service> <commit sha> | <service> <image tag> --rollback" >&2
+    exit 2
+    ;;
+esac
 env_name="${DEPLOY_ENV:-dev}"
 cluster="hasoub-$env_name"
 ecs_name="hasoub-$env_name-$service"
@@ -60,6 +75,19 @@ redact() {
 repository_uri="$(aws ecr describe-repositories --repository-names "hasoub-$env_name/$service" \
   --query 'repositories[0].repositoryUri' --output text)"
 image="$repository_uri:$sha"
+
+if [ "$rollback" = true ]; then
+  if ! aws ecr describe-images --repository-name "hasoub-$env_name/$service" --image-ids "imageTag=$sha" >/dev/null 2>&1; then
+    echo "::group::The latest images of $service"
+    aws ecr describe-images --repository-name "hasoub-$env_name/$service" \
+      --query 'sort_by(imageDetails, &imagePushedAt)[-8:].imageTags[0]' --output text 2>/dev/null || true
+    echo "::endgroup::"
+    fail "No image tagged $sha in hasoub-$env_name/$service. A rollback does not build; name a tag that was deployed before."
+  fi
+  running="$(aws ssm get-parameter --name "/hasoub/$env_name/deployed/$service" \
+    --query 'Parameter.Value' --output text 2>/dev/null || true)"
+  echo "Rolling $service back from ${running:-an unknown commit} to $sha." >&2
+fi
 
 described="$(aws ecs describe-services --cluster "$cluster" --services "$ecs_name" "$ecs_name-worker" --output json)"
 if [ "$(jq -r --arg n "$ecs_name" '[.services[] | select(.serviceName == $n and .status == "ACTIVE")] | length' <<<"$described")" != "1" ]; then
@@ -162,7 +190,11 @@ roll_out() {
 
 main_arn="$(register_revision "$ecs_name")"
 pending+=("$main_arn")
-run_migration "$main_arn"
+if [ "$rollback" = true ]; then
+  echo "::notice title=No migration::The database stays at its current revision. The older code has to work with it."
+else
+  run_migration "$main_arn"
+fi
 roll_out "$ecs_name" "$main_arn"
 pending=()
 
@@ -178,7 +210,15 @@ fi
 
 aws ssm put-parameter --name "/hasoub/$env_name/deployed/$service" --value "$sha" \
   --type String --overwrite >/dev/null
-echo "::notice title=Deployed $service::${sha:0:7} is running in $env_name."
+if [ "$rollback" = true ]; then
+  echo "::notice title=Rolled back $service::${sha:0:7} is running in $env_name."
+else
+  echo "::notice title=Deployed $service::${sha:0:7} is running in $env_name."
+fi
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  echo "- **$service**: \`${sha:0:7}\` is running in $env_name" >>"$GITHUB_STEP_SUMMARY"
+  if [ "$rollback" = true ]; then
+    echo "- **$service**: rolled back to \`${sha:0:7}\` in $env_name" >>"$GITHUB_STEP_SUMMARY"
+  else
+    echo "- **$service**: \`${sha:0:7}\` is running in $env_name" >>"$GITHUB_STEP_SUMMARY"
+  fi
 fi
