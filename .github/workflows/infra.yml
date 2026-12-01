@@ -221,7 +221,11 @@ jobs:
       - name: terraform plan
         id: plan
         working-directory: infra/envs/dev
-        run: terraform plan -input=false -no-color -refresh=false -lock=false | tee "$RUNNER_TEMP/plan.txt"
+        # No `shell:` means `bash -e {0}`, without pipefail: without it a failed plan would
+        # take tee's exit status and the check would be green.
+        run: |
+          set -o pipefail
+          terraform plan -input=false -no-color -refresh=false -lock=false | tee "$RUNNER_TEMP/plan.txt"
       - name: comment on the pull request
         if: always() && steps.plan.outcome != 'skipped'
         env:
