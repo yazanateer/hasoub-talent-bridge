@@ -108,8 +108,14 @@ variable "security_group_id" {
   type        = string
 }
 
+variable "register_in_namespace" {
+  description = "Whether to register in the Cloud Map namespace so other services can reach this one by name. True for a Service, false for a Worker."
+  type        = bool
+  default     = false
+}
+
 variable "namespace_id" {
-  description = "Cloud Map namespace a Service registers in. Null for a Worker."
+  description = "Cloud Map namespace a Service registers in. Required when register_in_namespace is true; null for a Worker."
   type        = string
   default     = null
 }

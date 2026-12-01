@@ -7,6 +7,12 @@
 # default_tags.
 
 mock_provider "aws" {
+  mock_data "aws_iam_policy_document" {
+    defaults = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
   mock_data "aws_availability_zones" {
     defaults = {
       names = ["eu-central-1a", "eu-central-1b", "eu-central-1c"]
@@ -34,6 +40,12 @@ mock_provider "aws" {
 
 mock_provider "aws" {
   alias = "us_east_1"
+
+  mock_data "aws_iam_policy_document" {
+    defaults = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
 }
 
 # The documented inputs, as terraform.tfvars.example lists them (1.1).

@@ -239,9 +239,18 @@ resource "aws_ecs_task_definition" "this" {
 # --- Registration -----------------------------------------------------------------
 
 resource "aws_service_discovery_service" "this" {
-  count = var.namespace_id == null ? 0 : 1
+  # Counted on a flag, never on namespace_id: the id of a namespace created in the same
+  # apply is unknown at plan time, and a count cannot depend on it.
+  count = var.register_in_namespace ? 1 : 0
 
   name = var.name
+
+  lifecycle {
+    precondition {
+      condition     = var.namespace_id != null
+      error_message = "register_in_namespace needs namespace_id."
+    }
+  }
 
   dns_config {
     namespace_id   = var.namespace_id

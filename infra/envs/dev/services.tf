@@ -231,6 +231,8 @@ module "service" {
   security_group_id = module.network.task_security_group_id
   namespace_id      = module.network.namespace_id
   target_group_arn  = module.edge.target_group_arns[each.value.public_route]
+
+  register_in_namespace = true
 }
 
 module "worker" {

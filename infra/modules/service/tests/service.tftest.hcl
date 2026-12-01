@@ -2,6 +2,12 @@
 # (infra-baseline 3.11; requirements 1.6, 5.2, 5.7).
 
 mock_provider "aws" {
+  mock_data "aws_iam_policy_document" {
+    defaults = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
   mock_data "aws_region" {
     defaults = {
       region = "eu-central-1"
@@ -10,16 +16,17 @@ mock_provider "aws" {
 }
 
 variables {
-  environment         = "dev"
-  name                = "candidate"
-  service             = "candidate-service"
-  cluster_arn         = "arn:aws:ecs:eu-central-1:111111111111:cluster/hasoub-dev"
-  port                = 8000
-  subnet_ids          = ["subnet-a", "subnet-b"]
-  security_group_id   = "sg-tasks"
-  namespace_id        = "ns-1"
-  target_group_arn    = "arn:aws:elasticloadbalancing:eu-central-1:111111111111:targetgroup/hasoub-dev-candidate/abc"
-  secrets_kms_key_arn = "arn:aws:kms:eu-central-1:111111111111:key/secrets"
+  environment           = "dev"
+  name                  = "candidate"
+  service               = "candidate-service"
+  cluster_arn           = "arn:aws:ecs:eu-central-1:111111111111:cluster/hasoub-dev"
+  port                  = 8000
+  subnet_ids            = ["subnet-a", "subnet-b"]
+  security_group_id     = "sg-tasks"
+  namespace_id          = "ns-1"
+  register_in_namespace = true
+  target_group_arn      = "arn:aws:elasticloadbalancing:eu-central-1:111111111111:targetgroup/hasoub-dev-candidate/abc"
+  secrets_kms_key_arn   = "arn:aws:kms:eu-central-1:111111111111:key/secrets"
 
   environment_variables = {
     APP_ENV = "aws-dev"
@@ -66,15 +73,16 @@ run "a_worker_reuses_its_services_image_and_registers_nowhere" {
   command = apply
 
   variables {
-    name              = "application-worker"
-    service           = "application-service"
-    port              = null
-    namespace_id      = null
-    target_group_arn  = null
-    create_repository = false
-    repository_url    = "111111111111.dkr.ecr.eu-central-1.amazonaws.com/hasoub-dev/application"
-    repository_arn    = "arn:aws:ecr:eu-central-1:111111111111:repository/hasoub-dev/application"
-    command           = ["python", "-m", "app.worker"]
+    name                  = "application-worker"
+    service               = "application-service"
+    port                  = null
+    namespace_id          = null
+    register_in_namespace = false
+    target_group_arn      = null
+    create_repository     = false
+    repository_url        = "111111111111.dkr.ecr.eu-central-1.amazonaws.com/hasoub-dev/application"
+    repository_arn        = "arn:aws:ecr:eu-central-1:111111111111:repository/hasoub-dev/application"
+    command               = ["python", "-m", "app.worker"]
   }
 
   assert {

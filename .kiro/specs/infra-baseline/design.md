@@ -156,6 +156,13 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
     `envs/dev`, with its modules evaluated in place. That rule reads the provider's
     `default_tags`, and requires `Environment`, `Repository` and `ManagedBy` on every
     resource type that supports tags.
+  - **Correction: the service module registers in Cloud Map on a flag
+    (`register_in_namespace`), not on `namespace_id == null`.** The first CI run of
+    the new `envs/dev` test failed with "Invalid count argument": a namespace created
+    in the same apply has an id that is unknown at plan time, and a `count` cannot
+    depend on it. The same failure would have stopped the first real `terraform plan`
+    of a fresh environment, which `validate` cannot show. `namespace_id` stays as the
+    value and a `precondition` requires it when the flag is true.
   - **`terraform test` with mocked providers** (the CI step `terraform test`, on every
     directory with a `tests/` folder; no AWS access):
     - `envs/dev/tests` applies the whole Environment from the documented inputs. It
