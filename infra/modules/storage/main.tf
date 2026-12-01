@@ -14,6 +14,10 @@ locals {
 
 resource "aws_s3_bucket" "cv" {
   bucket = "${local.name}-cvs-${data.aws_caller_identity.current.account_id}"
+
+  tags = {
+    Service = "candidate-service"
+  }
 }
 
 resource "aws_s3_bucket_ownership_controls" "cv" {

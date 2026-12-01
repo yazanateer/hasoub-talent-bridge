@@ -47,6 +47,10 @@ resource "aws_cognito_user_pool" "this" {
       priority = 1
     }
   }
+
+  tags = {
+    Service = "identity-service"
+  }
 }
 
 resource "aws_cognito_user_group" "role" {

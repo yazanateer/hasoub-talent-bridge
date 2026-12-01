@@ -143,7 +143,7 @@ Conventions for every task:
   - [x] 3.10 Monitoring and budget
     - `infra/modules/monitoring/`: SNS topic with the email inputs; alarms for healthy count, 5xx rate, DLQ messages, RDS backup failure; the Route 53 health check on the Public_Origin; the AWS Budgets alert at 80 percent. Each alarm description names the Environment, the Service and its log group link.
     - _Requirements: 7.1, 7.2, 7.5, 7.6, 3.12, NFR 3.2_
-  - [ ] 3.11 The `dev` Environment
+  - [x] 3.11 The `dev` Environment
     - `infra/envs/dev/`: the module calls, the documented inputs, `default_tags` and the `Service` tag, the S3 backend with `use_lockfile`.
     - `terraform test` with mocked providers: every resource carries the three tags; no output holds a credential.
     - _Requirements: 1.1, 1.6, 1.7, NFR 1.2_

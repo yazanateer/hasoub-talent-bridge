@@ -136,6 +136,50 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
   written to SSM by a Platform_Maintainer (see Secrets), never by Terraform.
 - **Depends on:** Terraform 1.10 or later, the `hashicorp/aws` provider `~> 6.0`,
   `tflint`.
+- *Implementation note (task 3.11):* `infra/envs/dev` is complete.
+  - **State:** the `s3` backend block holds only `key`, `encrypt` and
+    `use_lockfile = true`. The bucket and region come from
+    `terraform init -backend-config=...`, so no account-specific name is in the
+    repository (1.7).
+  - **Inputs** (1.1): `terraform.tfvars.example` lists every input with an example
+    and the Open Question it answers, and `envs/dev/README.md` gives the apply steps.
+    Terraform 1.11 or later is required there, for the secrets module's write-only
+    attributes.
+  - **Tags** (1.6): the `Service` tag is set on every resource that belongs to one
+    Service: the service module's resources, the queues, the secrets (`shared` for
+    the shared keys), the CV bucket (candidate-service) and the Cognito pool
+    (identity-service).
+  - **Correction: the three tags are checked by `tflint`, not by `terraform test`.**
+    A mocked provider does not run the AWS provider's merge of `default_tags` into
+    `tags_all`, so a test cannot see them. The CI step `tflint tags` runs the AWS
+    ruleset's `aws_resource_missing_tags` rule with `infra/.tflint-tags.hcl` on
+    `envs/dev`, with its modules evaluated in place. That rule reads the provider's
+    `default_tags`, and requires `Environment`, `Repository` and `ManagedBy` on every
+    resource type that supports tags. *Limit found by CI:* tflint cannot evaluate
+    `each.value` in a `for_each` module call, so it reports every taggable resource of
+    `module.service` and `module.worker` as untagged; those two calls carry a
+    `tflint-ignore` for this rule, and their resources are checked for the `Service`
+    tag by `terraform test`. They get the other three tags from the provider's
+    `default_tags` like every other resource.
+  - **Correction: the service module registers in Cloud Map on a flag
+    (`register_in_namespace`), not on `namespace_id == null`.** The first CI run of
+    the new `envs/dev` test failed with "Invalid count argument": a namespace created
+    in the same apply has an id that is unknown at plan time, and a `count` cannot
+    depend on it. The same failure would have stopped the first real `terraform plan`
+    of a fresh environment, which `validate` cannot show. `namespace_id` stays as the
+    value and a `precondition` requires it when the flag is true.
+  - **`terraform test` with mocked providers** (the CI step `terraform test`, on every
+    directory with a `tests/` folder; no AWS access):
+    - `envs/dev/tests` applies the whole Environment from the documented inputs. It
+      checks five image repositories and an https Public_Origin, that
+      `parameter_names` holds exactly the 20 paths under `/hasoub/dev/`, and that no
+      output carries the secret store's placeholder or a password.
+    - `modules/service/tests` checks:
+      - a Service tags every resource with its Service, runs with ECS Exec and the
+        circuit breaker, registers in its target group, and receives secrets as SSM
+        references only;
+      - a Worker creates no repository, no Cloud Map name and no load balancer
+        registration, and overrides the command.
 - *Implementation note (task 3.1):* `infra/bootstrap` holds the state bucket (versioned,
   its own KMS key with rotation, public access blocked, bucket-owner ownership, TLS only,
   earlier versions kept 90 days, `prevent_destroy`) and the GitHub OIDC provider (or the
