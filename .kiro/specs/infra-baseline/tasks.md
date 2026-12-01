@@ -149,7 +149,7 @@ Conventions for every task:
     - _Requirements: 1.1, 1.6, 1.7, NFR 1.2_
 
 - [ ] 4. Pipeline
-  - [ ] 4.1 Infrastructure workflow
+  - [x] 4.1 Infrastructure workflow
     - `.github/workflows/infra.yml`: on pull requests, plan posted on the pull request; on `main`, apply after approval in the `dev` environment; weekly `plan -detailed-exitcode` that fails on drift.
     - _Requirements: 1.2, 1.4, 1.7_
   - [ ] 4.2 Service deployment

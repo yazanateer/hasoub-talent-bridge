@@ -24,6 +24,23 @@ After the first apply, a Platform_Maintainer writes each SSM parameter listed in
 `infra/scripts/db-bootstrap.sql` (design: Database). Until then the Services refuse to
 start, naming the first parameter that still holds Terraform's placeholder.
 
+## Pipeline
+
+`.github/workflows/infra.yml` plans and applies this directory from GitHub, with no AWS
+key (requirement 1.7):
+
+- **Pull request:** a plan is posted as a comment. It is made from the state, without
+  refreshing, with a read-only role, so it shows what the change would do and cannot read
+  the Environment.
+- **Merge to `main`:** a plan with a refresh, then an apply of exactly that plan once a
+  reviewer approves it in the `dev` environment. **Run workflow** on `main` repeats it.
+- **Every Monday:** a plan with a refresh that fails the run when the Environment differs
+  from the code. It also fails when a merge has not been applied yet.
+
+Set it up with [`../../bootstrap/README.md`](../../bootstrap/README.md). The inputs come
+from the `TFVARS_DEV` repository variable, the same lines as `terraform.tfvars` without
+`region`.
+
 ## Tests
 
 ```bash
