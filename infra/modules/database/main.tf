@@ -1,4 +1,5 @@
-# The Environment's database (design: Database; requirements 3.5 to 3.9, 3.12).
+# The Environment's database (design: Database; requirements 3.5 to 3.9). Its backup
+# and failure events reach the alerts through the monitoring module (3.12).
 #
 # One PostgreSQL 17 instance. The five Service databases and roles are not created
 # here but by infra/scripts/db-bootstrap.sql, run once by a Platform_Maintainer, so no
@@ -65,13 +66,4 @@ resource "aws_db_instance" "this" {
   deletion_protection       = true
   skip_final_snapshot       = false
   final_snapshot_identifier = "${local.name}-final"
-}
-
-# Backup and failure events to the monitoring topic (requirement 3.12).
-resource "aws_db_event_subscription" "this" {
-  name             = "${local.name}-database"
-  sns_topic        = var.event_topic_arn
-  source_type      = "db-instance"
-  source_ids       = [aws_db_instance.this.identifier]
-  event_categories = ["backup", "failure"]
 }

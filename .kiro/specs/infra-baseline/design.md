@@ -904,6 +904,46 @@ class AuthProvider(Protocol):
 - Private data stays out (7.4, NFR 1.3): the Services already log ids rather than
   bodies (for example the Assistant's request logging); the Integration_Checks scan
   the run's log groups for the invented marker values they use (see Testing).
+- *Implementation note (task 3.10):* `infra/modules/monitoring`, plus
+  `envs/dev/monitoring.tf` and `envs/dev/uptime.tf`.
+  - **The uptime check is not in the module.** Route 53 publishes health check
+    metrics in us-east-1 only, so its alarm and topic must be created there, through a
+    second `aws` provider. A module that declares a provider alias fails
+    `terraform validate` when CI validates it alone (hashicorp/terraform#28490, still
+    open). So the health check, its alarm and a second topic `...-alerts-uptime` are
+    in `envs/dev/uptime.tf`, which owns both providers. Each address therefore confirms
+    two subscriptions.
+  - **Backup alerts (the open point of the task 3.3 note) use EventBridge, not the RDS
+    event subscription.**
+    - An event rule takes this instance's events in the `backup` category except
+      `RDS-EVENT-0001` and `RDS-EVENT-0002` (the daily "started" and "finished"
+      notices), plus every `failure` event, and sends one line with the event id and
+      message to the topic.
+    - The database module's subscription and its `event_topic_arn` input are removed.
+    - The database's subnet group now uses the private subnets of task 3.8; the tasks
+      still reach it inside the VPC.
+  - **Alarms:**
+    - **Healthy target count:** each Service with a public route alarms when its
+      count falls below 1 for 3 minutes. Missing data counts as unhealthy.
+    - **5xx share:** each such Service also alarms when `HTTPCode_Target_5XX_Count /
+      RequestCount` stays above 5% for two 5-minute periods. A period with no
+      requests counts as 0%.
+    - **DLQ:** each DLQ alarms on any visible message, linking the log group of the
+      Worker that consumed the queue.
+    - **Descriptions:** each names `<env> / <service>` and carries a console link to
+      the log group (7.6).
+    - **Workers:** they have no alarm of their own. A Worker that keeps failing shows
+      as DLQ messages. A Worker that is not running at all is not detected, since
+      ECS's running-task metric needs Container Insights, which is off for cost. That
+      is a known gap.
+  - **The topic** has a policy that lets CloudWatch, EventBridge and Budgets publish
+    for this account only. It is not KMS-encrypted: an alert carries names, ids and
+    counts only, and AWS's managed SNS key cannot be used by CloudWatch.
+  - **The budget** covers the whole account's monthly cost and alerts at 80% of
+    `budget_monthly_usd` (actual cost). Filtering by the `Environment` tag would need
+    the tag activated as a cost allocation tag first, by hand in the billing console.
+  - `envs/dev` gains the `alert_emails` and `budget_monthly_usd` inputs (Open
+    Questions 8 and 1), and now calls the database module.
 
 ### Integration_Checks
 

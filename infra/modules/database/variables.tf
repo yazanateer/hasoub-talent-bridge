@@ -4,7 +4,7 @@ variable "environment" {
 }
 
 variable "subnet_ids" {
-  description = "Subnets of the database subnet group (the network module's public subnets; the instance is still not publicly accessible)."
+  description = "Subnets of the database subnet group (the network module's private subnets)."
   type        = list(string)
 
   validation {
@@ -15,11 +15,6 @@ variable "subnet_ids" {
 
 variable "security_group_id" {
   description = "The network module's database security group (PostgreSQL from the tasks only)."
-  type        = string
-}
-
-variable "event_topic_arn" {
-  description = "SNS topic that receives the database's backup and failure events (the monitoring module's topic)."
   type        = string
 }
 
