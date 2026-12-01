@@ -195,11 +195,10 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
   cannot create IAM users or access keys, change itself, or remove the state bucket,
   its policy, versioning or encryption, or the state key. Its reach is bounded by who
   can assume it: `main` and the `dev` environment with its manual approval.
-  *Open point for the pipeline task:* `infra.yml` above plans on every pull request,
-  but a pull request cannot assume a role that trusts only `main` and `dev`. Either a
-  second, read-only plan role trusting this repository's pull requests (read access to
-  the Environment and the state, the state lock), or plans only after merge. To be
-  decided with the pipeline task. Task 3.1's `infra.yml` runs `fmt -check -recursive`,
+  *Decided in task 4.1:* a pull request cannot assume a role that trusts only `main`
+  and `dev`, so bootstrap also creates a second, read-only role,
+  `hasoub-<environment>-github-plan`, that only this repository's pull requests can
+  assume (see the Pipeline note). Task 3.1's `infra.yml` runs `fmt -check -recursive`,
   `validate` on every root module (`bootstrap` and each `envs/*`) and `tflint` with the
   AWS ruleset, with no AWS access; Terraform 1.17.1, tflint 0.65.0 and ruleset 0.50.0
   are pinned. The provider lock file is not committed yet: it is created by the first
@@ -920,6 +919,44 @@ class AuthProvider(Protocol):
   definition with the existing image and updates the service, with no build (2.6).
 - Pipeline output never prints a parameter value: values are read only inside the
   tasks, and the workflows mask any value they handle (5.4).
+
+- *Implementation note (task 4.1):* `.github/workflows/infra.yml` has five pipeline
+  jobs beside the checks. `settings` reads the repository variables and, while any is
+  missing, the others are skipped with a notice, so the checks stay green before the
+  bootstrap is applied.
+  - **Pull request** (`plan`): posts the plan as one comment, updated on each push. It
+    assumes the read-only plan role and runs `terraform plan -refresh=false -lock=false`.
+    **Decision:** no refresh, because refreshing the SSM parameters needs `kms:Decrypt` on
+    the secrets key, which would let a pull request read a secret. The plan role can read
+    the state (`envs/*`), decrypt the state key and describe availability zones, and
+    nothing else. **Consequence for requirement 1.4:** a change made by hand is not in a
+    pull request's plan; it is in the plan on `main` and in the weekly one, which refresh.
+    A pull request from this repository can change the workflow and so use the plan role:
+    it can read the state, which holds no secret value by design (write-only secrets, the
+    RDS-managed password), and nothing else. Forks and Dependabot are excluded.
+  - **`main`** (`plan-main`, `apply`): a plan with a refresh and `-detailed-exitcode`,
+    saved with the provider lock file as an artifact kept one day; `apply` runs in the
+    `dev` environment, so it waits for a reviewer, and applies that file. Terraform
+    refuses a plan the state has moved on from. One concurrency group,
+    `infra-dev-environment`, never cancelled, serialises plan, apply and drift. The
+    apply job first checks that `dev` has a required reviewer and stops if it has none:
+    an environment that does not exist is created without reviewers by the first job
+    that names it. If the workflow cannot read the rule, it warns.
+  - **Monday 05:00 UTC** (`drift`): a plan with a refresh; exit code 2 fails the run and
+    the summary says it is either a change by hand or a merge not yet applied. GitHub
+    emails the failure to whoever last edited the cron line. There is no other alert.
+  - **Inputs:** the `TFVARS_DEV` repository variable holds `terraform.tfvars` without
+    `region`; `ci-inputs.sh` writes it to the ignored `ci.auto.tfvars` and asks GitHub to
+    mask every e-mail address in it, and `render-plan.sh` replaces every e-mail address
+    in a plan with `<email>` before it is commented, because the alert addresses are
+    personal data. The variables are repository variables, not `dev` environment
+    variables, because the plan jobs do not run in that environment. Both scripts are
+    tested by `test-pipeline-scripts.sh` in the checks.
+  - **Not verified here:** the jobs need an AWS account, so they first run after the
+    bootstrap is applied and the variables are set. The YAML parses and the scripts are
+    tested. *Open points:* the provider lock file is still not committed (the plan job's
+    artifact carries it so plan and apply use the same providers); `apply` assumes the
+    deploy role without a second factor beyond the reviewer's approval.
 
 ### Monitoring and error tracking
 

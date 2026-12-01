@@ -1,5 +1,7 @@
-# Set these as variables of the GitHub `dev` environment (not secrets, and not
-# committed: the role ARN holds the account id, requirement 1.7).
+# Set these as repository variables of GitHub Actions (not secrets, and not committed:
+# the role ARNs hold the account id, requirement 1.7). They are repository variables, not
+# variables of the `dev` environment, because the plan jobs do not run in that
+# environment.
 
 output "state_bucket_name" {
   description = "TF_STATE_BUCKET: the bucket envs/dev keeps its state in."
@@ -14,6 +16,11 @@ output "state_kms_key_arn" {
 output "github_deploy_role_arn" {
   description = "AWS_ROLE_ARN: the role the workflows assume through OIDC."
   value       = aws_iam_role.github_deploy.arn
+}
+
+output "github_plan_role_arn" {
+  description = "AWS_PLAN_ROLE_ARN: the read-only role a pull request's plan assumes."
+  value       = aws_iam_role.github_plan.arn
 }
 
 output "region" {
