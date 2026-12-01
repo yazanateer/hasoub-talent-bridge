@@ -66,6 +66,20 @@ commit_change backend/.python-version
 "$here/changed-services.sh" named "job,billing" >/dev/null 2>&1
 [ $? -eq 2 ]; check "an unknown name is refused" $?
 
+# The SPA.
+[ "$("$here/changed-services.sh" named spa)" = '[]' ]; check "naming only the SPA names no Service" $?
+[ "$("$here/changed-services.sh" named "job,spa")" = '["job"]' ]; check "the SPA is not a Service in the array" $?
+[ "$("$here/changed-services.sh" spa-named "job,spa")" = true ]; check "naming the SPA selects it" $?
+[ "$("$here/changed-services.sh" spa-named all)" = true ]; check "'all' includes the SPA" $?
+[ "$("$here/changed-services.sh" spa-named job)" = false ]; check "naming a Service does not select the SPA" $?
+git reset -q --hard "$base"
+commit_change frontend/src/App.tsx
+[ "$("$here/changed-services.sh" spa-changed "$base" "$(git rev-parse HEAD)")" = true ]; check "a change under frontend/ selects the SPA" $?
+[ "$(changed)" = '[]' ]; check "a change to the SPA selects no Service" $?
+git reset -q --hard "$base"
+commit_change frontend/src/App.test.tsx frontend/src/test/setup.ts frontend/README.md backend/services/job-service/app/main.py
+[ "$("$here/changed-services.sh" spa-changed "$base" "$(git rev-parse HEAD)")" = false ]; check "SPA tests and Markdown select nothing, nor does a Service" $?
+
 # --- running-newer.sh: still inside the temporary repository ----------------------
 # History: base, then "older" and "newer" on top of it. HEAD is "newer".
 git reset -q --hard "$base"

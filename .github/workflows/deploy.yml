@@ -1,14 +1,16 @@
 name: Deploy
 
-# Deploys the Services a merge changed, one Service at a time (infra-baseline 4.2;
-# requirements 2.1, 2.4, 2.5, 2.7, 2.8, 5.4). Task 4.3 adds the SPA to this file.
+# Deploys the Services a merge changed, one Service at a time, and the SPA when it
+# changed (infra-baseline 4.2, 4.3; requirements 2.1, 2.2, 2.4, 2.5, 2.7, 2.8, 5.4, 6.6).
 #
 #   push to main  After CI finishes green on main, the Services the commit changed are
-#                 built, migrated and rolled out. The rules for "changed" are the
-#                 ones ci.yml uses (infra/scripts/changed-services.sh).
-#   manual        Run workflow on main with the Services to deploy, or "all". The first
-#                 deployment after the infrastructure is applied needs this: the
-#                 Services start from a placeholder image that does not exist.
+#                 built, migrated and rolled out, and a change under frontend/ is built,
+#                 scanned and published. The rules for "changed" are the ones ci.yml
+#                 uses (infra/scripts/changed-services.sh).
+#   manual        Run workflow on main with the Services to deploy, "spa", or "all". The
+#                 first deployment after the infrastructure is applied needs this: the
+#                 Services start from a placeholder image that does not exist, and the
+#                 SPA bucket is empty.
 #
 # Each Service has its own job and its own queue (concurrency), so one failing or slow
 # Service never holds back or endangers another (2.7). A deployment never moves a
@@ -26,7 +28,7 @@ on:
   workflow_dispatch:
     inputs:
       services:
-        description: "Services to deploy: identity, candidate, job, application, ai-matching (comma separated), or all"
+        description: "What to deploy: identity, candidate, job, application, ai-matching, spa (comma separated), or all"
         required: true
         default: all
 
@@ -74,6 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       services: ${{ steps.pick.outputs.services }}
+      spa: ${{ steps.pick.outputs.spa }}
       sha: ${{ steps.pick.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
@@ -88,12 +91,15 @@ jobs:
           sha="$(git rev-parse HEAD)"
           if [ "$EVENT" = "workflow_dispatch" ]; then
             services="$(infra/scripts/changed-services.sh named "$NAMED")"
+            spa="$(infra/scripts/changed-services.sh spa-named "$NAMED")"
           else
             services="$(infra/scripts/changed-services.sh changed "$sha^" "$sha")"
+            spa="$(infra/scripts/changed-services.sh spa-changed "$sha^" "$sha")"
           fi
           echo "services=$services" >> "$GITHUB_OUTPUT"
+          echo "spa=$spa" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "Commit $sha: Services to deploy: $services"
+          echo "Commit $sha: Services to deploy: $services; SPA: $spa"
 
   deploy:
     name: deploy ${{ matrix.service }}
@@ -165,3 +171,68 @@ jobs:
       - name: Migrate and roll out
         if: steps.newer.outputs.skip != 'true'
         run: infra/scripts/deploy-service.sh "$SERVICE" "$SHA"
+
+  # The SPA (requirements 2.2, 6.6). No Service is redeployed. It is built with /api as
+  # its only API address and scanned before anything is uploaded.
+  deploy-spa:
+    name: deploy the SPA
+    needs: select
+    if: needs.select.outputs.spa == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-spa
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SHA: ${{ needs.select.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.select.outputs.sha }}
+          fetch-depth: 0
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: A newer commit may already be served
+        id: newer
+        run: |
+          if running="$(infra/scripts/running-newer.sh spa "$SHA")"; then
+            echo "::notice title=Skipped the SPA::${running:0:7} is already served, and is the same as or newer than ${SHA:0:7}."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.newer.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build with /api as the only API address
+        if: steps.newer.outputs.skip != 'true'
+        working-directory: frontend
+        env:
+          VITE_API_ORIGIN: /api
+          VITE_GIT_SHA: ${{ needs.select.outputs.sha }}
+          # Optional: the SPA's own Sentry project. Without it nothing is sent.
+          VITE_SENTRY_DSN: ${{ vars.SPA_SENTRY_DSN || 'disabled' }}
+        run: |
+          npm ci
+          npm run build
+      - name: No internal address or cloud identifier in the build
+        if: steps.newer.outputs.skip != 'true'
+        env:
+          DSN: ${{ vars.SPA_SENTRY_DSN }}
+        run: |
+          # The one address the build may hold besides /api is its Sentry host.
+          extra=""
+          case "$DSN" in
+            http*) extra="$(sed -E 's#^https?://([^@/]*@)?([^/:]+).*#\2#' <<<"$DSN")" ;;
+          esac
+          SPA_EXTRA_ALLOWED_HOSTS="$extra" infra/scripts/scan-spa.sh frontend/dist
+      - name: Publish and invalidate
+        if: steps.newer.outputs.skip != 'true'
+        run: infra/scripts/deploy-spa.sh frontend/dist "$SHA"
