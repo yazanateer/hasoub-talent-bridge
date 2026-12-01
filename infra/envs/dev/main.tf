@@ -1,7 +1,7 @@
 # The dev Environment (infra-baseline). This file holds the shared pieces the
-# Services use; services.tf runs them, edge.tf is the Public_Origin and scheduler.tf
-# the scheduled work. The database (which needs the monitoring topic), the
-# monitoring and the S3 backend come with tasks 3.10 and 3.11.
+# Services use; services.tf runs them, edge.tf is the Public_Origin, scheduler.tf the
+# scheduled work, monitoring.tf the database and the alerts, uptime.tf the
+# Public_Origin's health check. The S3 backend comes with task 3.11.
 
 data "aws_caller_identity" "current" {}
 

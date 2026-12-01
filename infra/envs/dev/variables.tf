@@ -46,3 +46,13 @@ variable "image_tag" {
   type        = string
   default     = "bootstrap"
 }
+
+variable "alert_emails" {
+  description = "Who receives the alerts (Open Question 8)."
+  type        = list(string)
+}
+
+variable "budget_monthly_usd" {
+  description = "Monthly budget the cost alert is measured against (Open Question 1)."
+  type        = number
+}
