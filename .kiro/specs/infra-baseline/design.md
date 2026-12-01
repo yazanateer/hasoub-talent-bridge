@@ -732,6 +732,30 @@ class AuthProvider(Protocol):
   refuses a queue consumed inside the service (exit 2) before sweeping, also when
   run by hand under `SWEEP_TRIGGER=local`. Nothing queued is lost either way: each
   sweep picks due rows from the database state again.
+- *Implementation note (task 3.9):* `infra/modules/scheduler`, called from
+  `envs/dev/scheduler.tf` with the three schedules of the table, in UTC.
+  - **"The current task definition" is the family's latest ACTIVE revision.**
+    Scheduler calls ECS `RunTask` through its universal target
+    (`aws-sdk:ecs:runTask`), with the task definition named by family only. `RunTask`
+    documents that a family without a revision runs the latest ACTIVE one, so no
+    schedule has to change on a deploy. Scheduler's own ECS target needs a
+    task-definition ARN, and does not document what a missing revision does.
+  - **Open point for the Pipeline task:** the latest ACTIVE revision is the one the
+    last deploy registered, even when that deploy rolled back. `deploy.yml` should
+    deregister the revision of a failed deploy, or a scheduled run uses the broken
+    image until the next good deploy.
+  - **The Scheduler role** may only:
+    - `ecs:RunTask` on the three families, in this cluster only;
+    - pass their task and execution roles to ECS only;
+    - tag the tasks it starts.
+  - **Each run is a one-off task:**
+    - in the public subnets with a public IP and the task security group, as the
+      Services' own tasks;
+    - its command overridden to `python -m app.cli <command>`;
+    - `StartedBy` names the schedule.
+  - **Retries:** up to 2 when ECS refuses to start the task, and only within 5
+    minutes, since the next run is never more than an hour away. A run that finds
+    the lock held exits 3, which is not a failure to start.
 - *Alternative not chosen:* keep the local loop in every instance with an advisory
   lock. It runs once, but not at all while no instance is up, and it ties a sweep's
   memory and failure to a request-serving process.

@@ -137,7 +137,7 @@ Conventions for every task:
     - `infra/modules/edge/`: CloudFront with the SPA origin (Origin Access Control) and the ALB origin for `/api/*`, HTTP redirected to HTTPS; the CloudFront Function; the ALB with one rule per Service on `X-Hasoub-Service` and `X-Origin-Verify`, 403 otherwise.
     - JavaScript unit tests for the function: prefix removed, header set, unknown service 404, `internal/` 404.
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.7_
-  - [ ] 3.9 Schedules
+  - [x] 3.9 Schedules
     - `infra/modules/scheduler/`: EventBridge Scheduler schedules that run the commands of 2.9 to 2.11 as one-off tasks of each Service's current task definition.
     - _Requirements: 4.6_
   - [ ] 3.10 Monitoring and budget
