@@ -122,7 +122,7 @@ Conventions for every task:
     - `infra/modules/storage/`: the private CV bucket (SSE; no CORS, since uploads go through candidate-service, see design 2.2 note) and the private SPA bucket.
     - `infra/modules/queues/`: a queue and DLQ for application-service, and two for ai-matching-service (Parse_Jobs and match tasks, design 2.4 note), `maxReceiveCount` and visibility timeout as the design writes them.
     - _Requirements: 4.3, 4.4, NFR 1.1_
-  - [ ] 3.5 Secrets
+  - [x] 3.5 Secrets
     - `infra/modules/secrets/`: the KMS key and the SSM parameter names under `/hasoub/dev/<service>/` and `/hasoub/dev/shared/`, created with a placeholder and `ignore_changes` on the value, so no value is in state.
     - _Requirements: 5.1, 5.2, 1.7_
   - [ ] 3.6 Cognito and SES
