@@ -46,7 +46,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [
+      values = [
         "repo:${var.github_repository}:ref:refs/heads/${var.github_branch}",
         "repo:${var.github_repository}:environment:${var.github_environment}",
       ]
@@ -85,7 +85,7 @@ data "aws_iam_policy_document" "github_deploy" {
   }
 
   statement {
-    sid     = "EnvironmentServices"
+    sid = "EnvironmentServices"
     actions = [
       "acm:*",
       "application-autoscaling:*",
@@ -117,8 +117,8 @@ data "aws_iam_policy_document" "github_deploy" {
   }
 
   statement {
-    sid       = "EnvironmentRolesAndPolicies"
-    actions   = ["iam:*"]
+    sid     = "EnvironmentRolesAndPolicies"
+    actions = ["iam:*"]
     resources = [
       "${local.account_arn}:role/hasoub-*",
       "${local.account_arn}:policy/hasoub-*",
@@ -139,8 +139,8 @@ data "aws_iam_policy_document" "github_deploy" {
   }
 
   statement {
-    sid     = "NeverRemoveTheState"
-    effect  = "Deny"
+    sid    = "NeverRemoveTheState"
+    effect = "Deny"
     actions = [
       "s3:DeleteBucket",
       "s3:DeleteBucketPolicy",
