@@ -31,7 +31,7 @@ Planned for after 15 December, already done: `public-job-board` (11i),
 | `public-job-board` (11i) | Open jobs on the front page without signing in; choosing one leads to sign in or register and back to that job. A Candidate not yet approved reads the job and sees their own band, without applying. | `.kiro/specs/public-job-board/` | start page |
 | `job-alerts` (11j) | At most one email a day to an approved Candidate with new jobs that match them as Recommended, in their language, with a stop link and an on/off setting; HL sees on/off and the last sent date. One run for 5,000 candidates and 500 jobs took 66 s against a 15-minute limit. | `.kiro/specs/job-alerts/` | Flow 4 |
 | `ai-help-assistant` (11b) | "Ask the assistant" in the header for every Role: short answers from data that Role can already see, with links to the source pages, in English, Arabic and Hebrew. It explains, never acts. Human-only notes never reach it, an admin's question about a candidate is in the file-view audit log, and each account has a daily limit. Local stub model; the cloud model comes with `infra-baseline`. | `.kiro/specs/ai-help-assistant/` | Flow 5 |
-| `brand-theme` (10b) | Hasoub navy and coral as tokens, a generic mark and its own favicon, a brand band on each Role's home, and a positive tone for good outcomes; contrast, RTL and touch targets re-checked. All tasks are checked off; the roadmap row still says "requirements". | `.kiro/specs/brand-theme/` | every page |
+| `brand-theme` (10b) | Hasoub navy and coral as tokens, a generic mark and its own favicon, a brand band on each Role's home, and a positive tone for good outcomes; contrast, RTL and touch targets re-checked. All tasks are checked off; only the optional official mark waits for HasoubLabs. | `.kiro/specs/brand-theme/` | every page |
 
 Fixes found while preparing the demo:
 
@@ -61,6 +61,6 @@ Waiting on HasoubLabs:
 - The questions that matter most to Najwa and Rinan, to Candidates and to
   Referrers, which decide the assistant's example questions and help text.
 
-Housekeeping: the roadmap row for `brand-theme` (10b) and issue #87 still show it
-as unfinished although every task is checked off; issue #79 (the mockup) is still
-open although the roadmap marks it done.
+Housekeeping: the roadmap row for `brand-theme` (10b) is now `done` and issues #87
+and #10 are closed (1 December); issue #79 (the mockup) is still open although the
+roadmap marks it done.
