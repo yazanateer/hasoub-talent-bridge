@@ -136,6 +136,30 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
   written to SSM by a Platform_Maintainer (see Secrets), never by Terraform.
 - **Depends on:** Terraform 1.10 or later, the `hashicorp/aws` provider `~> 6.0`,
   `tflint`.
+- *Implementation note (task 3.1):* `infra/bootstrap` holds the state bucket (versioned,
+  its own KMS key with rotation, public access blocked, bucket-owner ownership, TLS only,
+  earlier versions kept 90 days, `prevent_destroy`) and the GitHub OIDC provider (or the
+  account's existing one) with the role `hasoub-<environment>-github-deploy`, trusting
+  only `repo:<repository>:ref:refs/heads/main` and `repo:<repository>:environment:dev`.
+  Its outputs become variables of the GitHub `dev` environment (`AWS_ROLE_ARN`,
+  `TF_STATE_BUCKET`, `AWS_REGION`), so the account id stays out of the repository; its
+  own state stays local (it creates the bucket). The design did not say what the role
+  may do. It may read and lock the state, manage the services the layout above uses
+  (EC2, ECS, ECR, RDS, S3, SQS, SES, Cognito, SSM, KMS, load balancing, CloudFront,
+  logs and alarms, EventBridge and Scheduler, SNS, Route 53, budgets, Cloud Map,
+  ACM, read Bedrock), and manage IAM roles and policies named `hasoub-*` only. It
+  cannot create IAM users or access keys, change itself, or remove the state bucket,
+  its policy, versioning or encryption, or the state key. Its reach is bounded by who
+  can assume it: `main` and the `dev` environment with its manual approval.
+  *Open point for the pipeline task:* `infra.yml` above plans on every pull request,
+  but a pull request cannot assume a role that trusts only `main` and `dev`. Either a
+  second, read-only plan role trusting this repository's pull requests (read access to
+  the Environment and the state, the state lock), or plans only after merge. To be
+  decided with the pipeline task. Task 3.1's `infra.yml` runs `fmt -check -recursive`,
+  `validate` on every root module (`bootstrap` and each `envs/*`) and `tflint` with the
+  AWS ruleset, with no AWS access; Terraform 1.17.1, tflint 0.65.0 and ruleset 0.50.0
+  are pinned. The provider lock file is not committed yet: it is created by the first
+  `terraform init` on a maintainer's machine.
 
 ### Network
 

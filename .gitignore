@@ -30,3 +30,20 @@ __pycache__/
 
 # Kiro: uncomment if your MCP config ever holds credentials
 # .kiro/settings/mcp.json
+
+# Terraform (infra-baseline 3.1; requirement 1.7): state, plans, provider caches and
+# variable files hold account details. The provider lock file is committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json

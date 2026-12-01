@@ -1,0 +1,62 @@
+name: Infrastructure
+
+# Checks the Infrastructure_Code on every change under infra/ (infra-baseline 3.1;
+# NFR 4.2): formatting, validity of every root module, and tflint. Plan and apply are
+# added by the pipeline task; this job needs no AWS access.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: terraform checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+      # Every root module: bootstrap, and each Environment under envs/ once it exists.
+      - name: terraform validate
+        run: |
+          set -euo pipefail
+          roots="bootstrap"
+          if [ -d envs ]; then
+            roots="$roots $(find envs -mindepth 1 -maxdepth 1 -type d | sort | tr '\n' ' ')"
+          fi
+          for root in $roots; do
+            echo "::group::$root"
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
+            echo "::endgroup::"
+          done
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: v0.65.0
+      - name: tflint
+        env:
+          # Avoids GitHub's anonymous rate limit when tflint downloads the AWS ruleset.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init --config "$PWD/.tflint.hcl"
+          tflint --recursive --config "$PWD/.tflint.hcl" --format compact
