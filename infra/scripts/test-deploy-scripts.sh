@@ -45,40 +45,40 @@ commit_change() { # commit_change <file> ...
 changed() { "$here/changed-services.sh" changed "$base" "$(git rev-parse HEAD)"; }
 
 commit_change backend/services/job-service/app/main.py
-[ "$(changed)" = '["job"]' ]; rc=$?; check "a change in one Service selects only that Service" "$rc"
+[ "$(changed)" = '["job"]' ]; check "a change in one Service selects only that Service" $?
 
 commit_change backend/services/identity-service/app/main.py backend/services/ai-matching-service/Dockerfile
-[ "$(changed)" = '["identity","job","ai-matching"]' ]; rc=$?; check "several Services come out in a fixed order" "$rc"
+[ "$(changed)" = '["identity","job","ai-matching"]' ]; check "several Services come out in a fixed order" $?
 
 git reset -q --hard "$base"
 commit_change backend/services/job-service/tests/test_x.py backend/services/job-service/README.md docs/notes.md frontend/src/a.ts
-[ "$(changed)" = '[]' ]; rc=$?; check "tests, Markdown, the SPA and docs select nothing" "$rc"
+[ "$(changed)" = '[]' ]; check "tests, Markdown, the SPA and docs select nothing" $?
 
 commit_change backend/shared/shared/a.py
-[ "$(changed)" = '["identity","candidate","job","application","ai-matching"]' ]; rc=$?; check "a change to backend/shared selects all five" "$rc"
+[ "$(changed)" = '["identity","candidate","job","application","ai-matching"]' ]; check "a change to backend/shared selects all five" $?
 
 git reset -q --hard "$base"
 commit_change backend/.python-version
-[ "$(changed)" = '["identity","candidate","job","application","ai-matching"]' ]; rc=$?; check "a change to the Python version selects all five" "$rc"
+[ "$(changed)" = '["identity","candidate","job","application","ai-matching"]' ]; check "a change to the Python version selects all five" $?
 
-[ "$("$here/changed-services.sh" named "job, identity")" = '["identity","job"]' ]; rc=$?; check "named Services come out in the fixed order" "$rc"
-[ "$("$here/changed-services.sh" named all)" = '["identity","candidate","job","application","ai-matching"]' ]; rc=$?; check "'all' names all five" "$rc"
+[ "$("$here/changed-services.sh" named "job, identity")" = '["identity","job"]' ]; check "named Services come out in the fixed order" $?
+[ "$("$here/changed-services.sh" named all)" = '["identity","candidate","job","application","ai-matching"]' ]; check "'all' names all five" $?
 "$here/changed-services.sh" named "job,billing" >/dev/null 2>&1
-[ $? -eq 2 ]; rc=$?; check "an unknown name is refused" "$rc"
+[ $? -eq 2 ]; check "an unknown name is refused" $?
 
 # The SPA.
-[ "$("$here/changed-services.sh" named spa)" = '[]' ]; rc=$?; check "naming only the SPA names no Service" "$rc"
-[ "$("$here/changed-services.sh" named "job,spa")" = '["job"]' ]; rc=$?; check "the SPA is not a Service in the array" "$rc"
-[ "$("$here/changed-services.sh" spa-named "job,spa")" = true ]; rc=$?; check "naming the SPA selects it" "$rc"
-[ "$("$here/changed-services.sh" spa-named all)" = true ]; rc=$?; check "'all' includes the SPA" "$rc"
-[ "$("$here/changed-services.sh" spa-named job)" = false ]; rc=$?; check "naming a Service does not select the SPA" "$rc"
+[ "$("$here/changed-services.sh" named spa)" = '[]' ]; check "naming only the SPA names no Service" $?
+[ "$("$here/changed-services.sh" named "job,spa")" = '["job"]' ]; check "the SPA is not a Service in the array" $?
+[ "$("$here/changed-services.sh" spa-named "job,spa")" = true ]; check "naming the SPA selects it" $?
+[ "$("$here/changed-services.sh" spa-named all)" = true ]; check "'all' includes the SPA" $?
+[ "$("$here/changed-services.sh" spa-named job)" = false ]; check "naming a Service does not select the SPA" $?
 git reset -q --hard "$base"
 commit_change frontend/src/App.tsx
-[ "$("$here/changed-services.sh" spa-changed "$base" "$(git rev-parse HEAD)")" = true ]; rc=$?; check "a change under frontend/ selects the SPA" "$rc"
-[ "$(changed)" = '[]' ]; rc=$?; check "a change to the SPA selects no Service" "$rc"
+[ "$("$here/changed-services.sh" spa-changed "$base" "$(git rev-parse HEAD)")" = true ]; check "a change under frontend/ selects the SPA" $?
+[ "$(changed)" = '[]' ]; check "a change to the SPA selects no Service" $?
 git reset -q --hard "$base"
 commit_change frontend/src/App.test.tsx frontend/src/test/setup.ts frontend/README.md backend/services/job-service/app/main.py
-[ "$("$here/changed-services.sh" spa-changed "$base" "$(git rev-parse HEAD)")" = false ]; rc=$?; check "SPA tests and Markdown select nothing, nor does a Service" "$rc"
+[ "$("$here/changed-services.sh" spa-changed "$base" "$(git rev-parse HEAD)")" = false ]; check "SPA tests and Markdown select nothing, nor does a Service" $?
 
 # --- running-newer.sh: still inside the temporary repository ----------------------
 # History: base, then "older" and "newer" on top of it. HEAD is "newer".
@@ -219,74 +219,74 @@ running_newer() { # running_newer <sha> <value of the deployed parameter>
   (cd "$repo" && STUB_DIR="$stub_dir" STUB_RUNNING="$2" PATH="$stub_dir/bin:$PATH" "$here/running-newer.sh" job "$1")
 }
 running_newer "$older" "$newer" >/dev/null
-[ $? -eq 0 ]; rc=$?; check "a Service on a newer commit is not moved back" "$rc"
+[ $? -eq 0 ]; check "a Service on a newer commit is not moved back" $?
 running_newer "$newer" "$newer" >/dev/null
-[ $? -eq 0 ]; rc=$?; check "a Service already on the commit is left alone" "$rc"
+[ $? -eq 0 ]; check "a Service already on the commit is left alone" $?
 running_newer "$newer" "$older" >/dev/null
-[ $? -eq 1 ]; rc=$?; check "a Service on an older commit is deployed" "$rc"
+[ $? -eq 1 ]; check "a Service on an older commit is deployed" $?
 running_newer "$newer" "" >/dev/null
-[ $? -eq 1 ]; rc=$?; check "a Service with no record is deployed" "$rc"
+[ $? -eq 1 ]; check "a Service with no record is deployed" $?
 running_newer "$newer" "0123456789abcdef0123456789abcdef01234567" >/dev/null
-[ $? -eq 1 ]; rc=$?; check "a Service on a commit this checkout does not know is deployed" "$rc"
+[ $? -eq 1 ]; check "a Service on a commit this checkout does not know is deployed" $?
 
 # A Service with a Worker, everything fine.
 run_deploy ok STUB_WORKER=1
-[ "$(status_of ok)" = 0 ]; rc=$?; check "a good deployment succeeds" "$rc"
-has "$work/ok.calls" "ecs run-task"; rc=$?; check "the migration runs as a one-off task" "$rc"
-has "$work/ok.calls" "--propagate-tags TASK_DEFINITION"; rc=$?; check "the migration task keeps the cost tags" "$rc"
-has "$work/ok.calls" "ssm put-parameter --name /hasoub/dev/deployed/identity --value abcdef1234567"; rc=$?; check "the commit is recorded" "$rc"
-lacks "$work/ok.calls" "deregister-task-definition"; rc=$?; check "a good deployment deregisters nothing" "$rc"
-has "$work/ok.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity-worker"; rc=$?; check "the Worker moves with the Service" "$rc"
+[ "$(status_of ok)" = 0 ]; check "a good deployment succeeds" $?
+has "$work/ok.calls" "ecs run-task"; check "the migration runs as a one-off task" $?
+has "$work/ok.calls" "--propagate-tags TASK_DEFINITION"; check "the migration task keeps the cost tags" $?
+has "$work/ok.calls" "ssm put-parameter --name /hasoub/dev/deployed/identity --value abcdef1234567"; check "the commit is recorded" $?
+lacks "$work/ok.calls" "deregister-task-definition"; check "a good deployment deregisters nothing" $?
+has "$work/ok.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity-worker"; check "the Worker moves with the Service" $?
 migration_line="$(grep -n 'ecs run-task' "$work/ok.calls" | head -1 | cut -d: -f1)"
 update_line="$(grep -n 'update-service --cluster hasoub-dev --service hasoub-dev-identity ' "$work/ok.calls" | head -1 | cut -d: -f1)"
-[ -n "$migration_line" ] && [ -n "$update_line" ] && [ "$migration_line" -lt "$update_line" ]; rc=$?; check "migrations finish before the Service is updated" "$rc"
+[ -n "$migration_line" ] && [ -n "$update_line" ] && [ "$migration_line" -lt "$update_line" ]; check "migrations finish before the Service is updated" $?
 cp "$stub_dir/register.hasoub-dev-identity.json" "$work/register.json"
-[ "$(jq -r '.containerDefinitions[0].image' "$work/register.json")" = "111111111111.dkr.ecr.eu-central-1.amazonaws.com/hasoub-dev/identity:abcdef1234567" ]; rc=$?; check "the revision carries the new image" "$rc"
-[ "$(jq -r '.containerDefinitions[0].secrets[0].valueFrom' "$work/register.json")" = "arn:ssm:param" ]; rc=$?; check "the revision keeps the secrets references" "$rc"
-[ "$(jq 'has("taskDefinitionArn") or has("revision") or has("status") or has("registeredAt") or has("compatibilities")' "$work/register.json")" = false ]; rc=$?; check "the revision drops the fields ECS refuses" "$rc"
-[ "$(jq '[.. | nulls] | length' "$work/register.json")" = 0 ]; rc=$?; check "the revision holds no nulls" "$rc"
-[ "$(jq -r '.tags[0].key' "$work/register.json")" = "Service" ]; rc=$?; check "the revision keeps its tags" "$rc"
+[ "$(jq -r '.containerDefinitions[0].image' "$work/register.json")" = "111111111111.dkr.ecr.eu-central-1.amazonaws.com/hasoub-dev/identity:abcdef1234567" ]; check "the revision carries the new image" $?
+[ "$(jq -r '.containerDefinitions[0].secrets[0].valueFrom' "$work/register.json")" = "arn:ssm:param" ]; check "the revision keeps the secrets references" $?
+[ "$(jq 'has("taskDefinitionArn") or has("revision") or has("status") or has("registeredAt") or has("compatibilities")' "$work/register.json")" = false ]; check "the revision drops the fields ECS refuses" $?
+[ "$(jq '[.. | nulls] | length' "$work/register.json")" = 0 ]; check "the revision holds no nulls" $?
+[ "$(jq -r '.tags[0].key' "$work/register.json")" = "Service" ]; check "the revision keeps its tags" $?
 
 # A Service with no Worker.
 run_deploy plain
-[ "$(status_of plain)" = 0 ]; rc=$?; check "a Service without a Worker deploys" "$rc"
-lacks "$work/plain.calls" "describe-task-definition --task-definition hasoub-dev-identity-worker"; rc=$?; check "no Worker is touched when there is none" "$rc"
+[ "$(status_of plain)" = 0 ]; check "a Service without a Worker deploys" $?
+lacks "$work/plain.calls" "describe-task-definition --task-definition hasoub-dev-identity-worker"; check "no Worker is touched when there is none" $?
 
 # The migration fails.
 run_deploy migration STUB_MIGRATION_EXIT=1
-[ "$(status_of migration)" != 0 ]; rc=$?; check "a failing migration fails the deployment" "$rc"
-lacks "$work/migration.calls" "update-service"; rc=$?; check "a failing migration stops before the Service is updated" "$rc"
-lacks "$work/migration.calls" "put-parameter"; rc=$?; check "a failing migration records nothing" "$rc"
-has "$work/migration.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; rc=$?; check "a failing migration deregisters its revision" "$rc"
-has "$work/migration.out" "Running upgrade 0004 -> 0005"; rc=$?; check "the migration's log is shown" "$rc"
-has "$work/migration.out" "Last migration started: INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005"; rc=$?; check "the failing migration is named" "$rc"
-lacks "$work/migration.out" "hunter2"; rc=$?; check "a password in the log is hidden" "$rc"
-has "$work/migration.out" "identity_svc:***@db.internal"; rc=$?; check "the address in the log keeps its host" "$rc"
+[ "$(status_of migration)" != 0 ]; check "a failing migration fails the deployment" $?
+lacks "$work/migration.calls" "update-service"; check "a failing migration stops before the Service is updated" $?
+lacks "$work/migration.calls" "put-parameter"; check "a failing migration records nothing" $?
+has "$work/migration.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; check "a failing migration deregisters its revision" $?
+has "$work/migration.out" "Running upgrade 0004 -> 0005"; check "the migration's log is shown" $?
+has "$work/migration.out" "Last migration started: INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005"; check "the failing migration is named" $?
+lacks "$work/migration.out" "hunter2"; check "a password in the log is hidden" $?
+has "$work/migration.out" "identity_svc:***@db.internal"; check "the address in the log keeps its host" $?
 
 # The rollout fails: the circuit breaker rolled it back.
 run_deploy rollout STUB_FAIL_SERVICE=hasoub-dev-identity
-[ "$(status_of rollout)" != 0 ]; rc=$?; check "a rollout the circuit breaker undid fails the deployment" "$rc"
-has "$work/rollout.out" "The previous version keeps serving"; rc=$?; check "the failure says the previous version serves" "$rc"
-has "$work/rollout.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; rc=$?; check "a failed rollout deregisters its revision" "$rc"
-lacks "$work/rollout.calls" "put-parameter"; rc=$?; check "a failed rollout records nothing" "$rc"
+[ "$(status_of rollout)" != 0 ]; check "a rollout the circuit breaker undid fails the deployment" $?
+has "$work/rollout.out" "The previous version keeps serving"; check "the failure says the previous version serves" $?
+has "$work/rollout.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; check "a failed rollout deregisters its revision" $?
+lacks "$work/rollout.calls" "put-parameter"; check "a failed rollout records nothing" $?
 
 # The rollout never finishes.
 run_deploy slow STUB_PENDING_SERVICE=hasoub-dev-identity
-[ "$(status_of slow)" != 0 ]; rc=$?; check "a rollout that never finishes fails the deployment" "$rc"
-has "$work/slow.calls" "--task-definition old-hasoub-dev-identity"; rc=$?; check "a rollout that never finishes is put back" "$rc"
+[ "$(status_of slow)" != 0 ]; check "a rollout that never finishes fails the deployment" $?
+has "$work/slow.calls" "--task-definition old-hasoub-dev-identity"; check "a rollout that never finishes is put back" $?
 
 # The Worker fails after the Service rolled out.
 run_deploy worker STUB_WORKER=1 STUB_FAIL_SERVICE=hasoub-dev-identity-worker
-[ "$(status_of worker)" != 0 ]; rc=$?; check "a Worker that fails fails the deployment" "$rc"
-has "$work/worker.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity-worker:3"; rc=$?; check "the Worker's revision is deregistered" "$rc"
-lacks "$work/worker.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; rc=$?; check "the Service's revision, which is running, is kept" "$rc"
-lacks "$work/worker.calls" "put-parameter"; rc=$?; check "nothing is recorded when the Worker fails" "$rc"
+[ "$(status_of worker)" != 0 ]; check "a Worker that fails fails the deployment" $?
+has "$work/worker.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity-worker:3"; check "the Worker's revision is deregistered" $?
+lacks "$work/worker.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; check "the Service's revision, which is running, is kept" $?
+lacks "$work/worker.calls" "put-parameter"; check "nothing is recorded when the Worker fails" $?
 
 # The ECS service is missing.
 run_deploy missing STUB_MISSING=1
-[ "$(status_of missing)" != 0 ]; rc=$?; check "a missing ECS service is refused" "$rc"
-has "$work/missing.out" "Apply the infrastructure first"; rc=$?; check "a missing ECS service says what to do" "$rc"
-lacks "$work/missing.calls" "register-task-definition"; rc=$?; check "a missing ECS service registers nothing" "$rc"
+[ "$(status_of missing)" != 0 ]; check "a missing ECS service is refused" $?
+has "$work/missing.out" "Apply the infrastructure first"; check "a missing ECS service says what to do" $?
+lacks "$work/missing.calls" "register-task-definition"; check "a missing ECS service registers nothing" $?
 
 # --- deploy-service.sh --rollback ---------------------------------------------------
 run_rollback() { # run_rollback <name> [VAR=value ...]: rolls identity back to oldtag1234
@@ -301,35 +301,35 @@ run_rollback() { # run_rollback <name> [VAR=value ...]: rolls identity back to o
 }
 
 run_rollback back STUB_WORKER=1 STUB_RUNNING=abcdef1234567
-[ "$(status_of back)" = 0 ]; rc=$?; check "a rollback to an earlier image succeeds" "$rc"
-has "$work/back.calls" "ecr describe-images --repository-name hasoub-dev/identity --image-ids imageTag=oldtag1234"; rc=$?; check "a rollback checks the image exists" "$rc"
-lacks "$work/back.calls" "ecs run-task"; rc=$?; check "a rollback runs no migration" "$rc"
-has "$work/back.out" "The database stays at its current revision"; rc=$?; check "a rollback says the database is left alone" "$rc"
-has "$work/back.out" "from abcdef1234567 to oldtag1234"; rc=$?; check "a rollback says what it moves from and to" "$rc"
-[ "$(jq -r '.containerDefinitions[0].image' "$stub_dir/register.hasoub-dev-identity.json")" = "111111111111.dkr.ecr.eu-central-1.amazonaws.com/hasoub-dev/identity:oldtag1234" ]; rc=$?; check "the revision carries the earlier image" "$rc"
-has "$work/back.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity "; rc=$?; check "a rollback updates the Service" "$rc"
-has "$work/back.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity-worker"; rc=$?; check "a rollback moves the Worker too" "$rc"
-has "$work/back.calls" "ssm put-parameter --name /hasoub/dev/deployed/identity --value oldtag1234"; rc=$?; check "a rollback records the tag as what runs" "$rc"
-lacks "$work/back.calls" "deregister-task-definition"; rc=$?; check "a good rollback deregisters nothing" "$rc"
-has "$work/back.calls" "ecs describe-services"; rc=$?; check "a rollback waits for its rollout" "$rc"
+[ "$(status_of back)" = 0 ]; check "a rollback to an earlier image succeeds" $?
+has "$work/back.calls" "ecr describe-images --repository-name hasoub-dev/identity --image-ids imageTag=oldtag1234"; check "a rollback checks the image exists" $?
+lacks "$work/back.calls" "ecs run-task"; check "a rollback runs no migration" $?
+has "$work/back.out" "The database stays at its current revision"; check "a rollback says the database is left alone" $?
+has "$work/back.out" "from abcdef1234567 to oldtag1234"; check "a rollback says what it moves from and to" $?
+[ "$(jq -r '.containerDefinitions[0].image' "$stub_dir/register.hasoub-dev-identity.json")" = "111111111111.dkr.ecr.eu-central-1.amazonaws.com/hasoub-dev/identity:oldtag1234" ]; check "the revision carries the earlier image" $?
+has "$work/back.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity "; check "a rollback updates the Service" $?
+has "$work/back.calls" "update-service --cluster hasoub-dev --service hasoub-dev-identity-worker"; check "a rollback moves the Worker too" $?
+has "$work/back.calls" "ssm put-parameter --name /hasoub/dev/deployed/identity --value oldtag1234"; check "a rollback records the tag as what runs" $?
+lacks "$work/back.calls" "deregister-task-definition"; check "a good rollback deregisters nothing" $?
+has "$work/back.calls" "ecs describe-services"; check "a rollback waits for its rollout" $?
 
 run_rollback noimage STUB_NO_IMAGE=1
-[ "$(status_of noimage)" != 0 ]; rc=$?; check "a rollback to a tag that does not exist fails" "$rc"
-has "$work/noimage.out" "No image tagged oldtag1234"; rc=$?; check "a missing image is named" "$rc"
-has "$work/noimage.out" "abc1234"; rc=$?; check "the latest tags are listed" "$rc"
-lacks "$work/noimage.calls" "register-task-definition"; rc=$?; check "nothing is registered for a missing image" "$rc"
-lacks "$work/noimage.calls" "update-service"; rc=$?; check "nothing is updated for a missing image" "$rc"
+[ "$(status_of noimage)" != 0 ]; check "a rollback to a tag that does not exist fails" $?
+has "$work/noimage.out" "No image tagged oldtag1234"; check "a missing image is named" $?
+has "$work/noimage.out" "abc1234"; check "the latest tags are listed" $?
+lacks "$work/noimage.calls" "register-task-definition"; check "nothing is registered for a missing image" $?
+lacks "$work/noimage.calls" "update-service"; check "nothing is updated for a missing image" $?
 
 run_rollback badroll STUB_FAIL_SERVICE=hasoub-dev-identity
-[ "$(status_of badroll)" != 0 ]; rc=$?; check "a rollback that does not become ready fails" "$rc"
-has "$work/badroll.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; rc=$?; check "a failed rollback deregisters its revision" "$rc"
-lacks "$work/badroll.calls" "put-parameter"; rc=$?; check "a failed rollback records nothing" "$rc"
+[ "$(status_of badroll)" != 0 ]; check "a rollback that does not become ready fails" $?
+has "$work/badroll.calls" "deregister-task-definition --task-definition arn:new/hasoub-dev-identity:2"; check "a failed rollback deregisters its revision" $?
+lacks "$work/badroll.calls" "put-parameter"; check "a failed rollback records nothing" $?
 
 run_deploy plainagain
-lacks "$work/plainagain.calls" "ecr describe-images"; rc=$?; check "a deployment does not look for the image: the workflow just pushed it" "$rc"
+lacks "$work/plainagain.calls" "ecr describe-images"; check "a deployment does not look for the image: the workflow just pushed it" $?
 
 PATH="$stub_dir/bin:$PATH" STUB_DIR="$stub_dir" "$here/deploy-service.sh" identity abc --sideways >/dev/null 2>&1
-[ $? -eq 2 ]; rc=$?; check "an unknown option is refused" "$rc"
+[ $? -eq 2 ]; check "an unknown option is refused" $?
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures check(s) failed"
