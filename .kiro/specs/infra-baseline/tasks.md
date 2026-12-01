@@ -114,7 +114,7 @@ Conventions for every task:
   - [x] 3.2 Network
     - `infra/modules/network/`: VPC, two public subnets, the task, ALB and database security groups as the design writes them, the Cloud Map private namespace.
     - _Requirements: 3.5, 6.4, NFR 3.3_
-  - [ ] 3.3 Database
+  - [x] 3.3 Database
     - `infra/modules/database/`: RDS PostgreSQL 17 `db.t4g.micro`, encrypted, `rds.force_ssl=1`, not public, daily backups kept 7 days, deletion protection, RDS-managed master secret, backup-failure event subscription.
     - `infra/scripts/db-bootstrap.sql`: one database and one `NOSUPERUSER NOCREATEDB NOCREATEROLE` role per Service, `REVOKE CONNECT ... FROM PUBLIC`, `vector` in ai_matching; idempotent. A test runs it twice against the local Postgres and checks that a role cannot connect to another Service's database and cannot create an extension.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9, 3.12, NFR 1.1_

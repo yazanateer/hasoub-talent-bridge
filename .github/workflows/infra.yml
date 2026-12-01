@@ -1,8 +1,9 @@
 name: Infrastructure
 
 # Checks the Infrastructure_Code on every change under infra/ (infra-baseline 3.1;
-# NFR 4.2): formatting, validity of every root module, and tflint. Plan and apply are
-# added by the pipeline task; this job needs no AWS access.
+# NFR 4.2): formatting, validity of every module, and tflint; and the database
+# bootstrap script against a throwaway PostgreSQL (3.3). Plan and apply are added by
+# the pipeline task; these jobs need no AWS access.
 on:
   push:
     branches: [main]
@@ -62,3 +63,32 @@ jobs:
         run: |
           tflint --init --config "$PWD/.tflint.hcl"
           tflint --recursive --config "$PWD/.tflint.hcl" --format compact
+
+  # db-bootstrap.sql run twice against a throwaway PostgreSQL 17 with pgvector
+  # (infra-baseline 3.3; requirements 3.1 to 3.4).
+  db-bootstrap:
+    name: database bootstrap
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: test db-bootstrap.sql
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: infra/scripts/test-db-bootstrap.sh
