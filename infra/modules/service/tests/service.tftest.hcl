@@ -106,6 +106,24 @@ mock_provider "aws" {
     }
   }
 
+  mock_resource "aws_service_discovery_service" {
+    defaults = {
+      arn = "arn:aws:servicediscovery:eu-central-1:111111111111:service/srv-mock"
+    }
+  }
+
+  mock_resource "aws_service_discovery_private_dns_namespace" {
+    defaults = {
+      arn = "arn:aws:servicediscovery:eu-central-1:111111111111:namespace/ns-mock"
+    }
+  }
+
+  mock_resource "aws_cloudwatch_event_rule" {
+    defaults = {
+      arn = "arn:aws:events:eu-central-1:111111111111:rule/hasoub-dev-mock"
+    }
+  }
+
   mock_resource "aws_db_instance" {
     defaults = {
       master_user_secret = [{
