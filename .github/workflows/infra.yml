@@ -1,10 +1,24 @@
 name: Infrastructure
 
-# Checks the Infrastructure_Code on every change under infra/ (infra-baseline 3.1;
-# NFR 4.2): formatting, validity of every module, terraform test against mocked
-# providers, tflint and the tag check (3.11); the database bootstrap script against a
-# throwaway PostgreSQL (3.3); and the CloudFront Functions' unit tests (3.8). Plan and
-# apply are added by the pipeline task; these jobs need no AWS access.
+# The Infrastructure_Code's checks and its pipeline (infra-baseline 3.1, 4.1; requirements
+# 1.2, 1.4, 1.7; NFR 4.2).
+#
+# Checks, with no AWS access: formatting, validity of every module, terraform test against
+# mocked providers, tflint and the tag check (3.11), the database bootstrap script against
+# a throwaway PostgreSQL (3.3), the CloudFront Functions' unit tests (3.8), and the
+# pipeline's own scripts (4.1).
+#
+# Pipeline, which needs the bootstrap's repository variables (infra/bootstrap/README.md),
+# including DEV_REVIEWERS_CONFIRMED, and is skipped, with a notice, until they are set:
+#   pull request  plan, posted on the pull request. It assumes the read-only plan role and
+#                 plans from the state without refreshing, so a pull request can never
+#                 read the Environment's parameters.
+#   main          plan with a refresh, then apply of exactly that plan once a reviewer
+#                 approves it in the GitHub `dev` environment.
+#   every Monday  plan with a refresh, failing the run when the Environment differs from
+#                 the code (drift). GitHub emails the failure to whoever last edited the
+#                 cron line below.
+#   manual        the same as main, for a retry.
 on:
   push:
     branches: [main]
@@ -15,17 +29,26 @@ on:
     paths:
       - "infra/**"
       - ".github/workflows/infra.yml"
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
 
+# A newer push to a pull request replaces its running checks; a run on main is never
+# cancelled, because it may be applying.
 concurrency:
-  group: infra-${{ github.ref }}
-  cancel-in-progress: true
+  group: infra-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
+env:
+  TF_IN_AUTOMATION: "true"
+
 jobs:
   check:
     name: terraform checks
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -64,6 +87,9 @@ jobs:
             terraform -chdir="$dir" test
             echo "::endgroup::"
           done
+      # render-plan.sh and ci-inputs.sh (4.1): redaction, the size cut, failure notices.
+      - name: pipeline scripts
+        run: scripts/test-pipeline-scripts.sh
       - uses: terraform-linters/setup-tflint@v6
         with:
           tflint_version: v0.65.0
@@ -85,6 +111,7 @@ jobs:
   # (infra-baseline 3.3; requirements 3.1 to 3.4).
   db-bootstrap:
     name: database bootstrap
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -113,6 +140,7 @@ jobs:
   # The CloudFront Functions' rules (infra-baseline 3.8; requirements 6.2, 6.3).
   edge-functions:
     name: edge functions
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -121,3 +149,274 @@ jobs:
           node-version: 22
       - name: node --test
         run: node --test infra/modules/edge/functions/*.test.mjs
+
+  # Whether the repository variables the pipeline needs are set (infra-baseline 4.1). Until
+  # the bootstrap has been applied and they are, plan and apply are skipped, not failed.
+  settings:
+    name: pipeline settings
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_PLAN_ROLE_ARN: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          TFVARS_DEV: ${{ vars.TFVARS_DEV }}
+          DEV_REVIEWERS_CONFIRMED: ${{ vars.DEV_REVIEWERS_CONFIRMED }}
+        run: |
+          missing=""
+          for name in AWS_ROLE_ARN AWS_PLAN_ROLE_ARN TF_STATE_BUCKET AWS_REGION TFVARS_DEV DEV_REVIEWERS_CONFIRMED; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          # A `dev` environment that does not exist is created without reviewers by the first
+          # job that names it, and the workflow's token cannot read an environment's rules.
+          # So the person who set the reviewers says so, once, before anything can apply.
+          if [ -n "$DEV_REVIEWERS_CONFIRMED" ] && [ "$DEV_REVIEWERS_CONFIRMED" != "yes" ]; then
+            missing="$missing DEV_REVIEWERS_CONFIRMED(must be yes)"
+          fi
+          if [ -n "$missing" ]; then
+            echo "::notice title=Plan and apply skipped::These repository variables are not set:$missing. See infra/bootstrap/README.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # On a pull request (requirement 1.2): what would be created, changed and destroyed,
+  # posted as a comment. Read-only role; no refresh, so no read of the Environment.
+  plan:
+    name: terraform plan
+    needs: [check, settings]
+    if: >-
+      github.event_name == 'pull_request'
+      && needs.settings.outputs.ready == 'true'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    env:
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TFVARS_DEV: ${{ vars.TFVARS_DEV }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: inputs
+        run: infra/scripts/ci-inputs.sh infra/envs/dev
+      - name: terraform init
+        working-directory: infra/envs/dev
+        run: terraform init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+      - name: terraform plan
+        id: plan
+        working-directory: infra/envs/dev
+        # No `shell:` means `bash -e {0}`, without pipefail: without it a failed plan would
+        # take tee's exit status and the check would be green.
+        run: |
+          set -o pipefail
+          terraform plan -input=false -no-color -refresh=false -lock=false | tee "$RUNNER_TEMP/plan.txt"
+      - name: comment on the pull request
+        if: always() && steps.plan.outcome != 'skipped'
+        env:
+          OUTCOME: ${{ steps.plan.outcome }}
+        run: |
+          infra/scripts/render-plan.sh "$RUNNER_TEMP/plan.txt" "$OUTCOME" \
+            "Planned from the state, without refreshing, with a read-only role. A change made by hand in the console shows in the plan on main and in the weekly drift run." \
+            > "$RUNNER_TEMP/plan-comment.md"
+      - uses: actions/github-script@v7
+        if: always() && steps.plan.outcome != 'skipped'
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync(`${process.env.RUNNER_TEMP}/plan-comment.md`, 'utf8');
+            const marker = '<!-- infra-plan -->';
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const mine = comments.find((c) => c.body.startsWith(marker));
+            if (mine) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
+
+  # On main, and on demand (requirements 1.2, 1.4): a plan with a refresh, saved so that
+  # `apply` applies exactly what was planned. The plan is kept one day, as an artifact.
+  plan-main:
+    name: terraform plan (main)
+    needs: [check, settings]
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && github.ref == 'refs/heads/main'
+      && needs.settings.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    # One plan or apply of the Environment at a time, and never cancelled part way.
+    concurrency:
+      group: infra-dev-environment
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    env:
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TFVARS_DEV: ${{ vars.TFVARS_DEV }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: inputs
+        run: infra/scripts/ci-inputs.sh infra/envs/dev
+      - name: terraform init
+        working-directory: infra/envs/dev
+        run: terraform init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+      # -detailed-exitcode: 0 no changes, 2 changes, 1 error.
+      - name: terraform plan
+        id: plan
+        working-directory: infra/envs/dev
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=5m -detailed-exitcode -out=tfplan | tee "$RUNNER_TEMP/plan.txt"
+          code="${PIPESTATUS[0]}"
+          set -e
+          case "$code" in
+            0) echo "changes=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "changes=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - name: job summary
+        if: always() && steps.plan.outcome != 'skipped'
+        env:
+          OUTCOME: ${{ steps.plan.outcome }}
+        run: |
+          infra/scripts/render-plan.sh "$RUNNER_TEMP/plan.txt" "$OUTCOME" \
+            "Planned with a refresh. If there are changes, the apply job waits for a reviewer's approval in the dev environment." \
+            >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.changes == 'true'
+        with:
+          name: tfplan
+          path: |
+            infra/envs/dev/tfplan
+            infra/envs/dev/.terraform.lock.hcl
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  # Applies the saved plan once a reviewer approves it in the `dev` environment
+  # (Settings, Environments, Required reviewers). Terraform refuses a plan the state has
+  # moved on from, so an old approval cannot apply a new state.
+  apply:
+    name: terraform apply
+    needs: plan-main
+    if: needs.plan-main.outputs.changes == 'true'
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency:
+      group: infra-dev-environment
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: infra/envs/dev
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: terraform init
+        working-directory: infra/envs/dev
+        run: terraform init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+      - name: terraform apply
+        working-directory: infra/envs/dev
+        run: terraform apply -input=false -no-color -lock-timeout=5m tfplan
+
+  # Every Monday (requirement 1.4): the Environment against the code. A difference fails
+  # the run, so GitHub tells whoever last edited the cron line. It is also what a merge
+  # not yet applied looks like; the summary says both.
+  drift:
+    name: drift check
+    needs: settings
+    if: github.event_name == 'schedule' && needs.settings.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: infra-dev-environment
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TFVARS_DEV: ${{ vars.TFVARS_DEV }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: inputs
+        run: infra/scripts/ci-inputs.sh infra/envs/dev
+      - name: terraform init
+        working-directory: infra/envs/dev
+        run: terraform init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+      - name: terraform plan
+        id: plan
+        working-directory: infra/envs/dev
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=5m -detailed-exitcode | tee "$RUNNER_TEMP/plan.txt"
+          code="${PIPESTATUS[0]}"
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: report
+        env:
+          CODE: ${{ steps.plan.outputs.code }}
+        run: |
+          case "$CODE" in
+            0) outcome=success; note="No drift: the Environment matches the code." ;;
+            2) outcome=success; note="Drift: the Environment differs from the code. Either something was changed by hand, or a merge has not been applied yet (check the Infrastructure runs on main)." ;;
+            *) outcome=failure; note="The drift check could not finish." ;;
+          esac
+          infra/scripts/render-plan.sh "$RUNNER_TEMP/plan.txt" "$outcome" "$note" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CODE" = "2" ]; then
+            echo "::error title=Drift::The Environment differs from the code. See the job summary."
+            exit 1
+          fi
+          [ "$CODE" = "0" ]
