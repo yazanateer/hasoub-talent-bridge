@@ -213,9 +213,11 @@ variable "github_repository" { type = string }  # "yazanateer/hasoub-talent-brid
 ```sql
 -- per service s in (identity, candidate, job, application, ai_matching):
 CREATE ROLE s_svc LOGIN PASSWORD :'s_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
-CREATE DATABASE s OWNER s_svc;
-REVOKE CONNECT ON DATABASE s FROM PUBLIC;   -- other roles cannot connect (3.2)
-GRANT CONNECT ON DATABASE s TO s_svc;
+CREATE DATABASE s;                          -- owned by the master (task 3.3 note)
+REVOKE ALL ON DATABASE s FROM PUBLIC;       -- other roles cannot connect (3.2)
+GRANT CONNECT, TEMPORARY ON DATABASE s TO s_svc;
+\c s
+GRANT USAGE, CREATE ON SCHEMA public TO s_svc;
 -- ai_matching only, as the master role (3.3, 3.4):
 \c ai_matching
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -229,6 +231,32 @@ CREATE EXTENSION IF NOT EXISTS vector;
   CloudTrail. No bastion host and no public endpoint.
 - **Backup alerts** (3.12): an RDS event subscription for backup failures to the
   monitoring SNS topic.
+- *Implementation note (task 3.3):* a correction and three details.
+  - **Correction: the master owns each database, not the Service role.** A database
+    owner may create *trusted* extensions (pgcrypto, citext, hstore and others) in
+    it, so `CREATE DATABASE s OWNER s_svc` would let each Service create extensions,
+    against requirement 3.4. The script creates each database as the master and grants
+    the Service role `CONNECT` and `TEMPORARY` on it and `USAGE, CREATE` on the public
+    schema, so its migrations create and own their tables as before. Checked: all five
+    Services' migrations reach head under their roles against a bootstrapped database.
+    Local development (`docker/postgres/initdb`) and the CI test databases still make
+    the role the owner; that is outside the Environment and left as is.
+  - The script is idempotent through `\gexec` statements guarded by `NOT EXISTS`. A
+    second run sets each role's password to the one given, so the SSM values can be
+    rotated by running it again. It stops if a password is missing or shorter than 16
+    characters, or if a Service role already has a privileged attribute.
+  - `infra/scripts/test-db-bootstrap.sh` runs it twice against a throwaway PostgreSQL
+    17 with pgvector (the CI job `database bootstrap` in `infra.yml`). It refuses to
+    run where the five databases or roles already exist. It runs as a superuser, so it
+    does not reproduce RDS's non-superuser master; the first real run on RDS is the
+    check of that.
+  - The event subscription takes the `backup` and `failure` categories. RDS has no
+    category for backup failures alone, so the daily "backup started" and "backup
+    finished" notices also reach the topic. Task 3.10 decides whether to filter them
+    (for example an EventBridge rule on the failure event IDs instead).
+  - Module defaults: backup window 01:00 to 02:00 UTC, maintenance Sunday 03:00 to
+    04:00 UTC, master user `hasoub_admin`, AWS-managed KMS keys unless a key is given,
+    a final snapshot on deletion, minor versions upgraded automatically.
 
 ### Service runtime
 
