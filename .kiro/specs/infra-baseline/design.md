@@ -1194,6 +1194,54 @@ class AuthProvider(Protocol):
   run. The same erasure checks NFR 1.5 end to end: the rows, the CV object and the
   derived matches are gone.
 
+- *Implementation note (task 5.1):* `backend/tests/e2e/harness.py` gains `remote_stack` and
+  `backend/tests/cloud/` holds the first flows (`cloudkit.py`, `conftest.py`,
+  `test_flows.py`, `test_cloudkit.py`, a README).
+  - **Remote mode:** `CLOUD_BASE_URL` (https only) makes a `Stack` whose clients start
+    nothing and send every call to `<origin>/api/<prefix>`, with the SPA's prefixes
+    (`/api/identity`, `/candidates`, `/jobs`, `/applications`, `/ai`). A path therefore means
+    the same remotely and locally, and the same checks run on both: `CLOUD_CHECKS_LOCAL=1`
+    starts the local stack for them. Internal routes are not reachable through the Public_Origin
+    by design, so the checks use only public ones. The harness also gains `E2E_LOG_DIR`,
+    which keeps each local service's output in a file.
+  - **The four flows** (each skipped when the one before failed, and each failure naming the
+    interface and the local answer, 8.3): sign in as an HL_Admin, a Candidate and a Referrer on
+    accounts the run creates through an existing HL_Admin; upload a DOCX CV and download it
+    again through its link, byte for byte (an absolute S3 link as it is, a relative local one
+    through the candidate-service); wait for the background parse, read the extraction and
+    confirm; post a job, wait for the score, and read it as the Candidate and as the HL_Admin
+    (the same score and band; the Candidate's has no score components and no record id).
+  - **Findings that change the design text:**
+    - **The first HL_Admin cannot be made through the API.** It is
+      `python -m app.cli seed-admin` in identity-service; the checks take its credentials
+      (`CLOUD_ADMIN_EMAIL`, `CLOUD_ADMIN_PASSWORD`). 6.1 documents creating it.
+    - **No approval is needed for a score.** A confirmed CV makes a Candidate eligible, and the
+      lifecycle states before Approved_Active may read their scores. The design's "sign in,
+      upload, parse, score" needs no one-on-one; going through it emails the account, which is
+      5.2's subject, so 5.1 leaves it out (the path, review, proposal, slot choice and approval,
+      was run locally and works).
+    - **A new job reaches ai-matching only through its reconciler.** Nothing pushes job events,
+      and `services.tf` does not set `MATCH_RECONCILE_INTERVAL_SECONDS`, so the cloud default of
+      300 seconds applies: the score can take five minutes or more. The check waits up to 15
+      minutes and asks for a recompute once it can. *Open point:* set the interval to 60 seconds
+      in `services.tf` if five minutes is too slow for the checks.
+    - **Erasure leaves matches until a full reconcile pass.** ai-matching's erasure does not
+      delete match results, guidance or the candidate snapshot; the reconciler forgets them
+      on its next full pass, every twelfth, about an hour at 300 seconds. 5.3's "matches
+      gone" check has to wait for that, or the erasure has to delete them.
+    - **Local databases must be UTF8.** A first local run on a `--locale=C` cluster (SQL_ASCII)
+      failed on the Arabic explanation (`unsupported Unicode escape sequence`). RDS is UTF8.
+  - **Run for real, locally:** all four flows pass against the local stack in about 40 seconds;
+    with the parse timeout set to 0 the second flow fails with
+    `ai-matching-service: background parse of the uploaded CV: the CV version reaching Parsed
+    did not happen within 0s; last answer: parse_status 'Parsing'`, and the third is skipped.
+    *Not verified here:* any of it against the Environment, which does not exist yet. The
+    cloud answers that may differ are what the checks are for: the S3 link, the SQS and Worker
+    parse, Bedrock's extraction and score, Cognito's password rules (the run's password has
+    twelve characters and the four classes). Cognito errors may surface as a 500 rather than a
+    422 (identity's API has no handler for them): found by reading, not run.
+    The run's accounts, Candidate and job stay in the Environment until 5.3.
+
 ## Data Models
 
 No product table changes. New and changed configuration:

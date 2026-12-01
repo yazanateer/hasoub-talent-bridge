@@ -11,6 +11,12 @@ Black box: no service code is imported. ``start_stack``
 
 Callers skip when ``DATABASE_URL`` is unset, Postgres is not reachable or ``uv``
 is not installed (``require_local_stack``). No AWS, no SQS.
+
+``remote_stack`` is the same ``Stack`` for a deployed Environment (infra-baseline 5.1):
+with ``CLOUD_BASE_URL`` set it starts nothing and sends every public call through the
+Public_Origin, at ``/api/<prefix>/...`` as the SPA does. Internal routes are not
+reachable there by design, so ``contact``, ``hl_recipients`` and ``run_cli`` do not work
+on it.
 """
 
 import contextlib
@@ -27,6 +33,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from email.message import Message
 from pathlib import Path
+from typing import IO
 from urllib.parse import urlsplit
 
 import httpx
@@ -142,6 +149,17 @@ SERVICE_DIRS = {
 }
 
 
+# What the SPA puts in front of each service's public routes (frontend/vite.config.ts); the
+# Public_Origin's edge removes the prefix before the request reaches the service.
+PUBLIC_PREFIXES = {
+    "identity": "/api/identity",
+    "candidate": "/api/candidates",
+    "job": "/api/jobs",
+    "application": "/api/applications",
+    "ai_matching": "/api/ai",
+}
+
+
 @dataclass
 class Stack:
     clients: dict[str, httpx.Client]
@@ -153,6 +171,8 @@ class Stack:
     # The environment each service runs with, so a test can run that service's
     # operator command with the same settings (job-alerts 5.1).
     envs: dict[str, dict[str, str]] = field(default_factory=dict)
+    # True for a deployed Environment reached through its Public_Origin.
+    remote: bool = False
 
     def __getattr__(self, name: str) -> httpx.Client:
         clients = self.__dict__.get("clients", {})
@@ -292,6 +312,9 @@ def start_stack(
         "EMAIL_LOCAL_SMTP_URL": f"smtp://127.0.0.1:{smtp_port}",
         "FRONTEND_BASE_URL": frontend,
     }
+    # E2E_LOG_DIR keeps each service's output in <dir>/<service>.log, to read when a check fails.
+    log_dir = os.getenv("E2E_LOG_DIR")
+    log_files: dict[str, IO[bytes]] = {}
     processes: list[subprocess.Popen[bytes]] = []
     by_service: dict[str, subprocess.Popen[bytes]] = {}
     service_envs: dict[str, dict[str, str]] = {}
@@ -299,6 +322,9 @@ def start_stack(
     try:
         for svc in services:
             cwd = SERVICES_DIR / SERVICE_DIRS[svc]
+            output: int | IO[bytes] = subprocess.DEVNULL
+            if log_dir:
+                output = log_files.setdefault(svc, (Path(log_dir) / f"{svc}.log").open("wb"))
             documented = env_example(cwd) if from_env_example else {}
             env = {**documented, **common, **envs.get(svc, {}), "DATABASE_URL": urls[svc]}
             service_envs[svc] = env
@@ -309,8 +335,8 @@ def start_stack(
                 ["uv", "run", "uvicorn", "app.main:app", "--port", str(ports[svc])],
                 cwd=cwd,
                 env=env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=output,
+                stderr=subprocess.STDOUT if log_dir else subprocess.DEVNULL,
             )
             processes.append(process)
             by_service[svc] = process
@@ -334,4 +360,38 @@ def start_stack(
         for process in processes:
             with contextlib.suppress(subprocess.TimeoutExpired):
                 process.wait(timeout=10)
+        for log_file in log_files.values():
+            log_file.close()
         server.shutdown()
+
+
+def cloud_base_url() -> str | None:
+    """The Public_Origin of the Environment to check, or None (infra-baseline 5.1)."""
+    value = os.getenv("CLOUD_BASE_URL", "").strip().rstrip("/")
+    return value or None
+
+
+@contextlib.contextmanager
+def remote_stack(origin: str, *, services: list[str] | None = None) -> Iterator[Stack]:
+    """A ``Stack`` for the Environment at ``origin``: nothing is started or migrated.
+
+    Every client's base URL is ``<origin>/api/<prefix>``, so a path means the same as in
+    the local stack. Redirects are not followed: a check that expects one reads it.
+    """
+    if not origin.startswith("https://"):
+        raise ValueError(f"The Public_Origin must be https, not {origin!r}")
+    wanted = services or list(PUBLIC_PREFIXES)
+    clients = {
+        svc: httpx.Client(base_url=f"{origin}{PUBLIC_PREFIXES[svc]}", timeout=30) for svc in wanted
+    }
+    try:
+        yield Stack(
+            clients=clients,
+            ports={},
+            smtp=SmtpCatcher(),
+            frontend=origin,
+            remote=True,
+        )
+    finally:
+        for client in clients.values():
+            client.close()

@@ -166,7 +166,7 @@ Conventions for every task:
     - _Requirements: NFR 3.4, 3.10, 3.11, NFR 2.2_
 
 - [ ] 5. Integration_Checks
-  - [ ] 5.1 Remote mode and the first flows
+  - [x] 5.1 Remote mode and the first flows
     - `backend/tests/e2e/harness.py` gains a remote mode (`CLOUD_BASE_URL`): no local start, public calls through the Public_Origin. `backend/tests/cloud/`: sign in as each role with `cloudcheck.<run-id>.*@example.org` accounts; CV upload and download through the links; the background parse, confirmed; the score read by the Candidate and the HL_Admin. Each failure names the interface and the difference.
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
   - [ ] 5.2 Email, Worker restart and the edge
