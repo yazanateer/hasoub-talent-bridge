@@ -7,12 +7,20 @@ holds one of them stops start-up, and the message names the setting, never its v
 (requirement 5.4). Each Service's tests read its ``.env.example`` with
 ``read_env_example`` and check that every example value is listed, so the two cannot
 drift apart.
+
+The secret store adds one more: the value Terraform writes into each SSM parameter
+when it creates the name (infra-baseline 3.5), before a Platform_Maintainer writes
+the real one. ``SECRET_STORE_PLACEHOLDER`` is refused for every credential outside
+``dev``, listed or not, so a parameter nobody filled in stops start-up.
 """
 
 from collections.abc import Collection, Mapping
 from pathlib import Path
 
 DEV_APP_ENV = "dev"
+
+# Must equal the placeholder in infra/modules/secrets/main.tf (a test checks).
+SECRET_STORE_PLACEHOLDER = "unset-written-by-terraform-set-the-real-value"
 
 
 def placeholder_credential(
@@ -24,13 +32,14 @@ def placeholder_credential(
 
     Always ``None`` while ``app_env`` is ``dev``. An unset (``None`` or empty) value is
     not a placeholder: whether a setting is required is each Service's own check.
-    Every name in ``in_use`` must be listed in ``placeholders``.
+    Every name in ``in_use`` must be listed in ``placeholders``. The secret store's
+    ``SECRET_STORE_PLACEHOLDER`` counts as a local value for every name.
     """
     if app_env == DEV_APP_ENV:
         return None
     for name, value in in_use.items():
         local_values = placeholders[name]
-        if value and value in local_values:
+        if value and (value in local_values or value == SECRET_STORE_PLACEHOLDER):
             return name
     return None
 
