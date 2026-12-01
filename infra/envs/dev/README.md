@@ -91,6 +91,39 @@ tag recorded in `/hasoub/dev/deployed/<service>`. The tags are the commits deplo
   queue, so a newer deployment can replace a waiting rollback: check that it ran.
 - The next merge that changes the Service deploys the new code again, as usual.
 
+## Stopping the Environment
+
+When nobody uses it, `infra/scripts/env-stop.sh` sets every ECS service (the Services and
+their Workers) to 0, waits until no task runs, and stops the database; `env-start.sh`
+starts the database, then sets each service that is at 0 back to 1. Both take `--dry-run`
+and `--no-wait`, need the AWS CLI and your credentials, and can be run twice. A stopped
+Environment costs about 60 percent less (compute and database); the load balancer, the
+public addresses and storage still cost.
+
+- **AWS starts a stopped database again after 7 days.** Run `env-stop.sh` again then.
+- **The uptime alarm and the load balancer's alarms report the outage,** and scheduled
+  tasks still start and fail without a database. Nothing mutes them: that would put them
+  out of step with the Terraform that owns them. Tell the alert recipients first.
+- A deployment or a rollback needs the Environment started.
+- `terraform destroy` is the other way to stop paying; turn the database's deletion
+  protection off first.
+
+## Checking a restored database
+
+After restoring a backup into a new instance (same VPC, subnet group and database security
+group; the backup keeps the Services' roles and passwords), run
+
+```bash
+infra/scripts/restore-check.sh <restored instance host> [service ...]
+```
+
+For each Service it starts a one-off task with the Service's own image, settings and
+credentials, swaps the database host for the restored one, and checks that `alembic
+current` equals `alembic heads` (no pending revision) and that the Service starts and
+`/health/ready` answers 200. The tasks run together; the output lists each Service as ok
+or what failed, and the exit code is 1 if any did. Nothing is changed. Record the date
+and the result of the drill in `infra/README.md` (NFR 2.2).
+
 ## Tests
 
 ```bash

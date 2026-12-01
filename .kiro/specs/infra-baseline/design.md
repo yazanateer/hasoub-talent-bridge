@@ -1065,6 +1065,40 @@ class AuthProvider(Protocol):
     Services); its bucket keeps earlier versions of each file for 30 days, so a previous
     `index.html` can be restored by hand. *Not verified here:* it needs AWS.
 
+- *Implementation note (task 4.5):* `infra/scripts/env-stop.sh`, `env-start.sh`,
+  `restore-check.sh` and `restore-probe.py`, tested by `test-env-scripts.sh` (59 checks,
+  against a stand-in for the AWS CLI) and by a real run of the probe, and a `shellcheck`
+  step in `infra.yml` over every script in `infra/scripts` (warnings and errors).
+  - **Stop and start** work from what exists, not from a list: every ECS service in the
+    cluster (so the Workers too), and the RDS instance `hasoub-<env>`. Stop empties the
+    cluster first and waits until no task runs, then stops the database and waits for
+    `stopped`; start does it the other way round, because a Service that cannot reach its
+    database never becomes ready. Both are idempotent and take `--dry-run` and
+    `--no-wait`. The count they restore is 1, the count Terraform creates the services
+    with (`DESIRED_COUNT` overrides it); a service scaled by hand is reset to it.
+  - **What stopping does not do, and why:** AWS starts a stopped database again after 7
+    days, so it has to be run again. The uptime alarm and the load balancer's alarms
+    report the outage and scheduled tasks fail without a database: muting them (alarm
+    actions, schedule state) would put resources the Terraform owns out of step with it,
+    and the weekly drift run would report it. The scripts say so; the recipients are told
+    by whoever stops the Environment. *Open point:* if stopping at night becomes routine,
+    give the monitoring module an input that mutes the alarms, so it is Terraform's own
+    state.
+  - **Restore check** (requirements 3.10, 3.11; NFR 2.2): for each Service, one one-off
+    task with the Service's latest task definition and the command in
+    `restore-probe.py`, so it uses the Service's own image, settings and credentials. The
+    probe swaps the host in `DATABASE_URL` for `RESTORE_HOST`, compares `alembic current`
+    with `alembic heads`, starts the Service and waits for `/health/ready` to answer 200.
+    Exit codes: 0 passes, 1 a migration is pending, 2 not ready, 3 it could not tell. It
+    prints the host and revision ids, never a URL. The five tasks run together and cost
+    pennies.
+  - **Run for real:** the probe was run against a throwaway PostgreSQL with the
+    identity-service: exit 0 at head (with the original host unresolvable, so the swap
+    is what made it pass), exit 1 one revision behind, exit 3 when the host is
+    unreachable. The ECS side (run-task shapes, the override size, which has a limit of
+    8 KB) is checked against the stand-in only; *not verified here:* a restore into a real
+    instance, which is the manual drill of the Testing section and has not been done.
+
 ### Monitoring and error tracking
 
 - **Responsibility:** tell the named people when something is down or failing, and help
