@@ -2,16 +2,19 @@
 #
 # Two public subnets and no NAT gateway: tasks get public IPs to reach AWS APIs,
 # Bedrock, Sentry and Google, while their security group accepts nothing from the
-# internet. Only CloudFront can reach the load balancer, only the load balancer and
-# other tasks can reach a task, and only tasks can reach the database.
+# internet. Two private subnets, with no route out, hold the internal load balancer
+# and CloudFront's VPC origin (edge module), so the load balancer has no internet
+# address. Only the load balancer and other tasks can reach a task, and only tasks
+# can reach the database.
 
 data "aws_availability_zones" "available" {
   state = "available"
 }
 
 locals {
-  name = "hasoub-${var.environment}"
-  azs  = slice(data.aws_availability_zones.available.names, 0, 2)
+  name        = "hasoub-${var.environment}"
+  azs         = slice(data.aws_availability_zones.available.names, 0, 2)
+  subnet_bits = 20 - tonumber(split("/", var.cidr_block)[1])
 }
 
 resource "aws_vpc" "this" {
@@ -46,7 +49,7 @@ resource "aws_subnet" "public" {
 
   vpc_id            = aws_vpc.this.id
   availability_zone = local.azs[count.index]
-  cidr_block        = cidrsubnet(var.cidr_block, 20 - tonumber(split("/", var.cidr_block)[1]), count.index)
+  cidr_block        = cidrsubnet(var.cidr_block, local.subnet_bits, count.index)
 
   # Tasks ask for a public IP themselves (assign_public_ip in the service module).
   map_public_ip_on_launch = false
@@ -75,6 +78,35 @@ resource "aws_route_table_association" "public" {
 
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
+}
+
+# Private subnets: the internal load balancer and CloudFront's VPC origin. Their route
+# table has only the VPC's local route.
+resource "aws_subnet" "private" {
+  count = length(local.azs)
+
+  vpc_id            = aws_vpc.this.id
+  availability_zone = local.azs[count.index]
+  cidr_block        = cidrsubnet(var.cidr_block, local.subnet_bits, length(local.azs) + count.index)
+
+  tags = {
+    Name = "${local.name}-private-${local.azs[count.index]}"
+  }
+}
+
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.this.id
+
+  tags = {
+    Name = "${local.name}-private"
+  }
+}
+
+resource "aws_route_table_association" "private" {
+  count = length(aws_subnet.private)
+
+  subnet_id      = aws_subnet.private[count.index].id
+  route_table_id = aws_route_table.private.id
 }
 
 # Private DNS for Service-to-Service calls, for example

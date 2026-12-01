@@ -42,13 +42,3 @@ output "log_group_name" {
   description = "Log group of the service, for alarm descriptions."
   value       = aws_cloudwatch_log_group.this.name
 }
-
-output "target_group_arn" {
-  description = "Target group for the edge module's load balancer rule. Null without a public route."
-  value       = one(aws_lb_target_group.this[*].arn)
-}
-
-output "public_route" {
-  description = "The public prefix the edge module routes to this target group."
-  value       = var.public_route
-}

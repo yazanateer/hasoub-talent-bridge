@@ -133,7 +133,7 @@ Conventions for every task:
     - `infra/modules/service/`: task definition, ECR repository, execution and task roles with the least privilege the design lists, log group (30 days), target group on `/health/ready` or container health check, Cloud Map registration, circuit breaker with rollback, ECS Exec on.
     - `envs/dev` calls it for the five Services and the two Workers with the cloud Switch values; every `<SERVICE>_SERVICE_BASE_URL` is the target's Cloud Map name, so ai-matching reads jobs and AI-usable notes with `JOB_SOURCE_KIND=http` and `NOTES_SOURCE_KIND=http` inside the Environment.
     - _Requirements: 2.3, 2.4, 2.7, 4.7, 5.2, 5.7, 7.1, NFR 1.4, NFR 2.1_
-  - [ ] 3.8 Public_Origin
+  - [x] 3.8 Public_Origin
     - `infra/modules/edge/`: CloudFront with the SPA origin (Origin Access Control) and the ALB origin for `/api/*`, HTTP redirected to HTTPS; the CloudFront Function; the ALB with one rule per Service on `X-Hasoub-Service` and `X-Origin-Verify`, 403 otherwise.
     - JavaScript unit tests for the function: prefix removed, header set, unknown service 404, `internal/` 404.
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.7_

@@ -108,19 +108,14 @@ variable "security_group_id" {
   type        = string
 }
 
-variable "vpc_id" {
-  description = "VPC of the target group."
-  type        = string
-}
-
 variable "namespace_id" {
   description = "Cloud Map namespace a Service registers in. Null for a Worker."
   type        = string
   default     = null
 }
 
-variable "public_route" {
-  description = "The Service's public prefix (\"candidates\" for /api/candidates/*). Null for no target group; the edge module adds the load balancer rule."
+variable "target_group_arn" {
+  description = "The edge module's target group for this Service's public route. Null for a Worker or a Service with no public route."
   type        = string
   default     = null
 }
