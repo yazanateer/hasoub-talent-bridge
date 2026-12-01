@@ -158,7 +158,7 @@ Conventions for every task:
   - [x] 4.3 SPA deployment
     - In `deploy.yml`: build with `VITE_API_BASE=/api`, sync to the SPA bucket, invalidate CloudFront, write `/hasoub/dev/deployed/spa`; a step fails the job if the built files contain an address other than `/api`.
     - _Requirements: 2.2, 2.8, 6.6_
-  - [ ] 4.4 Rollback
+  - [x] 4.4 Rollback
     - `.github/workflows/rollback.yml`: manual, `service` and `image_tag`; registers a task definition with the existing image and updates the service, no build.
     - _Requirements: 2.6_
   - [ ] 4.5 Stop, start and restore check
