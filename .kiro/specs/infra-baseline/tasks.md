@@ -107,7 +107,7 @@ Conventions for every task:
     - _Requirements: 5.5, 4.8_
 
 - [ ] 3. Infrastructure_Code
-  - [ ] 3.1 State, CI access and checks
+  - [x] 3.1 State, CI access and checks
     - `infra/bootstrap/`: state bucket (versioned, KMS, public access blocked) and the GitHub OIDC role trusting only this repository's `main` and the `dev` environment. `.gitignore` for state and plan files.
     - A CI job runs `terraform fmt -check -recursive`, `validate` and `tflint` on every change under `infra/`.
     - _Requirements: 1.3, 1.5, 1.7, NFR 4.2_
