@@ -66,6 +66,7 @@ resource "aws_cloudfront_vpc_origin" "alb" {
   }
 }
 
+# infra/scripts/deploy-spa.sh finds this distribution by its comment: change both together.
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
   comment             = "hasoub ${var.environment}: SPA and /api"

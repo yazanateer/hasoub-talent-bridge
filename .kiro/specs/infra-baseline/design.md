@@ -1010,6 +1010,38 @@ class AuthProvider(Protocol):
     a Worker failure leaves the Service on the new commit without a record, and the next
     deployment of it simply repeats.
 
+- *Implementation note (task 4.3):* the `deploy-spa` job in `deploy.yml`, with
+  `infra/scripts/scan-spa.sh`, `spa-allowed-hosts.txt` and `deploy-spa.sh`, tested by
+  `test-spa-scripts.sh` (32 checks) and by the SPA cases in `test-deploy-scripts.sh`.
+  - **Correction: the variable is `VITE_API_ORIGIN`, not `VITE_API_BASE`.** The SPA reads
+    `VITE_API_ORIGIN` (default `/api`); the design and the task named a variable the
+    code never reads.
+  - **Correction: "no address other than `/api`" cannot be a scan for any URL.** The real
+    production bundle holds ten library hosts (an SVG namespace, links in React's error
+    messages, the `http://localhost` base axios and React Router parse URLs against).
+    The scan has two parts: a cloud or internal identifier (an AWS endpoint, a CloudFront
+    domain, an ARN, `hasoub-<env>-spa-<account>`, a Cloud Map address) always fails, and a
+    URL whose host is not in `spa-allowed-hosts.txt` fails. The list was taken from the
+    real build and each host carries its reason; the Sentry host of the DSN in use is
+    added by the workflow. CI scans every frontend build too (`ci.yml`), so a new library
+    link fails the pull request that adds it, not a deployment (6.6).
+  - **Upload order and caching:** the hashed `assets/` first, cached for a year and never
+    deleted (a tab holding the previous `index.html` still asks for its own files); the
+    other root files next, with `--delete`; `index.html` last, `no-cache`. Then a `/*`
+    invalidation, and the job waits for it, so success means the Public_Origin serves the
+    new version (2.2). The commit goes to `/hasoub/<env>/deployed/spa` after that (2.8).
+  - **Finding the bucket and the distribution:** `hasoub-<env>-spa-<account>`, and the
+    distribution whose comment is `hasoub <env>: SPA and /api`. A comment in the edge
+    module says the script depends on it. No Terraform output is read, so the job needs no
+    Terraform.
+  - **Same ordering guard as the Services:** `running-newer.sh spa` skips a commit older
+    than the one served.
+  - **Not verified here:** it needs AWS. *Open points:* old hashed assets stay in the
+    bucket (the lifecycle rule only expires earlier versions of a key, so they grow slowly
+    until someone prunes them); whether CloudFront's managed caching policy honours
+    `no-cache` on `index.html` is first seen on a real run, and the `/*` invalidation
+    covers it either way.
+
 ### Monitoring and error tracking
 
 - **Responsibility:** tell the named people when something is down or failing, and help

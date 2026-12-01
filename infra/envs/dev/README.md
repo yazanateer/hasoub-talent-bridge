@@ -58,6 +58,24 @@ set):
   back by ECS, and the run fails. Either way the revision it registered is deregistered.
   Fix the cause and re-run the failed job: the image is not pushed twice.
 
+## Deploying the SPA
+
+The same workflow publishes the SPA when a merge changes anything under `frontend/`
+(tests and Markdown excluded). No Service is redeployed.
+
+- It is built with `VITE_API_ORIGIN=/api`, the only API address it learns, and the
+  commit as `VITE_GIT_SHA`. To report SPA errors to Sentry, set the repository variable
+  `SPA_SENTRY_DSN`; without it nothing is sent.
+- Before anything is uploaded, `infra/scripts/scan-spa.sh` checks the built files: no AWS
+  endpoint, CloudFront domain, ARN, account-bearing bucket name or Cloud Map address, and
+  no URL to a host outside `infra/scripts/spa-allowed-hosts.txt`. CI runs the same scan on
+  every frontend change, so a library that adds a link fails the pull request, not the
+  deployment; add its host to that file with the reason.
+- The files go to `hasoub-dev-spa-<account>` (assets first, `index.html` last), CloudFront
+  is invalidated, and the job waits until the new version is served. The commit shows in
+  `/hasoub/dev/deployed/spa`.
+- **The first time**, run **Deploy** by hand on `main` with `all`, or `spa` alone.
+
 ## Tests
 
 ```bash
