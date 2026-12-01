@@ -6,7 +6,8 @@ name: Infrastructure
 # Checks, with no AWS access: formatting, validity of every module, terraform test against
 # mocked providers, tflint and the tag check (3.11), the database bootstrap script against
 # a throwaway PostgreSQL (3.3), the CloudFront Functions' unit tests (3.8), and the
-# pipeline's own scripts (4.1 to 4.3). The Services and the SPA are deployed by deploy.yml.
+# pipeline's own scripts (4.1 to 4.3), the stop, start and restore-check scripts (4.5), and
+# shellcheck over all of them. The Services and the SPA are deployed by deploy.yml.
 #
 # Pipeline, which needs the bootstrap's repository variables (infra/bootstrap/README.md),
 # including DEV_REVIEWERS_CONFIRMED, and is skipped, with a notice, until they are set:
@@ -97,6 +98,12 @@ jobs:
       # scan-spa.sh and deploy-spa.sh (4.3).
       - name: SPA scripts
         run: scripts/test-spa-scripts.sh
+      # env-stop.sh, env-start.sh and restore-check.sh (4.5).
+      - name: environment scripts
+        run: scripts/test-env-scripts.sh
+      # Every shell script under infra/scripts (4.5): warnings and errors.
+      - name: shellcheck
+        run: shellcheck --severity=warning scripts/*.sh
       - uses: terraform-linters/setup-tflint@v6
         with:
           tflint_version: v0.65.0
