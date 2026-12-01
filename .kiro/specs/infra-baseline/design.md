@@ -777,6 +777,12 @@ class AuthProvider(Protocol):
   `tests/core/test_placeholder_credentials.py` reads its `.env.example` and fails when
   a credential-like setting is not listed or its example value is missing, so a new
   credential cannot be added without the check.
+  *Follow-up (after task 3.7):* every Service's `Settings` sets pydantic's
+  `hide_input_in_errors`. ai-matching's placeholder check is a model validator, and
+  pydantic put the whole settings input, credentials included, into that error's text
+  (5.4). A field error likewise echoed its value. Each Service's
+  `tests/core/test_settings_errors.py` checks that an error names settings, never
+  values.
 - *Implementation note (task 3.5):* `infra/modules/secrets`: one customer-managed KMS
   key (rotation on, alias `alias/hasoub-<env>-secrets`) and 20 SecureString parameters
   (15 of one Service each, 5 shared). One correction and four details.
