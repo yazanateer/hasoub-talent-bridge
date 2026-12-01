@@ -118,7 +118,7 @@ Conventions for every task:
     - `infra/modules/database/`: RDS PostgreSQL 17 `db.t4g.micro`, encrypted, `rds.force_ssl=1`, not public, daily backups kept 7 days, deletion protection, RDS-managed master secret, backup-failure event subscription.
     - `infra/scripts/db-bootstrap.sql`: one database and one `NOSUPERUSER NOCREATEDB NOCREATEROLE` role per Service, `REVOKE CONNECT ... FROM PUBLIC`, `vector` in ai_matching; idempotent. A test runs it twice against the local Postgres and checks that a role cannot connect to another Service's database and cannot create an extension.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9, 3.12, NFR 1.1_
-  - [ ] 3.4 Storage and queues
+  - [x] 3.4 Storage and queues
     - `infra/modules/storage/`: the private CV bucket (SSE; no CORS, since uploads go through candidate-service, see design 2.2 note) and the private SPA bucket.
     - `infra/modules/queues/`: a queue and DLQ for application-service, and two for ai-matching-service (Parse_Jobs and match tasks, design 2.4 note), `maxReceiveCount` and visibility timeout as the design writes them.
     - _Requirements: 4.3, 4.4, NFR 1.1_

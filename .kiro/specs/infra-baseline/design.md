@@ -482,6 +482,28 @@ class AuthProvider(Protocol):
   the API process, since they only enqueue or hold a database lock. The match worker
   records its own retries and never raises, so its messages are deleted after one
   delivery, as with the local queue.
+  *Implementation note (task 3.4):* `infra/modules/storage` and `infra/modules/queues`.
+  - **CV bucket:** private, owner-enforced, SSE-S3, TLS only, no CORS. Versioning is
+    deliberately off, so a deleted CV leaves no earlier version behind (NFR 1.5).
+    Incomplete uploads are aborted after one day.
+  - **SPA bucket:** private, SSE-S3, versioned, with earlier builds kept 30 days for a
+    quick rollback. It has no bucket policy yet. A bucket has one policy, and only the
+    edge module (task 3.8) knows the CloudFront distribution, so the edge module writes
+    the policy: read for its Origin Access Control, plus TLS only.
+  - Bucket names carry the account ID (`hasoub-<env>-cvs-<account>`,
+    `hasoub-<env>-spa-<account>`), since S3 names are global.
+  - **Queues:** `application`, `ai-matching-parse` (`QUEUE_URL`) and
+    `ai-matching-match` (`MATCH_QUEUE_URL`), each with its own DLQ. Each DLQ accepts
+    messages only from its own queue.
+    - `maxReceiveCount` is 5, the Services' `QUEUE_MAX_ATTEMPTS` default; the module
+      outputs it so the two stay equal.
+    - Long poll 20 seconds, as the code waits.
+    - SQS-managed encryption.
+    - Messages kept 4 days, DLQ messages 14 days.
+  - **Visibility timeout** is 300 seconds for all three queues, not only parsing. The
+    application Worker sends email through SES, whose client can wait up to about four
+    minutes in the worst case (two attempts with botocore's 60-second timeouts), so a
+    shorter timeout could deliver the same nudge twice.
 - **`BedrockModelClient`** (4.5). Implements the existing `ModelClient` protocol with
   the Bedrock Converse API and structured JSON output. It sits behind the same
   `LoggedModelClient`, so the input guard (no notes, no contact details), the
