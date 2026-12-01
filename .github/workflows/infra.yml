@@ -1,10 +1,10 @@
 name: Infrastructure
 
 # Checks the Infrastructure_Code on every change under infra/ (infra-baseline 3.1;
-# NFR 4.2): formatting, validity of every module, and tflint; the database
-# bootstrap script against a throwaway PostgreSQL (3.3); and the CloudFront Functions'
-# unit tests (3.8). Plan and apply are added by the pipeline task; these jobs need no
-# AWS access.
+# NFR 4.2): formatting, validity of every module, terraform test against mocked
+# providers, tflint and the tag check (3.11); the database bootstrap script against a
+# throwaway PostgreSQL (3.3); and the CloudFront Functions' unit tests (3.8). Plan and
+# apply are added by the pipeline task; these jobs need no AWS access.
 on:
   push:
     branches: [main]
@@ -54,6 +54,16 @@ jobs:
             terraform -chdir="$root" validate
             echo "::endgroup::"
           done
+      # terraform test on every directory with a tests/ folder, against mocked
+      # providers (3.11): no AWS access.
+      - name: terraform test
+        run: |
+          set -euo pipefail
+          for dir in $(find . -type d -name tests -not -path "*/.terraform/*" -not -path "*/functions/*" | sed 's|/tests$||' | sort); do
+            echo "::group::$dir"
+            terraform -chdir="$dir" test
+            echo "::endgroup::"
+          done
       - uses: terraform-linters/setup-tflint@v6
         with:
           tflint_version: v0.65.0
@@ -64,6 +74,12 @@ jobs:
         run: |
           tflint --init --config "$PWD/.tflint.hcl"
           tflint --recursive --config "$PWD/.tflint.hcl" --format compact
+      - name: tflint tags
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init --config "$PWD/.tflint-tags.hcl"
+          tflint --chdir=envs/dev --config "$PWD/.tflint-tags.hcl" --format compact
 
   # db-bootstrap.sql run twice against a throwaway PostgreSQL 17 with pgvector
   # (infra-baseline 3.3; requirements 3.1 to 3.4).
