@@ -637,6 +637,40 @@ class AuthProvider(Protocol):
   `tests/core/test_placeholder_credentials.py` reads its `.env.example` and fails when
   a credential-like setting is not listed or its example value is missing, so a new
   credential cannot be added without the check.
+- *Implementation note (task 3.5):* `infra/modules/secrets`: one customer-managed KMS
+  key (rotation on, alias `alias/hasoub-<env>-secrets`) and 20 SecureString parameters
+  (15 of one Service each, 5 shared). One correction and four details.
+  - **Correction: `ignore_changes` does not keep values out of the state.** The AWS
+    provider's read function stores the current value on every refresh, ignored or
+    not (checked in its source, `internal/service/ssm/parameter.go`). The module
+    therefore writes the placeholder through the write-only `value_wo` attribute with
+    `value_wo_version = 1`. The provider then keeps no value in the state, and
+    Terraform never writes the parameter again. This needs Terraform 1.11 or later,
+    which the module requires; CI runs 1.17.1.
+  - **The placeholder is refused.** It was not one of the values the Services refused.
+    `shared/config/placeholders.py` now refuses `SECRET_STORE_PLACEHOLDER` for every
+    credential outside `APP_ENV=dev`, so a parameter nobody filled in stops start-up
+    with the setting's name. A shared test checks that the module writes the same
+    string. `SENTRY_DSN` starts as `disabled` instead, which the Services read as "off".
+  - **Names follow the settings**, not the shorter names in the Configuration list
+    above, which this note corrects (`AUTH_JWT_SECRET`, not `JWT_SECRET`).
+    - Each shared key is named after the setting of the Service that checks it, and
+      is mapped to each caller's own setting name. For example
+      `shared/JOB_INTERNAL_API_KEY` is read by ai-matching as
+      `JOB_SERVICE_INTERNAL_API_KEY`.
+    - candidate's `INTERNAL_SERVICE_KEY`, which application calls
+      `CANDIDATE_INTERNAL_KEY` and ai-matching `INTERNAL_SERVICE_KEY`, is
+      `shared/CANDIDATE_INTERNAL_SERVICE_KEY`.
+    - The module's `service_secrets` output gives each Service its map of environment
+      variable to parameter ARN, for the task definition and for the execution role's
+      read permission (5.2).
+  - **Left out on purpose:**
+    - `OBJECT_STORE_SIGNING_KEY`, used only by the local object store.
+    - `SEED_ADMIN_PASSWORD`, which a placeholder would turn into a refused start; the
+      first admin is seeded by a one-off task given the value at run time.
+    - `ORIGIN_VERIFY`, which belongs to the edge module (task 3.8).
+  - Every credential in each Service's `PLACEHOLDER_CREDENTIALS` is mapped, except the
+    two local-only ones above (checked by hand against the five config files).
 - *Alternative not chosen:* Secrets Manager, 0.40 USD per secret a month (about 20
   secrets) and built-in rotation that none of these keys can use. tech.md already names
   SSM.
@@ -744,12 +778,14 @@ SWEEP_TRIGGER=scheduled          JOB_SOURCE_KIND=http  NOTES_SOURCE_KIND=http
 EMAIL_LINK_BASE_URL / FRONTEND_BASE_URL=https://<Public_Origin>
 
 # Secrets (SSM SecureString), per Service where used
-/hasoub/dev/<service>/DATABASE_URL
-/hasoub/dev/identity/JWT_SECRET
-/hasoub/dev/identity/GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
-/hasoub/dev/shared/IDENTITY_INTERNAL_API_KEY, INTERNAL_KEY, JOB_INTERNAL_API_KEY, ...
-/hasoub/dev/<service>/SENTRY_DSN
-/hasoub/dev/edge/ORIGIN_VERIFY
+# (the full list is in infra/modules/secrets/main.tf; task 3.5 note)
+/hasoub/dev/<service>/DATABASE_URL, SENTRY_DSN
+/hasoub/dev/identity/AUTH_JWT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+/hasoub/dev/candidate/INTERNAL_CALLBACK_SIGNING_KEY
+/hasoub/dev/ai-matching/JOB_ALERT_LINK_SECRET
+/hasoub/dev/shared/IDENTITY_INTERNAL_API_KEY, APPLICATION_INTERNAL_API_KEY,
+  JOB_INTERNAL_API_KEY, CANDIDATE_INTERNAL_SERVICE_KEY, INTERNAL_AI_NOTES_TOKEN
+/hasoub/dev/edge/ORIGIN_VERIFY   (task 3.8)
 
 # Deployment record
 /hasoub/dev/deployed/<service|spa> = <commit SHA>
