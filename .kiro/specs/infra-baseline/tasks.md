@@ -111,7 +111,7 @@ Conventions for every task:
     - `infra/bootstrap/`: state bucket (versioned, KMS, public access blocked) and the GitHub OIDC role trusting only this repository's `main` and the `dev` environment. `.gitignore` for state and plan files.
     - A CI job runs `terraform fmt -check -recursive`, `validate` and `tflint` on every change under `infra/`.
     - _Requirements: 1.3, 1.5, 1.7, NFR 4.2_
-  - [ ] 3.2 Network
+  - [x] 3.2 Network
     - `infra/modules/network/`: VPC, two public subnets, the task, ALB and database security groups as the design writes them, the Cloud Map private namespace.
     - _Requirements: 3.5, 6.4, NFR 3.3_
   - [ ] 3.3 Database

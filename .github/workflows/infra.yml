@@ -36,14 +36,16 @@ jobs:
           terraform_wrapper: false
       - name: terraform fmt
         run: terraform fmt -check -recursive -diff
-      # Every root module: bootstrap, and each Environment under envs/ once it exists.
+      # bootstrap, every module under modules/, and each Environment under envs/.
       - name: terraform validate
         run: |
           set -euo pipefail
           roots="bootstrap"
-          if [ -d envs ]; then
-            roots="$roots $(find envs -mindepth 1 -maxdepth 1 -type d | sort | tr '\n' ' ')"
-          fi
+          for dir in modules envs; do
+            if [ -d "$dir" ]; then
+              roots="$roots $(find "$dir" -mindepth 1 -maxdepth 1 -type d | sort | tr '\n' ' ')"
+            fi
+          done
           for root in $roots; do
             echo "::group::$root"
             terraform -chdir="$root" init -backend=false -input=false
