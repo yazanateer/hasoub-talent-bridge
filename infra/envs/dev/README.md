@@ -41,6 +41,23 @@ Set it up with [`../../bootstrap/README.md`](../../bootstrap/README.md). The inp
 from the `TFVARS_DEV` repository variable, the same lines as `terraform.tfvars` without
 `region`.
 
+## Deploying the Services
+
+`.github/workflows/deploy.yml` deploys one Service at a time (it uses the same
+`AWS_ROLE_ARN` and `AWS_REGION` variables, and is skipped with a notice until they are
+set):
+
+- **After a merge:** when CI finishes green on `main`, each Service the commit changed
+  is built, pushed to ECR tagged with the commit, migrated (`alembic upgrade head` as a
+  one-off task, run before any new code serves) and rolled out. A Service's Worker moves
+  with it. The commit then shows in `/hasoub/dev/deployed/<service>`.
+- **The first time:** the Services start from a placeholder image that does not exist, so
+  after the first `terraform apply` run **Deploy** by hand on `main` with `all`.
+- **When it fails:** a failed migration prints the task's log and the last migration it
+  started, and nothing new serves traffic. A version that does not become ready is rolled
+  back by ECS, and the run fails. Either way the revision it registered is deregistered.
+  Fix the cause and re-run the failed job: the image is not pushed twice.
+
 ## Tests
 
 ```bash

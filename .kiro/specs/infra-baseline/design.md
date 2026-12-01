@@ -783,8 +783,9 @@ class AuthProvider(Protocol):
     documents that a family without a revision runs the latest ACTIVE one, so no
     schedule has to change on a deploy. Scheduler's own ECS target needs a
     task-definition ARN, and does not document what a missing revision does.
-  - **Open point for the Pipeline task:** the latest ACTIVE revision is the one the
-    last deploy registered, even when that deploy rolled back. `deploy.yml` should
+  - **Open point for the Pipeline task** (resolved in task 4.2: `deploy-service.sh`
+    deregisters the revision of a failed deploy): the latest ACTIVE revision is the one
+    the last deploy registered, even when that deploy rolled back. `deploy.yml` should
     deregister the revision of a failed deploy, or a scheduled run uses the broken
     image until the next good deploy.
   - **The Scheduler role** may only:
@@ -966,6 +967,48 @@ class AuthProvider(Protocol):
     tested. *Open points:* the provider lock file is still not committed (the plan job's
     artifact carries it so plan and apply use the same providers); `apply` assumes the
     deploy role without a second factor beyond the reviewer's approval.
+
+- *Implementation note (task 4.2):* `.github/workflows/deploy.yml`, with
+  `infra/scripts/changed-services.sh`, `running-newer.sh` and `deploy-service.sh`, tested
+  by `test-deploy-scripts.sh` against a stand-in for the AWS CLI (48 checks, run in the
+  `terraform checks` job). Corrections and details the design left open:
+  - **Correction: the changed Services come from a script, not `dorny/paths-filter`.**
+    The trigger is `workflow_run` on CI (so it runs only after CI is green), and that
+    event carries no "before" commit, so the script compares the commit with its parent.
+    It uses ci.yml's rules and is unit-tested; tests and Markdown files select nothing,
+    because the image holds neither. A manual run takes a list of Services or `all`.
+  - **A Service's Worker moves with it.** The design deployed the Service only. The
+    Worker runs the same image, so it would stay on the old one. `deploy-service.sh`
+    finds `hasoub-<env>-<service>-worker` by name and rolls it out after the Service.
+  - **A rollout is "done" when its deployment is `COMPLETED`**, not when the
+    `services-stable` waiter returns: that also returns after the circuit breaker has
+    rolled the Service back. A `FAILED` deployment fails the job and prints the
+    service's recent events; a rollout that is still going after 15 minutes is put back
+    on the previous revision and fails.
+  - **A revision that did not roll out is deregistered** (the open point of task 3.9),
+    so a scheduled task, which runs the family's latest active revision, never runs it.
+    The Service's own revision is kept when only its Worker fails.
+  - **Migrations run first, with the new revision,** as a one-off task with the
+    Service's own network settings, role and database credentials. A non-zero exit
+    prints the log (a database address has its password replaced), names the last
+    `Running upgrade` line and stops before the Service is updated (2.5).
+  - **The new revision is copied from the family's latest active one,** with the image
+    replaced, so settings Terraform changed since are kept, and its tags with it.
+  - **Image tags are immutable, so a re-run does not push again,** and the deployment
+    never moves a Service back: if the recorded commit is the same or a descendant, the
+    Service is skipped (merges can finish their checks out of order). Going back is
+    `rollback.yml`.
+  - **There is no approval step and no smoke test.** The gate is a reviewed pull request
+    and green CI; ECS rolls a bad version back (2.4). Nothing calls the Public_Origin
+    after a deployment; the integration checks (section 5) do.
+  - **Not verified here:** the workflow needs AWS and the bootstrap's variables. The
+    OIDC role is assumed from a `workflow_run` job on `main`: GitHub should give it the
+    `ref:refs/heads/main` subject the role trusts, but that is first seen on a real run.
+    The AWS CLI calls are checked against the CLI's documented shapes, not run.
+    *Open points:* a manual run cannot redeploy the commit that already runs (the
+    newer-commit check skips it); the commit is recorded after the Worker rolled out, so
+    a Worker failure leaves the Service on the new commit without a record, and the next
+    deployment of it simply repeats.
 
 ### Monitoring and error tracking
 
