@@ -169,7 +169,7 @@ Conventions for every task:
   - [x] 5.1 Remote mode and the first flows
     - `backend/tests/e2e/harness.py` gains a remote mode (`CLOUD_BASE_URL`): no local start, public calls through the Public_Origin. `backend/tests/cloud/`: sign in as each role with `cloudcheck.<run-id>.*@example.org` accounts; CV upload and download through the links; the background parse, confirmed; the score read by the Candidate and the HL_Admin. Each failure names the interface and the difference.
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
-  - [ ] 5.2 Email, Worker restart and the edge
+  - [x] 5.2 Email, Worker restart and the edge
     - An email sent and received (SES simulator and the team's inbox); a Worker task stopped with a parse queued, and the parse finished after ECS replaces it; an Internal_Route through the Public_Origin returns 404; HTTP redirects to HTTPS.
     - _Requirements: 8.2, 8.3, 6.3, 6.5_
   - [ ] 5.3 Erasure and leaks
