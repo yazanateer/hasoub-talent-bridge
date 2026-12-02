@@ -109,3 +109,46 @@ def poll[T](
         time.sleep(interval)
         last = fetch()
     return last
+
+
+def login(identity: httpx.Client, address: str, password: str, who: str) -> dict[str, str]:
+    """An Authorization header from a login, or an AssertionError naming the interface."""
+    response = identity.post("/auth/login", json={"email": address, "password": password})
+    expect(response, 200, f"identity-service POST /auth/login as {who}")
+    token = body(response, "identity-service POST /auth/login").get("access_token")
+    if not isinstance(token, str) or not token:
+        raise AssertionError("identity-service POST /auth/login: no access_token")
+    return {"Authorization": f"Bearer {token}"}
+
+
+def ensure_account(
+    identity: httpx.Client, admin: dict[str, str], address: str, password: str, role: str
+) -> str:
+    """The id of an account for ``address``: created, or an existing one made Active again.
+
+    An existing account keeps its password; a check that needs to sign in resets it first.
+    """
+    created = identity.post(
+        "/accounts", json={"email": address, "password": password, "role": role}, headers=admin
+    )
+    if created.status_code == 201:
+        return str(body(created, "identity-service POST /accounts")["id"])
+    if created.status_code != 409:
+        expect(created, 201, f"identity-service POST /accounts for a {role}")
+    found = identity.get("/accounts", params={"email": address}, headers=admin)
+    expect(found, 200, "identity-service GET /accounts?email=")
+    accounts = found.json()
+    if not isinstance(accounts, list) or not accounts:
+        raise AssertionError(
+            "identity-service GET /accounts?email=: POST /accounts said the address exists, "
+            "but the lookup finds nobody"
+        )
+    account_id = str(accounts[0]["id"])
+    expect(
+        identity.patch(
+            f"/accounts/{account_id}/state", json={"account_state": "Active"}, headers=admin
+        ),
+        200,
+        "identity-service PATCH /accounts/{id}/state",
+    )
+    return account_id

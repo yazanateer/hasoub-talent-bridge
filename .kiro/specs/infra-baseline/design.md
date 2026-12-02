@@ -1242,6 +1242,42 @@ class AuthProvider(Protocol):
     422 (identity's API has no handler for them): found by reading, not run.
     The run's accounts, Candidate and job stay in the Environment until 5.3.
 
+- *Implementation note (task 5.2):* `backend/tests/cloud/` gains `test_email.py`,
+  `test_resilience.py`, `test_edge.py` and the helpers `inbox.py` and `awskit.py`
+  (`test_inbox.py` tests them).
+  - **Email received:** a password-reset request is the one public call that sends mail.
+    The product answers 202 whether or not anything was sent, so the check reads the mailbox
+    (an `Inbox` with two implementations: the harness's SMTP sink locally, a real mailbox
+    over IMAP in an Environment), takes the token from the `/reset-password?token=` link,
+    confirms the reset and signs in with the new password. It passes locally. In an
+    Environment the mailbox is the team's own address (verified in SES while the account is
+    in its sandbox), given as `CLOUD_INBOX_*`; the check signs it up as a Candidate or
+    reuses its account, so it must not be an address a person signs in with.
+  - **The SES simulator is only counted.** The mailbox simulator delivers nowhere, and the
+    configuration set has no event destination, so the only public sign of a send is SES's
+    own `SentLast24Hours`. The check asks for it before and after a reset request for
+    `success+cloudcheck<run>@simulator.amazonses.com`. *Open point:* SES may take a minute
+    or more to move that figure, and any other send in the window also moves it; an event
+    destination on the configuration set (to CloudWatch) would give a per-set count.
+  - **The Worker restart uses AWS.** The checks gain their first AWS calls, with the
+    runner's own credentials: `ListTasks`, `DescribeTasks` and `StopTask` on the ai-matching
+    Worker service, `GetAccount` on SES. It stops the real Worker task, waits until it is
+    STOPPED, uploads a CV, checks the parse has not finished without a Worker, waits for a
+    replacement task, then for the parse. Without `CLOUD_AWS_REGION` these skip; the run's
+    header says which checks it is set up for. It cannot run locally (the local ai-matching
+    consumes its queue in its own process).
+  - **The edge checks are cloud-only.** For each Service, a real Internal_Route (so a leak
+    would answer 401 or 405, not 404) is requested in six spellings, with and without an
+    HL_Admin's session: 404 each time, and not a JSON 404 from a Service. A public route's
+    `/health/live` must answer 200 with a commit that is not `local` or `bootstrap`
+    (requirement 7.7, which also needs a first deployment), and HTTP must redirect to the same
+    host over HTTPS. *Limit:* an HTTP client may normalise `..` and `.` segments before
+    sending, so those two spellings are covered for real by the edge function's own unit
+    tests (3.8).
+  - **Not verified here:** none of it has run against an Environment. Run locally: the
+    email flow (with the sink), and the helpers' tests with a fake IMAP server and stubbed
+    ECS and SES. The cloud-only checks skip locally, with their reason.
+
 ## Data Models
 
 No product table changes. New and changed configuration:
