@@ -16,7 +16,7 @@ import httpx
 import pytest
 from awskit import Aws, running_tasks, stop_tasks, wait_stopped
 from cloudkit import body, ensure_account, expect, login, make_docx, poll
-from conftest import Target
+from conftest import CandidateRun, RunState, Target
 
 pytestmark = pytest.mark.cloud
 
@@ -37,7 +37,7 @@ def _version(response: httpx.Response, version_id: str) -> dict[str, object]:
 
 
 def test_a_parse_queued_while_the_worker_is_down_finishes_after_ecs_replaces_it(
-    target: Target, run_id: str, aws: Aws | None
+    target: Target, run_id: str, run_state: RunState, aws: Aws | None
 ) -> None:
     if target.where != "cloud":
         pytest.skip("the Worker is a separate ECS service: only an Environment has one")
@@ -52,9 +52,11 @@ def test_a_parse_queued_while_the_worker_is_down_finishes_after_ecs_replaces_it(
     admin = login(
         stack.identity, target.admin_email, target.admin_password, "the existing HL_Admin"
     )
-    ensure_account(stack.identity, admin, address, password, "Candidate")
+    run_state.accounts[address] = ensure_account(
+        stack.identity, admin, address, password, "Candidate"
+    )
     session = login(stack.identity, address, password, "the restart check's Candidate")
-    expect(
+    registered = expect(
         stack.candidate.post(
             "/candidates",
             json={
@@ -63,6 +65,7 @@ def test_a_parse_queued_while_the_worker_is_down_finishes_after_ecs_replaces_it(
                 "phone_number": "+972500000002",
                 "location": "Nazareth",
                 "years_experience": 3,
+                "summary": f"Invented profile of a cloud check. {run_state.marker}",
             },
             headers=session,
         ),
@@ -91,7 +94,7 @@ def test_a_parse_queued_while_the_worker_is_down_finishes_after_ecs_replaces_it(
                         "Skills",
                         "Python, SQL, Git",
                         "Experience",
-                        "Backend engineer, Cloudcheck Example Ltd (2023-2026).",
+                        f"Backend engineer, Cloudcheck Example Ltd (2023-2026). {run_state.marker}",
                     ]
                 ),
                 DOCX,
@@ -101,6 +104,15 @@ def test_a_parse_queued_while_the_worker_is_down_finishes_after_ecs_replaces_it(
     )
     expect(uploaded, 201, "candidate-service POST /candidates/me/cv with the Worker down")
     version_id = str(body(uploaded, "candidate-service POST /candidates/me/cv")["id"])
+    run_state.candidates.append(
+        CandidateRun(
+            email=address,
+            password=password,
+            name=f"Samir Cloudcheck {run_id}",
+            record_id=str(body(registered, "candidate-service POST /candidates")["id"]),
+            version_id=version_id,
+        )
+    )
 
     def read() -> dict[str, object]:
         return _version(stack.candidate.get("/candidates/me/cv", headers=session), version_id)

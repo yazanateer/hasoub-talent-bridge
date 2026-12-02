@@ -56,6 +56,28 @@ test("an Internal_Route is 404 (6.3)", () => {
   }
 });
 
+test("ai-matching's service-to-service paths are 404, though they are not under /internal", () => {
+  for (const uri of [
+    "/api/ai/parse-jobs",
+    "/api/ai/parse-jobs/",
+    "/api/ai/cv-versions/0b0f0d6e-4f10-4c1d-9f7a-3f5d1f1f1f1f/extraction",
+    "/api/ai/erasure-requests",
+    "/api/ai//erasure-requests",
+    "/api/ai/./parse-jobs",
+    "/api/ai/%70arse-jobs",
+    "/api/ai/%63v-versions/x/extraction",
+  ]) {
+    assert.ok(isNotFound(run(uri)), uri);
+  }
+});
+
+test("those paths are refused for ai only, and only as the first segment", () => {
+  assert.equal(run("/api/candidates/parse-jobs").uri, "/parse-jobs");
+  assert.equal(run("/api/ai/matches/me").uri, "/matches/me");
+  assert.equal(run("/api/ai/admin/cv-versions-report").uri, "/admin/cv-versions-report");
+  assert.equal(run("/api/ai/matches/parse-jobs").uri, "/matches/parse-jobs");
+});
+
 test("a path that does not decode is 404", () => {
   assert.ok(isNotFound(run("/api/jobs/%E0%A4%A")));
 });

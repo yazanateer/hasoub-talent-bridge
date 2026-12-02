@@ -27,6 +27,13 @@ INTERNAL_ROUTES = {
     "application": ("GET", "/internal/v1/applied-jobs"),
     "ai_matching": ("POST", "/internal/job-events"),
 }
+# ai-matching's contract with candidate-service is open on its own port and not under
+# /internal, so the edge refuses these paths by name (infra-baseline 5.3).
+SERVICE_ONLY_ROUTES = [
+    ("POST", "/api/ai/parse-jobs"),
+    ("GET", "/api/ai/cv-versions/00000000-0000-4000-8000-000000000000/extraction"),
+    ("POST", "/api/ai/erasure-requests"),
+]
 # Ways a client might spell the same path to get past a check on the first segment.
 SPELLINGS = [
     "{path}",
@@ -71,6 +78,23 @@ def test_an_internal_route_is_refused_at_the_edge(target: Target, service: str) 
                     f"edge: {method} {url} was answered by the Service with a JSON 404, not "
                     "refused at the edge"
                 )
+
+
+@pytest.mark.parametrize(("method", "url"), SERVICE_ONLY_ROUTES)
+def test_a_service_to_service_route_outside_internal_is_refused_at_the_edge(
+    target: Target, method: str, url: str
+) -> None:
+    _require_cloud(target)
+    with httpx.Client(base_url=target.stack.frontend, timeout=30) as client:
+        response = client.request(method, url)
+    assert response.status_code == 404, (
+        f"edge: {method} {url} returned {response.status_code} ({response.text[:100]!r}); the "
+        "path is service-to-service only and unauthenticated, so it must be refused at the edge"
+    )
+    assert not response.headers.get("content-type", "").startswith("application/json"), (
+        f"edge: {method} {url} was answered by ai-matching-service with a JSON 404, not refused "
+        "at the edge"
+    )
 
 
 @pytest.mark.parametrize("service", list(PUBLIC_PREFIXES))

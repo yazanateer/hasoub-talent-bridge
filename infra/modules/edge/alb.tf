@@ -3,7 +3,8 @@
 # It sits in the private subnets with no internet address; CloudFront reaches it
 # through the VPC origin. Each rule forwards to one Service's target group when the
 # X-Hasoub-Service header, set by functions/api-router.js, names that Service.
-# Anything else gets 403, and an Internal_Route path gets 404 even with a header.
+# Anything else gets 403, and an Internal_Route path gets 404 even with a header, as do the
+# ai-matching paths that only candidate-service may call (second rule below).
 # The target groups live here, so the Service modules depend on this module and not
 # the other way round.
 
@@ -46,6 +47,30 @@ resource "aws_lb_listener_rule" "internal" {
   condition {
     path_pattern {
       values = ["/internal", "/internal/*"]
+    }
+  }
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Not Found"
+      status_code  = "404"
+    }
+  }
+}
+
+# ai-matching's contract with candidate-service is open on its own port and not under
+# /internal, so it is refused here by path, as it is by the CloudFront Function: no other
+# Service has a path of these names.
+resource "aws_lb_listener_rule" "service_only" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 2
+
+  condition {
+    path_pattern {
+      values = ["/parse-jobs", "/parse-jobs/*", "/cv-versions/*", "/erasure-requests", "/erasure-requests/*"]
     }
   }
 
