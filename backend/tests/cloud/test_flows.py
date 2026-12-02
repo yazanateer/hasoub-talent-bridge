@@ -20,7 +20,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-from cloudkit import body, expect, make_docx, poll
+from cloudkit import body, expect, login, make_docx, poll
 from conftest import Target
 
 pytestmark = pytest.mark.cloud
@@ -62,14 +62,7 @@ def flow(run_id: str) -> Flow:
 
 
 def _login(target: Target, email: str, password: str, who: str) -> dict[str, str]:
-    response = target.stack.identity.post(
-        "/auth/login", json={"email": email, "password": password}
-    )
-    expect(response, 200, f"identity-service POST /auth/login as {who}")
-    data = body(response, "identity-service POST /auth/login")
-    token = data.get("access_token")
-    assert isinstance(token, str) and token, "identity-service POST /auth/login: no access_token"
-    return {"Authorization": f"Bearer {token}"}
+    return login(target.stack.identity, email, password, who)
 
 
 def _poll_cv(target: Target, flow: Flow) -> httpx.Response:

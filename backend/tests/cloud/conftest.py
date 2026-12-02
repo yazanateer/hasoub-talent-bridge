@@ -24,7 +24,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "e2e"))
+import awskit  # noqa: E402
 from harness import Stack, cloud_base_url, remote_stack, start_stack  # noqa: E402
+from inbox import ImapInbox, Inbox, SmtpInbox  # noqa: E402
 
 LOCAL_SERVICES = ["identity", "candidate", "job", "application", "ai_matching"]
 LOCAL_ADMIN_EMAIL = "cloudcheck.local.seed@example.org"
@@ -61,7 +63,7 @@ def target() -> Iterator[Target]:
             "identity": {
                 "SEED_ADMIN_EMAIL": LOCAL_ADMIN_EMAIL,
                 "SEED_ADMIN_PASSWORD": LOCAL_ADMIN_PASSWORD,
-                "TOKEN_NOTIFIER": "logging",
+                "TOKEN_NOTIFIER": "email",
             },
             "candidate": {"REMINDER_TRIGGER": "disabled"},
             "job": {"EXPIRY_SWEEP_TRIGGER": "disabled"},
@@ -76,3 +78,45 @@ def target() -> Iterator[Target]:
 def run_id() -> str:
     """Names this run's accounts and data; set CLOUD_RUN_ID to reuse one."""
     return os.getenv("CLOUD_RUN_ID", "").strip() or uuid.uuid4().hex[:8]
+
+
+@pytest.fixture(scope="session")
+def inbox(target: Target) -> Inbox | None:
+    """Where an email can be read: the local sink, or the team's mailbox when it is given."""
+    if target.where == "local":
+        return SmtpInbox(target.stack.smtp)
+    host = os.getenv("CLOUD_INBOX_IMAP_HOST", "").strip()
+    user = os.getenv("CLOUD_INBOX_IMAP_USER", "").strip()
+    password = os.getenv("CLOUD_INBOX_IMAP_PASSWORD", "")
+    if not (host and user and password):
+        return None
+    return ImapInbox(host, user, password)
+
+
+@pytest.fixture(scope="session")
+def inbox_address(target: Target, run_id: str) -> str:
+    """The address the email check signs up with: the team's mailbox, or a local one."""
+    if target.where == "local":
+        return f"cloudcheck.{run_id}.inbox@example.org"
+    return os.getenv("CLOUD_INBOX_ADDRESS", "").strip() or os.getenv("CLOUD_INBOX_IMAP_USER", "")
+
+
+@pytest.fixture(scope="session")
+def aws(target: Target) -> awskit.Aws | None:
+    """Access to the Environment's AWS account, when CLOUD_AWS_REGION is given."""
+    return awskit.from_environment() if target.where == "cloud" else None
+
+
+def pytest_report_header(config: pytest.Config) -> list[str]:
+    """What this run is set up to check, so a skip is not a surprise."""
+    origin = cloud_base_url()
+    local = os.getenv("CLOUD_CHECKS_LOCAL") == "1"
+    inbox_set = all(os.getenv(v) for v in ("CLOUD_INBOX_IMAP_HOST", "CLOUD_INBOX_IMAP_USER"))
+    aws_set = awskit.from_environment() is not None
+    return [
+        f"cloud checks: {origin or ('the local stack' if local else 'no target')}",
+        "cloud checks: AWS access (Worker restart, SES count): "
+        + ("yes" if aws_set else "no, CLOUD_AWS_REGION is not set"),
+        "cloud checks: the team's inbox (email received): "
+        + ("yes" if inbox_set else "no, CLOUD_INBOX_IMAP_* is not set"),
+    ]

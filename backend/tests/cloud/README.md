@@ -24,6 +24,8 @@ uv run pytest ../../tests/cloud -m cloud
   variables above and, to tune the waits, `CLOUD_PARSE_TIMEOUT_SECONDS` (300),
   `CLOUD_SCORE_TIMEOUT_SECONDS` (900) and `CLOUD_POLL_INTERVAL_SECONDS` (5).
   `CLOUD_RUN_ID` fixes the run id; otherwise a fresh one names each run's accounts.
+  `CLOUD_EMAIL_TIMEOUT_SECONDS` (300) and `CLOUD_REPLACE_TIMEOUT_SECONDS` (420) bound the
+  email and Worker waits.
   Locally, `E2E_LOG_DIR=<dir>` keeps each service's output in `<dir>/<service>.log`.
 - Data is invented: accounts are `cloudcheck.<run id>.<role>@example.org`, with a made-up
   profile, CV and job. Never put a real person's data through these checks.
@@ -41,9 +43,32 @@ predecessor failed is skipped):
    HL_Admin's has the components. (A confirmed CV is enough for a score; the review and the
    one-on-one are left out because they email the account, and email is checked on its own.)
 
-Later tasks add the email, a Worker restart and the edge (5.2), and erasure, leak scans and
-cleanup (5.3). Until then a run leaves its accounts, its Candidate and its job in the
-Environment.
+`test_email.py`, `test_resilience.py` and `test_edge.py` (infra-baseline 5.2) check the
+parts that need more than the Public_Origin's API:
+
+- **email received:** a password-reset email reaches a mailbox that can be read and its
+  link works: the new password signs in. Locally the mailbox is the SMTP sink. In an
+  Environment it is the team's own address, which has to be verified in SES while the account
+  is in its sandbox, and is read over IMAP: set `CLOUD_INBOX_IMAP_HOST`,
+  `CLOUD_INBOX_IMAP_USER`, `CLOUD_INBOX_IMAP_PASSWORD` (an app password) and, if it differs
+  from the user, `CLOUD_INBOX_ADDRESS`. The check signs that address up as a Candidate (or
+  reuses its account) and resets its password. Without them it skips.
+- **email to the SES simulator:** a reset for `success+cloudcheck<run>@simulator.amazonses.com`
+  must raise SES's send count. Needs `CLOUD_AWS_REGION`; cloud only.
+- **a Worker restart:** the ai-matching Worker's task is stopped, a CV is uploaded while it is
+  gone, and the parse must finish after ECS starts a replacement. It stops the Environment's
+  real Worker task. Needs `CLOUD_AWS_REGION` and your own AWS credentials with
+  `ecs:ListTasks`, `ecs:DescribeTasks`, `ecs:StopTask` and `ses:GetAccount`;
+  `CLOUD_ENV_NAME` (default `dev`) gives the cluster `hasoub-<env>`. Cloud only.
+- **the edge:** a request to an Internal_Route (a real one of each Service, in six spellings,
+  with and without a session) returns 404 from the edge; a public route reaches its Service
+  and reports the commit it runs; HTTP is redirected to HTTPS. Cloud only.
+
+The run prints, in its header, which of these it is set up for; a skipped check says why
+(`-rs`). A run with no AWS access and no mailbox checks less than the full suite.
+
+Later, 5.3 adds erasure, leak scans and cleanup. Until then a run leaves its accounts, its
+Candidate and its job in the Environment.
 
 The score takes minutes, not seconds: ai-matching learns about a new job when its
 reconciler next runs (every `MATCH_RECONCILE_INTERVAL_SECONDS`, 300 by default in the
@@ -62,4 +87,4 @@ cd backend/services/candidate-service
 CLOUD_CHECKS_LOCAL=1 DATABASE_URL=1 uv run pytest ../../tests/cloud -m cloud
 ```
 
-`test_cloudkit.py` tests the helpers and needs no Environment.
+`test_cloudkit.py` and `test_inbox.py` test the helpers and need no Environment.
