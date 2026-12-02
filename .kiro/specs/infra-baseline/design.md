@@ -1278,6 +1278,52 @@ class AuthProvider(Protocol):
     email flow (with the sink), and the helpers' tests with a fake IMAP server and stubbed
     ECS and SES. The cloud-only checks skip locally, with their reason.
 
+- *Implementation note (task 5.3):* `backend/tests/cloud/test_erasure.py`, `sentrykit.py`,
+  the log search in `awskit.py`, and the run registry in `conftest.py` (`RunState`, a cleanup
+  at the end of the session, erasure ordered last). `test_runstate.py` tests the registry,
+  the cleanup and both searches.
+  - **A gap the checks found in the edge, fixed in the same change.** ai-matching's contract
+    with candidate-service (`POST /parse-jobs`, `GET /cv-versions/{id}/extraction`,
+    `POST /erasure-requests`) is not under `/internal` and carries no key; its routers say
+    "production ingress must not route these paths publicly". The edge blocked only
+    `/internal`, so all three were reachable from the internet through `/api/ai/`. Anyone
+    could have started a parse for a `file_url` of their choosing (ai-matching fetches it),
+    read the extracted text of a CV version by its id, or erased another Candidate's parse
+    artifacts. `api-router.js` now refuses these first segments for `ai`, the load balancer
+    refuses the same paths (`aws_lb_listener_rule.service_only`), and `test_edge.py` checks
+    all three against an Environment. The function's own tests cover the spellings. The
+    Environment is not applied yet, so nothing was exposed. *Spec gap:* requirement 6.3 and
+    the design define an Internal_Route as a path under `/internal/`; a Service route that
+    is service-only must either live there or be named in the edge, and the next Service
+    that adds one has to do the same.
+  - **Erased through the product flow:** the Candidate asks, an HL_Admin fulfils, and a retry
+    finishes a `Completed_Pending_Downstream`. Gone, as the public API can show it: the admin
+    and Candidate reads are 404, the tombstone exists, the Candidate is not found by name,
+    and the CV link minted just before the erasure no longer serves the file. The extraction
+    of the version is not checked: after the fix above it is not reachable from outside.
+  - **What ai-matching derived is forgotten lazily.** Its erasure endpoint removes parse
+    artifacts and job-alert rows; match results, guidance and the candidate snapshot go
+    when the reconciler next makes a full pass (the first, then every twelfth). The check
+    waits for that (`slow`, up to 4500 s by default, about an hour at 300 s). *Open point,
+    recommended:* have the erasure request delete them at once (it already carries
+    `record_id`), so NFR 1.5's derived data goes with the erasure and not up to an hour later.
+    That changes ai-matching, so it is a change of its own.
+  - **Leaks:** every profile, CV and job of the run carries `CCMARK<run id>`, and the
+    Candidates' names and addresses are invented; the search reports the log group and the
+    term, never the line. The log search is checked by a control (the run's own sign-ins must
+    be in the identity log group). Sentry's issue search covers titles and messages, not every
+    byte of an event, so a clean result there is evidence, not proof; the scrubber is what
+    removes the rest.
+  - **Cleanup:** at the end of the session the run's jobs are closed and its accounts disabled
+    (not the seed HL_Admin). An account the run reused, the team's mailbox, is made active
+    again by the next run. A run whose erasure failed leaves the Candidate's data in the
+    Environment, and the README says to finish the erasure by hand.
+  - **Run locally:** the four flows, the email, the erasure and the forgotten-matches check
+    pass against the local stack (the last in a few minutes at its 30-second reconcile
+    interval); the log and Sentry searches and the edge checks skip there. *Not verified
+    here:* any cloud-only check against an Environment, and the Terraform change to the load
+    balancer (formatting and validity run in CI).
+
 ## Data Models
 
 No product table changes. New and changed configuration:

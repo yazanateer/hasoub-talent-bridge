@@ -16,9 +16,10 @@ ones must behave like, so a check that passes there and fails in the cloud is a 
 
 import os
 import sys
+import time
 import uuid
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
@@ -35,6 +36,7 @@ LOCAL_ADMIN_PASSWORD = "Cc-local-seed-admin-1Aa!"
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "cloud: check against a deployed Environment")
+    config.addinivalue_line("markers", "slow: waits many minutes (deselect with -m 'not slow')")
 
 
 @dataclass
@@ -72,6 +74,86 @@ def target() -> Iterator[Target]:
             yield Target(stack, LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_PASSWORD, "local")
     else:
         pytest.skip("CLOUD_BASE_URL is not set: no Environment to check")
+
+
+@dataclass
+class CandidateRun:
+    """A Candidate this run created, with what the erasure check needs to find them again."""
+
+    email: str
+    password: str
+    name: str
+    record_id: str
+    version_id: str
+
+
+@dataclass
+class RunState:
+    """What this run created, so it can be erased and cleaned up at the end (5.3).
+
+    Every check that makes an account, a Candidate or a job records it here.
+    """
+
+    run_id: str
+    started_at: float
+    accounts: dict[str, str] = field(default_factory=dict)  # address -> account id
+    candidates: list[CandidateRun] = field(default_factory=list)
+    jobs: list[str] = field(default_factory=list)
+
+    @property
+    def marker(self) -> str:
+        """An invented token put into every profile, CV and job of the run, to search for."""
+        return f"CCMARK{self.run_id}"
+
+    def terms(self) -> list[str]:
+        """What must not appear in a log or an error report: the marker, names, addresses."""
+        found = [self.marker]
+        for candidate in self.candidates:
+            found += [candidate.name, candidate.email]
+        return list(dict.fromkeys(found))
+
+
+def cleanup(target: Target, state: RunState) -> list[str]:
+    """Close the run's jobs and disable its accounts, so the suite can run again (8.5).
+
+    Returns what it could not do. The first HL_Admin, whose credentials the run was given, is
+    left as it was.
+    """
+    from cloudkit import login
+
+    identity = target.stack.identity
+    problems: list[str] = []
+    try:
+        admin = login(identity, target.admin_email, target.admin_password, "the existing HL_Admin")
+    except AssertionError as failure:
+        return [f"could not sign in to clean up: {failure}"]
+    for job_id in state.jobs:
+        closed = target.stack.job.post(
+            f"/admin/jobs/{job_id}/status", json={"status": "Closed"}, headers=admin
+        )
+        if closed.status_code not in (200, 409):  # 409: it was closed already
+            problems.append(f"job {job_id}: closing returned {closed.status_code}")
+    for address, account_id in state.accounts.items():
+        disabled = identity.patch(
+            f"/accounts/{account_id}/state", json={"account_state": "Disabled"}, headers=admin
+        )
+        if disabled.status_code != 200:
+            problems.append(f"account {address}: disabling returned {disabled.status_code}")
+    return problems
+
+
+@pytest.fixture(scope="session")
+def run_state(target: Target, run_id: str) -> Iterator[RunState]:
+    state = RunState(run_id=run_id, started_at=time.time())
+    yield state
+    problems = cleanup(target, state)
+    if problems:
+        raise AssertionError("the run's cleanup is incomplete: " + "; ".join(problems))
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """The erasure checks run last: they erase what the others made."""
+    items.sort(key=lambda item: item.module.__name__ == "test_erasure")  # type: ignore[attr-defined]
 
 
 @pytest.fixture(scope="session")
