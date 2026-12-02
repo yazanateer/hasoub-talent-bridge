@@ -25,7 +25,8 @@ uv run pytest ../../tests/cloud -m cloud
   `CLOUD_SCORE_TIMEOUT_SECONDS` (900) and `CLOUD_POLL_INTERVAL_SECONDS` (5).
   `CLOUD_RUN_ID` fixes the run id; otherwise a fresh one names each run's accounts.
   `CLOUD_EMAIL_TIMEOUT_SECONDS` (300) and `CLOUD_REPLACE_TIMEOUT_SECONDS` (420) bound the
-  email and Worker waits.
+  email and Worker waits; `CLOUD_LOG_SETTLE_SECONDS` (90) lets logs reach CloudWatch before they
+  are searched.
   Locally, `E2E_LOG_DIR=<dir>` keeps each service's output in `<dir>/<service>.log`.
 - Data is invented: accounts are `cloudcheck.<run id>.<role>@example.org`, with a made-up
   profile, CV and job. Never put a real person's data through these checks.
@@ -67,8 +68,29 @@ parts that need more than the Public_Origin's API:
 The run prints, in its header, which of these it is set up for; a skipped check says why
 (`-rs`). A run with no AWS access and no mailbox checks less than the full suite.
 
-Later, 5.3 adds erasure, leak scans and cleanup. Until then a run leaves its accounts, its
-Candidate and its job in the Environment.
+`test_erasure.py` (infra-baseline 5.3) runs last, because it erases what the others made:
+
+- **erased:** each Candidate of the run asks for deletion through the product's own flow and an
+  HL_Admin fulfils it; the admin and Candidate reads then answer 404, the erasure record
+  exists, the Candidate is not found by name, and the CV's download link, minted just before,
+  no longer serves the file (404, or 403 where S3 does not say which).
+- **forgotten** (`slow`): what ai-matching derived from the Candidate (matches, the ranking)
+  is gone too. ai-matching forgets it when its reconciler next makes a full pass, every
+  twelfth, so this waits up to `CLOUD_FORGET_TIMEOUT_SECONDS` (4500): about an hour at the
+  cloud's 300-second interval, minutes locally. `-m 'cloud and not slow'` leaves it out.
+- **no leak:** a marker (`CCMARK<run id>`) is in every profile, CV and job of the run, and the
+  Candidates' names and addresses are invented. None of them may appear in a log group of the
+  Environment (`/hasoub/<env>/*`; needs `CLOUD_AWS_REGION` and `logs:DescribeLogGroups` and
+  `logs:FilterLogEvents`) or in a Sentry issue (needs `CLOUD_SENTRY_TOKEN` with `event:read`,
+  `CLOUD_SENTRY_ORG`, and `CLOUD_SENTRY_URL` if it is not sentry.io). The log search first checks
+  that the run's own sign-ins are in the logs, so a clean result means something, and it names
+  the group and the term, never the line. Sentry's issue search reads titles and messages, not
+  every byte of an event: a clean result is evidence, not proof.
+
+When the run ends, its accounts are disabled and its jobs closed (the seed HL_Admin is left
+alone), so the suite can run again; an account the run reused, such as the team's mailbox, is
+made active again by the next run. If the erasure fails, the Candidate's data is still in the
+Environment: read the failure and finish the erasure by hand before the next run.
 
 The score takes minutes, not seconds: ai-matching learns about a new job when its
 reconciler next runs (every `MATCH_RECONCILE_INTERVAL_SECONDS`, 300 by default in the
@@ -87,4 +109,5 @@ cd backend/services/candidate-service
 CLOUD_CHECKS_LOCAL=1 DATABASE_URL=1 uv run pytest ../../tests/cloud -m cloud
 ```
 
-`test_cloudkit.py` and `test_inbox.py` test the helpers and need no Environment.
+`test_cloudkit.py`, `test_inbox.py` and `test_runstate.py` test the helpers and need no
+Environment.

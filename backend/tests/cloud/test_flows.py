@@ -21,7 +21,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 from cloudkit import body, expect, login, make_docx, poll
-from conftest import Target
+from conftest import CandidateRun, RunState, Target
 
 pytestmark = pytest.mark.cloud
 
@@ -82,7 +82,7 @@ def _version(response: httpx.Response, version_id: str) -> dict[str, object]:
 # --- 1. sign in as each role ---------------------------------------------------------
 
 
-def test_sign_in_as_each_role(target: Target, flow: Flow) -> None:
+def test_sign_in_as_each_role(target: Target, flow: Flow, run_state: RunState) -> None:
     stack = target.stack
     admin = _login(target, target.admin_email, target.admin_password, "the existing HL_Admin")
     for role in ROLES:
@@ -104,6 +104,7 @@ def test_sign_in_as_each_role(target: Target, flow: Flow) -> None:
         )
         flow.emails[role] = email
         flow.accounts[role] = str(account["id"])
+        run_state.accounts[email] = str(account["id"])
 
         session = _login(target, email, flow.password, f"the {role}")
         me = stack.identity.get("/auth/me", headers=session)
@@ -124,7 +125,9 @@ def test_sign_in_as_each_role(target: Target, flow: Flow) -> None:
 # --- 2. upload a CV and download it again -----------------------------------------------
 
 
-def test_cv_upload_and_download_through_the_link(target: Target, flow: Flow) -> None:
+def test_cv_upload_and_download_through_the_link(
+    target: Target, flow: Flow, run_state: RunState
+) -> None:
     flow.need("sign in")
     stack = target.stack
     candidate = flow.sessions["Candidate"]
@@ -140,7 +143,7 @@ def test_cv_upload_and_download_through_the_link(target: Target, flow: Flow) -> 
             "desired_title": "Backend Engineer",
             "key_skills": ["Python", "FastAPI", "PostgreSQL"],
             "preferred_languages": ["Arabic", "Hebrew", "English"],
-            "summary": "Invented profile of a cloud check.",
+            "summary": f"Invented profile of a cloud check. {run_state.marker}",
         },
         headers=candidate,
     )
@@ -160,7 +163,8 @@ def test_cv_upload_and_download_through_the_link(target: Target, flow: Flow) -> 
             flow.emails["Candidate"],
             "+972500000001",
             "Summary",
-            "Backend engineer with five years of experience building web services.",
+            "Backend engineer with five years of experience building web services. "
+            f"{run_state.marker}",
             "Skills",
             "Python, FastAPI, PostgreSQL, Docker, Git",
             "Experience",
@@ -183,6 +187,15 @@ def test_cv_upload_and_download_through_the_link(target: Target, flow: Flow) -> 
         "local returns Parsing; ai-matching could not be reached"
     )
     flow.version_id = str(version["id"])
+    run_state.candidates.append(
+        CandidateRun(
+            email=flow.emails["Candidate"],
+            password=flow.password,
+            name=f"Layla Cloudcheck {flow.run_id}",
+            record_id=flow.record_id,
+            version_id=flow.version_id,
+        )
+    )
 
     link = stack.candidate.get(
         f"/candidates/me/cv/versions/{flow.version_id}/file", headers=candidate
@@ -265,7 +278,9 @@ def test_the_background_parse_finishes_and_is_confirmed(target: Target, flow: Fl
 # --- 4. the score, read by the Candidate and by the HL_Admin -----------------------------------
 
 
-def test_the_score_is_read_by_the_candidate_and_the_admin(target: Target, flow: Flow) -> None:
+def test_the_score_is_read_by_the_candidate_and_the_admin(
+    target: Target, flow: Flow, run_state: RunState
+) -> None:
     flow.need("parse and confirm")
     stack = target.stack
     admin = flow.sessions["HL_Admin"]
@@ -287,7 +302,7 @@ def test_the_score_is_read_by_the_candidate_and_the_admin(target: Target, flow: 
             "seniority": "Mid",
             "description": (
                 "Build Python services with FastAPI and PostgreSQL. "
-                "An invented job of a cloud check."
+                f"An invented job of a cloud check. {run_state.marker}"
             ),
             "required_skills": ["Python", "FastAPI", "PostgreSQL"],
             "nice_to_have_skills": ["Docker"],
@@ -298,6 +313,7 @@ def test_the_score_is_read_by_the_candidate_and_the_admin(target: Target, flow: 
     )
     expect(created, 201, "job-service POST /admin/jobs")
     flow.job_id = str(body(created, "job-service POST /admin/jobs")["id"])
+    run_state.jobs.append(flow.job_id)
 
     started = time.monotonic()
     nudged = [0.0]

@@ -36,6 +36,9 @@ class Aws:
     def sesv2(self) -> Any:
         return boto3.client("sesv2", region_name=self.region)
 
+    def logs(self) -> Any:
+        return boto3.client("logs", region_name=self.region)
+
 
 def from_environment() -> Aws | None:
     region = os.getenv("CLOUD_AWS_REGION", "").strip()
@@ -79,3 +82,40 @@ def wait_stopped(
 def sent_last_24_hours(sesv2: Any) -> float:
     """What SES says it has sent in the last 24 hours."""
     return float(sesv2.get_account()["SendQuota"]["SentLast24Hours"])
+
+
+def log_groups(logs: Any, env_name: str) -> list[str]:
+    """The Environment's log groups: /hasoub/<env>/<service>, one per Service and Worker."""
+    names: list[str] = []
+    for page in logs.get_paginator("describe_log_groups").paginate(
+        logGroupNamePrefix=f"/hasoub/{env_name}/"
+    ):
+        names += [group["logGroupName"] for group in page["logGroups"]]
+    return sorted(names)
+
+
+def _phrase(term: str) -> str:
+    """A CloudWatch Logs filter pattern for exactly this text."""
+    return '"' + term.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def has_event(logs: Any, group: str, term: str, *, since_ms: int) -> bool:
+    """Whether the group holds a log event containing ``term`` since ``since_ms``."""
+    for page in logs.get_paginator("filter_log_events").paginate(
+        logGroupName=group, filterPattern=_phrase(term), startTime=since_ms
+    ):
+        if page["events"]:
+            return True
+    return False
+
+
+def search_logs(
+    logs: Any, groups: list[str], terms: list[str], *, since_ms: int
+) -> dict[str, list[str]]:
+    """The terms found in each log group: never the lines, which would hold the data itself."""
+    found: dict[str, list[str]] = {}
+    for group in groups:
+        for term in terms:
+            if has_event(logs, group, term, since_ms=since_ms):
+                found.setdefault(group, []).append(term)
+    return found

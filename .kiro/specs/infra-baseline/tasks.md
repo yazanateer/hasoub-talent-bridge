@@ -172,7 +172,7 @@ Conventions for every task:
   - [x] 5.2 Email, Worker restart and the edge
     - An email sent and received (SES simulator and the team's inbox); a Worker task stopped with a parse queued, and the parse finished after ECS replaces it; an Internal_Route through the Public_Origin returns 404; HTTP redirects to HTTPS.
     - _Requirements: 8.2, 8.3, 6.3, 6.5_
-  - [ ] 5.3 Erasure and leaks
+  - [x] 5.3 Erasure and leaks
     - Each run's Candidates erased through the product's erasure flow, with rows, CV objects and matches checked gone; the other accounts disabled, so the suite can run again. The run's log groups and Sentry events searched for the run's invented markers: none found.
     - _Requirements: 8.5, NFR 1.5, 7.4, NFR 1.3_
 
