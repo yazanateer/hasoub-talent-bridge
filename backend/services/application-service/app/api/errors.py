@@ -1,6 +1,6 @@
 """One error envelope for every failure.
 
-``{"error": {"code", "message", "field", "fields"[, "current_status"]}}``. Messages
+``{"error": {"code", "message", "field", "fields"[, "current_status"][, "request_id"]}}``. Messages
 are fixed strings: no internal address, key, peer body or job text ever appears. Every
 not-found case has an identical body (applications-external-flow 4.3, 13.14).
 """
@@ -17,6 +17,7 @@ from app.services.errors import (
     AuthenticationRequired,
     Conflict,
     DependencyUnavailable,
+    ExistingReferralRequest,
     Forbidden,
     NotFound,
     ServiceError,
@@ -43,6 +44,7 @@ def error_response(
     *,
     fields: list[str] | None = None,
     current_status: str | None = None,
+    request_id: str | None = None,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     fields = fields or []
@@ -52,10 +54,13 @@ def error_response(
         field=fields[0] if fields else None,
         fields=fields,
         current_status=current_status,
+        request_id=request_id,
     )
     payload = ErrorResponse(error=body).model_dump()
     if current_status is None:
         del payload["error"]["current_status"]
+    if request_id is None:
+        del payload["error"]["request_id"]
     return JSONResponse(payload, status_code=status_code, headers=headers)
 
 
@@ -70,7 +75,12 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
         exc.code,
         exc.message,
         fields=exc.fields if isinstance(exc, ValidationFailed) else None,
-        current_status=exc.current_status if isinstance(exc, TransitionNotPermitted) else None,
+        current_status=(
+            exc.current_status
+            if isinstance(exc, TransitionNotPermitted | ExistingReferralRequest)
+            else None
+        ),
+        request_id=exc.request_id if isinstance(exc, ExistingReferralRequest) else None,
         headers={"WWW-Authenticate": "Bearer"} if status_code == 401 else None,
     )
 

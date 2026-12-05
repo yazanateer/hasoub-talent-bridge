@@ -51,7 +51,10 @@ async def test_get_job_reads_only_the_snapshot_fields() -> None:
         company_name=OPEN_JOB["company_name"],
         is_open=True,
         application_link=OPEN_JOB["application_link"],
+        source=OPEN_JOB["source"],
+        posted_by=uuid.UUID(OPEN_JOB["posted_by"]),
     )
+    assert job.is_referral is False
     assert seen[0].method == "GET"
     assert seen[0].url.path == f"/internal/v1/jobs/{OPEN_ID}"
     assert seen[0].headers["X-Internal-Api-Key"] == "job-key"
@@ -115,6 +118,11 @@ async def test_get_jobs_chunks_above_100_ids() -> None:
         _respond(502),
         _respond(200, {"id": str(OPEN_ID)}),
         _respond(200, {**OPEN_JOB, "is_open": "perhaps"}),
+        # A missing or mistyped source / posted_by is never defaulted (11.8).
+        _respond(200, {k: v for k, v in OPEN_JOB.items() if k != "source"}),
+        _respond(200, {k: v for k, v in OPEN_JOB.items() if k != "posted_by"}),
+        _respond(200, {**OPEN_JOB, "posted_by": "not-a-uuid"}),
+        _respond(200, {**OPEN_JOB, "source": 7}),
         _respond(200, ["not", "an", "object"]),
         _respond(200, {**OPEN_JOB, "id": str(CLOSED_ID)}),
         httpx.MockTransport(_timeout),

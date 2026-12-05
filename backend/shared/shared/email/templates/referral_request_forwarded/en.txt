@@ -1,0 +1,11 @@
+A referral request needs your attention
+
+Hello,
+
+HasoubLabs has reviewed a referral request for one of your jobs and sent it to you.
+
+You can mark it as referred or decline it here:
+
+${request_url}
+
+— HasoubLabs

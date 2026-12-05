@@ -28,6 +28,8 @@ from app.services.applied_jobs import AppliedJobsService
 from app.services.dashboard import ApplicationDashboardService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
 from app.services.referral_counts import ReferralCountService
+from app.services.referral_notifications import EmailReferralNotifier, ReferralNotifier
+from app.services.referral_requests import ReferralRequestService
 from app.services.session import Role, Session
 from app.worker.queue import Enqueue
 
@@ -143,3 +145,28 @@ def get_applied_jobs_service(
     db: AsyncSession = Depends(get_session),  # noqa: B008
 ) -> AppliedJobsService:
     return AppliedJobsService(db)
+
+
+def get_referral_notifier(
+    request: Request,
+    identity: IdentityClient = Depends(get_identity_client),  # noqa: B008
+    jobs: JobClient = Depends(get_job_client),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> ReferralNotifier:
+    """Referral emails go through the shared Email_Capability (the local sender in dev)."""
+    return EmailReferralNotifier(
+        request.app.state.email_engine,
+        identity,
+        jobs,
+        link_base_url=settings.email_link_base_url,
+    )
+
+
+def get_referral_request_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    jobs: JobClient = Depends(get_job_client),  # noqa: B008
+    candidates: CandidateClient = Depends(get_candidate_client),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+    notifier: ReferralNotifier = Depends(get_referral_notifier),  # noqa: B008
+) -> ReferralRequestService:
+    return ReferralRequestService(db, jobs, candidates, clock, notifier)

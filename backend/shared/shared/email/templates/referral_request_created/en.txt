@@ -1,0 +1,11 @@
+A referral request needs review
+
+Hello,
+
+A candidate has asked for a referral on a referral job. The request is waiting for HL review.
+
+Open the referral requests queue:
+
+${queue_url}
+
+— HasoubLabs

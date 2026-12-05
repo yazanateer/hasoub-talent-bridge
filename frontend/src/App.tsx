@@ -11,6 +11,8 @@ import { RouteGuard } from "@/components/RouteGuard";
 import AccountPage from "@/pages/AccountPage";
 import AdminApplicationDetailPage from "@/pages/AdminApplicationDetailPage";
 import AdminApplicationsPage from "@/pages/AdminApplicationsPage";
+import AdminReferralRequestDetailPage from "@/pages/AdminReferralRequestDetailPage";
+import AdminReferralRequestsPage from "@/pages/AdminReferralRequestsPage";
 import AdminCandidateFilePage from "@/pages/AdminCandidateFilePage";
 import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
 import AdminCandidateThreadPage from "@/pages/AdminCandidateThreadPage";
@@ -32,6 +34,8 @@ import AdminReviewQueuePage from "@/pages/AdminReviewQueuePage";
 import AdminSchedulingPage from "@/pages/AdminSchedulingPage";
 import AdminSearchPage from "@/pages/AdminSearchPage";
 import CandidateApplicationsPage from "@/pages/CandidateApplicationsPage";
+import CandidateReferralRequestDetailPage from "@/pages/CandidateReferralRequestDetailPage";
+import CandidateReferralRequestsPage from "@/pages/CandidateReferralRequestsPage";
 import CandidateCvPage from "@/pages/CandidateCvPage";
 import CandidateFilePage from "@/pages/CandidateFilePage";
 import CandidateJobDetailPage from "@/pages/CandidateJobDetailPage";
@@ -52,6 +56,8 @@ import NotFoundRoute from "@/pages/NotFoundPage";
 import RoleHomePage from "@/pages/RoleHomePage";
 import ReferrerJobFormPage from "@/pages/ReferrerJobFormPage";
 import ReferrerJobsPage from "@/pages/ReferrerJobsPage";
+import ReferrerReferralRequestDetailPage from "@/pages/ReferrerReferralRequestDetailPage";
+import ReferrerReferralRequestsPage from "@/pages/ReferrerReferralRequestsPage";
 import ReferrerProfilePage from "@/pages/ReferrerProfilePage";
 import ReferrerThreadPage from "@/pages/ReferrerThreadPage";
 import ReferrerThreadsPage from "@/pages/ReferrerThreadsPage";
@@ -90,10 +96,14 @@ const ELEMENTS: Record<string, ComponentType> = {
   "/candidate/jobs": CandidateJobsPage,
   "/candidate/jobs/:jobId": CandidateJobDetailPage,
   "/candidate/applications": CandidateApplicationsPage,
+  "/candidate/referral-requests": CandidateReferralRequestsPage,
+  "/candidate/referral-requests/:requestId": CandidateReferralRequestDetailPage,
   "/referrer/profile": ReferrerProfilePage,
   "/referrer/jobs": ReferrerJobsPage,
   "/referrer/jobs/new": ReferrerJobFormPage,
   "/referrer/jobs/:jobId/edit": ReferrerJobFormPage,
+  "/referrer/referral-requests": ReferrerReferralRequestsPage,
+  "/referrer/referral-requests/:requestId": ReferrerReferralRequestDetailPage,
   "/referrer/threads": ReferrerThreadsPage,
   "/referrer/threads/:threadId": ReferrerThreadPage,
   "/admin": AdminPage,
@@ -120,6 +130,8 @@ const ELEMENTS: Record<string, ComponentType> = {
   "/admin/jobs/:jobId/ranking": AdminJobRankingPage,
   "/admin/applications": AdminApplicationsPage,
   "/admin/applications/:applicationId": AdminApplicationDetailPage,
+  "/admin/referral-requests": AdminReferralRequestsPage,
+  "/admin/referral-requests/:requestId": AdminReferralRequestDetailPage,
 };
 
 function accessKey(access: AccessRule): string {

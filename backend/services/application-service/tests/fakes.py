@@ -5,7 +5,7 @@ No test needs a running peer service, AWS or real email.
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
 from shared.email.interface import OutcomeKind, SendOutcome
@@ -17,9 +17,12 @@ from app.clients.candidate import (
     CandidateUnavailableError,
     LifecycleOutcome,
     LifecycleState,
+    NoRecord,
     Placed,
     PlacementOutcome,
     PlacementRequest,
+    SummaryOutcome,
+    Unavailable,
 )
 from app.clients.identity import ContactNotFoundError, Recipient
 from app.clients.job import JobSnapshot, JobUnavailableError
@@ -56,6 +59,8 @@ class FakeJobClient:
         title: str = "Backend Engineer",
         company_name: str = "Acme",
         job_id: uuid.UUID | None = None,
+        source: str = "HL_Posted",
+        posted_by: uuid.UUID | None = None,
     ) -> JobSnapshot:
         job = JobSnapshot(
             id=job_id or uuid.uuid4(),
@@ -63,15 +68,34 @@ class FakeJobClient:
             company_name=company_name,
             is_open=is_open,
             application_link=f"https://careers.example/{uuid.uuid4().hex[:8]}?ref=hl",
+            source=source,
+            posted_by=posted_by or uuid.uuid4(),
         )
         self.jobs[job.id] = job
         return job
 
-    def set_open(self, job_id: uuid.UUID, is_open: bool) -> None:
-        job = self.jobs[job_id]
-        self.jobs[job_id] = JobSnapshot(
-            job.id, job.title, job.company_name, is_open, job.application_link
+    def add_referral(
+        self,
+        *,
+        is_open: bool = True,
+        posted_by: uuid.UUID | None = None,
+        title: str = "Backend Engineer",
+        company_name: str = "Acme",
+    ) -> JobSnapshot:
+        """A Referral_Job posted by ``posted_by`` (a fresh Referrer id by default)."""
+        return self.add(
+            is_open=is_open,
+            source="Referral",
+            posted_by=posted_by,
+            title=title,
+            company_name=company_name,
         )
+
+    def set_open(self, job_id: uuid.UUID, is_open: bool) -> None:
+        self.jobs[job_id] = replace(self.jobs[job_id], is_open=is_open)
+
+    def set_source(self, job_id: uuid.UUID, source: str) -> None:
+        self.jobs[job_id] = replace(self.jobs[job_id], source=source)
 
     async def get_job(self, job_id: uuid.UUID) -> JobSnapshot | None:
         self.get_job_calls.append(job_id)
@@ -93,6 +117,7 @@ class FakeCandidateClient:
         self.summaries: dict[uuid.UUID, CandidateSummary] = {}
         self.lookup_unavailable = False
         self.lookup_calls: list[list[uuid.UUID]] = []
+        self.summary_calls: list[uuid.UUID] = []
         self.placement_outcome: PlacementOutcome = Placed()
         self.placement_calls: list[PlacementRequest] = []
 
@@ -116,6 +141,13 @@ class FakeCandidateClient:
             raise CandidateUnavailableError("candidate-service request failed")
         return {i: self.summaries[i] for i in account_ids if i in self.summaries}
 
+    async def get_candidate_summary(self, account_id: uuid.UUID) -> SummaryOutcome:
+        self.summary_calls.append(account_id)
+        if self.lookup_unavailable:
+            return Unavailable()
+        summary = self.summaries.get(account_id)
+        return NoRecord() if summary is None else summary
+
     async def request_placement(self, req: PlacementRequest) -> PlacementOutcome:
         self.placement_calls.append(req)
         return self.placement_outcome
@@ -129,6 +161,9 @@ class FakeIdentityClient:
         self.contacts: dict[uuid.UUID, Recipient] = {}
         self.contact_error: Exception | None = None
         self.contact_calls: list[uuid.UUID] = []
+        self.hl_recipients: list[Recipient] = []
+        self.hl_recipients_error: Exception | None = None
+        self.hl_recipients_calls = 0
 
     def sign_in(self, role: Role, account_id: uuid.UUID | None = None) -> tuple[str, Session]:
         session = Session(account_id=account_id or uuid.uuid4(), role=role)
@@ -154,6 +189,12 @@ class FakeIdentityClient:
         if contact is None:
             raise ContactNotFoundError("identity-service has no such active account")
         return contact
+
+    async def get_hl_recipients(self) -> list[Recipient]:
+        self.hl_recipients_calls += 1
+        if self.hl_recipients_error is not None:
+            raise self.hl_recipients_error
+        return list(self.hl_recipients)
 
 
 class RecordingQueue:

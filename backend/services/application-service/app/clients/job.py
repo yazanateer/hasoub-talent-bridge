@@ -26,6 +26,10 @@ INTERNAL_KEY_HEADER = "X-Internal-Api-Key"
 MAX_BATCH_IDS = 100
 
 
+# Job_Read_Contract v1 ``source`` value of a job that carries a referral link.
+REFERRAL_SOURCE = "Referral"
+
+
 class JobUnavailableError(Exception):
     """job-service timed out, was unreachable or returned an unexpected response."""
 
@@ -39,6 +43,15 @@ class JobSnapshot:
     company_name: str
     is_open: bool
     application_link: str
+    # ``HL_Posted`` or ``Referral``, and the posting Account_Identifier
+    # (referral-requests 7.1, 7.4). Required: a missing or mistyped value makes the
+    # whole response unavailable, never a default (11.8).
+    source: str
+    posted_by: uuid.UUID
+
+    @property
+    def is_referral(self) -> bool:
+        return self.source == REFERRAL_SOURCE
 
 
 class _JobRead(BaseModel):
@@ -49,6 +62,8 @@ class _JobRead(BaseModel):
     company_name: str
     is_open: bool
     application_link: str
+    source: str
+    posted_by: uuid.UUID
 
     def to_snapshot(self) -> JobSnapshot:
         return JobSnapshot(
@@ -57,6 +72,8 @@ class _JobRead(BaseModel):
             company_name=self.company_name,
             is_open=self.is_open,
             application_link=self.application_link,
+            source=self.source,
+            posted_by=self.posted_by,
         )
 
 

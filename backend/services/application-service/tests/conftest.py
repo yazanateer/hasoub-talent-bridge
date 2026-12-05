@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from shared.email.engine import DeliveryEngine
+from shared.email.templates import TemplateRenderer
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -29,18 +31,26 @@ from app.db.session import get_session  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models.application import Application  # noqa: E402
 from app.models.application_timeline import ApplicationTimelineEntry  # noqa: E402
-from app.models.enums import ApplicationStatus  # noqa: E402
+from app.models.enums import ApplicationStatus, ReferralStatus  # noqa: E402
+from app.models.referral_request import (  # noqa: E402
+    ReferralRequest,
+    ReferralRequestHistoryEntry,
+)
 from app.schemas.admin import ApplicationAdminDetail  # noqa: E402
 from app.schemas.candidate import ApplicationCandidateRead, ApplyResult  # noqa: E402
 from app.services.applications import ApplicationService  # noqa: E402
+from app.services.email_delivery import SqlDeliveryStore  # noqa: E402
 from app.services.notifications import NudgeNotifier  # noqa: E402
 from app.services.nudges import Thresholds, validate_thresholds  # noqa: E402
 from app.services.placement import PlacementService  # noqa: E402
+from app.services.referral_notifications import EmailReferralNotifier  # noqa: E402
+from app.services.referral_requests import ReferralRequestService  # noqa: E402
 from app.services.session import Role, Session  # noqa: E402
 from app.services.sweep import SweepService  # noqa: E402
 from app.worker.handlers import WorkHandler  # noqa: E402
 from app.worker.queue import Enqueue  # noqa: E402
 from tests.fakes import (  # noqa: E402
+    CapturingSender,
     FakeCandidateClient,
     FakeIdentityClient,
     FakeJobClient,
@@ -110,7 +120,10 @@ async def sessionmaker(migrated_database: None) -> AsyncIterator[async_sessionma
     engine = create_async_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
     async with engine.begin() as connection:
         await connection.execute(
-            text("TRUNCATE application_timeline_entry, application, email_delivery")
+            text(
+                "TRUNCATE referral_request_history, referral_request, "
+                "application_timeline_entry, application, email_delivery"
+            )
         )
     yield async_sessionmaker(engine, expire_on_commit=False)
     await engine.dispose()
@@ -127,6 +140,9 @@ class Env:
     clock: SettableClock = field(default_factory=SettableClock)
     queue: RecordingQueue = field(default_factory=RecordingQueue)
     notifier: RecordingNotifier = field(default_factory=RecordingNotifier)
+    # Referral emails: rendered by the real templates, captured instead of sent, and
+    # recorded in this test's database.
+    email_sender: CapturingSender = field(default_factory=CapturingSender)
     thresholds: Thresholds = field(default_factory=lambda: validate_thresholds(7, 14, 30))
 
     async def call[T](self, fn: Callable[[ApplicationService], Awaitable[T]]) -> T:
@@ -178,6 +194,78 @@ class Env:
                     .order_by(ApplicationTimelineEntry.id)
                 )
             ).all()
+
+    # --- referral-requests ------------------------------------------------------
+
+    def email_engine(self) -> DeliveryEngine:
+        return DeliveryEngine(
+            sender=self.email_sender,
+            renderer=TemplateRenderer(),
+            store=SqlDeliveryStore(self.sessionmaker),
+            max_attempts=2,
+            dedup_window_seconds=600,
+        )
+
+    def referral_notifier(self) -> EmailReferralNotifier:
+        return EmailReferralNotifier(
+            self.email_engine(),
+            self.identity,
+            self.jobs,
+            link_base_url="http://app.test",
+        )
+
+    def referral_service(self, db: AsyncSession) -> ReferralRequestService:
+        return ReferralRequestService(
+            db, self.jobs, self.candidates, self.clock, self.referral_notifier()
+        )
+
+    async def referrals[T](self, fn: Callable[[ReferralRequestService], Awaitable[T]]) -> T:
+        async with self.sessionmaker() as db:
+            return await fn(self.referral_service(db))
+
+    async def request_referral(self, session: Session, job_id: uuid.UUID) -> ReferralRequest:
+        return await self.referrals(lambda s: s.create(session, "bearer-token", job_id, True))
+
+    async def transition(
+        self, session: Session, request_id: uuid.UUID, target: ReferralStatus
+    ) -> ReferralRequest:
+        return await self.referrals(lambda s: s.transition(session, request_id, target))
+
+    async def set_referral_status(
+        self,
+        request_id: uuid.UUID,
+        status: ReferralStatus,
+        *,
+        owning_referrer: uuid.UUID | None = None,
+    ) -> None:
+        """Put a row straight into ``status`` (test setup only; writes no history)."""
+        async with self.sessionmaker() as db:
+            row = await db.get(ReferralRequest, request_id)
+            assert row is not None
+            row.status = status
+            if owning_referrer is not None:
+                row.owning_referrer_account_id = owning_referrer
+                row.forwarded_at = self.clock()
+            await db.commit()
+
+    async def referral_row(self, request_id: uuid.UUID) -> ReferralRequest:
+        async with self.sessionmaker() as db:
+            row = await db.get(ReferralRequest, request_id)
+            assert row is not None
+            return row
+
+    async def referral_rows(self) -> Sequence[ReferralRequest]:
+        async with self.sessionmaker() as db:
+            return (await db.scalars(select(ReferralRequest))).all()
+
+    async def referral_history(
+        self, request_id: uuid.UUID | None = None
+    ) -> Sequence[ReferralRequestHistoryEntry]:
+        query = select(ReferralRequestHistoryEntry).order_by(ReferralRequestHistoryEntry.id)
+        if request_id is not None:
+            query = query.where(ReferralRequestHistoryEntry.request_id == request_id)
+        async with self.sessionmaker() as db:
+            return (await db.scalars(query)).all()
 
     def sweep(
         self,
@@ -248,6 +336,7 @@ def build_api_app(env: Env) -> FastAPI:
     app.state.job_client = env.jobs
     app.state.candidate_client = env.candidates
     app.state.queue = env.queue
+    app.state.email_engine = env.email_engine()
 
     async def session() -> AsyncIterator[AsyncSession]:
         async with env.sessionmaker() as db:

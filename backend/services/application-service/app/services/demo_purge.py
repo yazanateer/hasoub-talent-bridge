@@ -59,7 +59,14 @@ def load_metadata() -> MetaData:
 # Only the demo Candidates' own applications: an application by anyone else
 # is not part of the demo dataset, even on a demo job.
 SPEC = PurgeSpec(
-    roots=(Root("application", ("candidate_account_id",), "accounts"),),
+    roots=(
+        Root("application", ("candidate_account_id",), "accounts"),
+        # Referral requests of demo Candidates, or forwarded to demo Referrers; their
+        # Referral_History rows follow through the foreign key.
+        Root(
+            "referral_request", ("candidate_account_id", "owning_referrer_account_id"), "accounts"
+        ),
+    ),
     ignored={"email_delivery": "hashed delivery log for deduplication; no address or content"},
 )
 

@@ -1,0 +1,11 @@
+An update on your referral request
+
+Hello,
+
+One of your referral requests was not taken forward.
+
+You can still apply on the company's site, and HasoubLabs is here to help with your search. You can see the request here:
+
+${request_url}
+
+— HasoubLabs

@@ -565,8 +565,11 @@ Added to each Role's nav section in `navConfig.ts` (next to
 `candidate.applications` / `admin.applications` / `referrer.jobs`
 respectively) and covered by the existing `navConfig.property.test.ts` and
 `access.property.test.ts` generic assertions, extended with these new entries.
-A Session whose role is not permitted is redirected to that role's home page
-by the existing `RouteGuard`, unchanged.
+A Session whose role is not permitted sees the existing Not-authorized page,
+with none of the page's content, from the existing `RouteGuard`, unchanged
+(requirement 12.15 as amended 2026-12-05). Like every public route of this
+service, the referral routes carry no version segment; the three role schemas
+are published as separate OpenAPI components (requirement 11.10 as amended).
 
 ### Components and hooks
 

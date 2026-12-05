@@ -7,7 +7,8 @@ write-up or an assessment (12.8).
 - ``GET /candidates/me`` with the caller's bearer token: only ``lifecycle_state``
   is parsed; 404 means the caller has no candidate record.
 - ``POST /internal/v1/applications/candidates/lookup`` with ``X-Internal-Key``:
-  record id, full name and lifecycle state for up to 100 account identifiers.
+  record id, full name and lifecycle state for up to 100 account identifiers
+  (``get_candidate_summary`` sends exactly one).
 - ``POST /internal/v1/applications/placements`` with ``X-Internal-Key``: the
   Placement_Request (Approved_Active to Placed), idempotent.
 
@@ -91,6 +92,9 @@ class Conflict:
 
 
 PlacementOutcome = Placed | AlreadyPlaced | Conflict | NoRecord | Unavailable
+# One account's summary (referral-requests 6.5, 8.4). Held in memory only: the
+# full name is never stored and never logged (11.3, NFR 2.2).
+SummaryOutcome = CandidateSummary | NoRecord | Unavailable
 
 
 class _CandidateMeSubset(BaseModel):
@@ -135,6 +139,10 @@ class CandidateClient(Protocol):
         self, account_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, CandidateSummary]:
         """Raises CandidateUnavailableError; unknown accounts are simply absent."""
+        ...
+
+    async def get_candidate_summary(self, account_id: uuid.UUID) -> SummaryOutcome:
+        """The lookup contract with one id: NoRecord when unknown, Unavailable on failure."""
         ...
 
     async def request_placement(self, req: PlacementRequest) -> PlacementOutcome: ...
@@ -206,6 +214,14 @@ class HttpCandidateClient:
                     lifecycle_state=item.lifecycle_state,
                 )
         return found
+
+    async def get_candidate_summary(self, account_id: uuid.UUID) -> SummaryOutcome:
+        try:
+            found = await self.lookup_candidates([account_id])
+        except CandidateUnavailableError:
+            return Unavailable()
+        summary = found.get(account_id)
+        return NoRecord() if summary is None else summary
 
     async def request_placement(self, req: PlacementRequest) -> PlacementOutcome:
         try:

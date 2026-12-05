@@ -169,6 +169,18 @@ def test_openapi_publishes_separate_candidate_and_admin_schemas() -> None:
         "/internal/v1/applied-jobs",
         "/internal/v1/job-application-counts",
         "/internal/v1/candidate-activity",
+        # referral-requests
+        "/candidate/referral-requests",
+        "/candidate/referral-requests/by-job/{job_id}",
+        "/candidate/referral-requests/{request_id}",
+        "/candidate/referral-requests/{request_id}/history",
+        "/admin/referral-requests",
+        "/admin/referral-requests/{request_id}",
+        "/admin/referral-requests/{request_id}/forward",
+        "/admin/referral-requests/{request_id}/decline",
+        "/referrer/referral-requests",
+        "/referrer/referral-requests/{request_id}",
+        "/referrer/referral-requests/{request_id}/respond",
     }
     apply_responses = paths["/candidate/applications"]["post"]["responses"]
     assert {"200", "201", "401", "403", "404", "409", "422", "503"} <= set(apply_responses)

@@ -218,8 +218,11 @@ def test_the_contract_is_published_and_versioned_in_openapi() -> None:
     assert "Referral_Count_Contract v1" in operation["description"]
     assert "/internal/v2/referral-counts" in operation["description"]
     assert {"ReferralCountsIn", "ReferralCountsRead"} <= set(schema["components"]["schemas"])
-    # No public route exposes a count.
+    # No public route exposes a count. (Public referral-*request* routes exist since
+    # referral-requests; none of them references the count contract or a count field.)
     for path, item in schema["paths"].items():
         if path.startswith("/internal"):
             continue
-        assert "referral" not in json.dumps(item).lower(), path
+        text = json.dumps(item).lower()
+        for marker in ("referralcounts", "referral_count", "referral-count"):
+            assert marker not in text, path

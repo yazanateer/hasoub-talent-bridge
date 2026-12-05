@@ -63,6 +63,16 @@ TEMPLATE_IDS = (
     # job-alerts: one daily email listing new Recommended jobs. The notifier renders
     # the job list into ${jobs}; no score, no note, nothing about another candidate.
     "job_alert",
+    # referral-requests: HL review needed, a request forwarded to its Referrer, and
+    # the Candidate's outcome. No Candidate name or address, no referral link and no
+    # Referrer identity; the Declined text is the same whichever Role declined. The
+    # *_no_job variants are used when the Job_Read_Contract is unavailable.
+    "referral_request_created",
+    "referral_request_forwarded",
+    "referral_request_referred",
+    "referral_request_referred_no_job",
+    "referral_request_declined",
+    "referral_request_declined_no_job",
 )
 
 

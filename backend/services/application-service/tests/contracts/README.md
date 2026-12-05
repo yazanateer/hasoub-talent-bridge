@@ -8,6 +8,7 @@
 | `candidate_activity_v1.json` | application-service (this service) | Golden shape of the Candidate_Activity_Contract v1 (admin-dashboard-and-analytics); guarded by `tests/services/test_dashboard_contracts.py`. candidate-service keeps a copy for its client tests. |
 | `job_read_contract_v1.json` | job-service | Copy of `backend/services/job-service/tests/contract/fixtures/job_read_contract.v1.batch.example.json`; the mock body in `tests/clients/test_job_client.py`. |
 | `applications_lookup_v1.json` | candidate-service | Copy of `backend/services/candidate-service/tests/contracts/applications_lookup_v1.json`; the mock body in `tests/clients/test_candidate_client.py`. |
+| `hl_recipients.v1.example.json`, `hl_recipients.v1.unauthorized.json` | identity-service | Copies of `backend/services/identity-service/tests/contract/hl_recipients.v1.*.json` (HL_Notification_Recipients v1); the mock bodies in `tests/clients/test_referral_contracts.py` (referral-requests 9.1). |
 | `applications_placement_v1.json` | candidate-service | Copy of `backend/services/candidate-service/tests/contracts/applications_placement_v1.json`; the mock body in `tests/clients/test_candidate_client.py`. |
 
 Never edit a copy by hand: change the owning service's file (and its provider

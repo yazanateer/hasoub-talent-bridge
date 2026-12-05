@@ -6,6 +6,7 @@ import { LIFECYCLE_STATES } from "@/lib/candidates/candidatesApi";
 import { PARSE_STATUSES } from "@/lib/cv/cvApi";
 import { JOB_STATUSES } from "@/lib/jobs/jobsApi";
 import { BANDS } from "@/lib/matching/matchingApi";
+import { REFERRAL_STATUSES } from "@/lib/referrals/schemas";
 import { APPROVAL_STATES } from "@/lib/referrers/referrersApi";
 import { MEETING_STATUSES } from "@/lib/scheduling/schedulingApi";
 import {
@@ -25,6 +26,7 @@ const ENUMS: Record<StatusKind, readonly string[]> = {
   meeting: MEETING_STATUSES,
   cv: PARSE_STATUSES,
   band: BANDS,
+  referral: REFERRAL_STATUSES,
 };
 
 afterEach(async () => {
@@ -78,6 +80,7 @@ describe("positive tone (brand-theme 5.2, design amendment 1)", () => {
     ["meeting", "Confirmed"],
     ["cv", "Confirmed"],
     ["band", "Recommended"],
+    ["referral", "Referred"],
   ];
   // Still in motion and may need the user: they keep the accent.
   const IN_MOTION: [StatusKind, string][] = [
@@ -86,6 +89,7 @@ describe("positive tone (brand-theme 5.2, design amendment 1)", () => {
     ["application", "Submitted"],
     ["application", "Interviewing"],
     ["cv", "Parsed"],
+    ["referral", "Sent_To_Referrer"],
   ];
   const style = (kind: StatusKind, value: string): StatusStyle =>
     (STATUS_STYLES[kind] as Record<string, StatusStyle>)[value]!;
@@ -98,7 +102,7 @@ describe("positive tone (brand-theme 5.2, design amendment 1)", () => {
     expect(style(kind, value).tone).toBe("accent");
   });
 
-  it("uses the positive tone for exactly those eight values", () => {
+  it("uses the positive tone for exactly those values", () => {
     const positive = (Object.keys(STATUS_STYLES) as StatusKind[]).flatMap(
       (kind) =>
         Object.entries(STATUS_STYLES[kind] as Record<string, StatusStyle>)
