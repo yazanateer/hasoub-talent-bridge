@@ -24,14 +24,17 @@ from app.clients.job_application_counts import JobApplicationCountSource
 from app.clients.referral_counts import ReferralCountSource
 from app.core.clock import Clock, utcnow
 from app.core.config import Settings, get_settings
-from app.db.session import get_session
+from app.db.session import get_session, get_sessionmaker
 from app.services.admin_jobs import AdminJobService
 from app.services.candidate_jobs import CandidateJobService
 from app.services.contract_jobs import ContractJobService
 from app.services.dashboard import JobDashboardService
 from app.services.errors import AuthenticationRequired, DependencyUnavailable, Forbidden
+from app.services.external_companies import ExternalCompanyService
+from app.services.ingestion_admin import IngestionRunReadService, ManualIngestionTrigger
 from app.services.public_jobs import PublicJobService
 from app.services.referrer_jobs import ReferrerJobService
+from app.services.review_queue import ReviewQueueService
 from app.services.session import Role, Session
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from identity-service")
@@ -175,4 +178,59 @@ def get_job_dashboard_service(
         expiring_days=settings.dashboard_job_expiring_days,
         counts=counts,
         identity=identity,
+    )
+
+
+def get_external_company_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> ExternalCompanyService:
+    """external-job-feed 13.2: companies, Sources and Source_Approval."""
+    return ExternalCompanyService(
+        db,
+        app_env=settings.app_env,
+        min_interval_hours=settings.external_job_min_interval_hours,
+        clock=clock,
+    )
+
+
+def get_review_queue_service(
+    request: Request,
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    clock: Clock = Depends(get_clock),  # noqa: B008
+) -> ReviewQueueService:
+    """external-job-feed 14.4: the Review_Queue; a manual retry normalizes through the
+    same IngestionService the runs use."""
+    ingestion = getattr(request.app.state, "ingestion_service", None)
+    return ReviewQueueService(
+        db,
+        open_ended_expiry_days=settings.external_job_open_ended_expiry_days,
+        max_normalization_attempts=settings.external_job_normalization_max_attempts,
+        normalizer=ingestion.normalize_version if ingestion is not None else None,
+        clock=clock,
+    )
+
+
+def get_ingestion_run_read_service(
+    db: AsyncSession = Depends(get_session),  # noqa: B008
+) -> IngestionRunReadService:
+    return IngestionRunReadService(db)
+
+
+def get_manual_ingestion_trigger(
+    request: Request,
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> ManualIngestionTrigger:
+    """external-job-feed 15.1: the background tasks are kept on the app so they are
+    not garbage-collected while they run."""
+    state = request.app.state
+    if not hasattr(state, "ingestion_tasks"):
+        state.ingestion_tasks = set()
+    return ManualIngestionTrigger(
+        enabled=settings.external_job_manual_trigger,
+        sessions=get_sessionmaker(),
+        ingestion=state.ingestion_service,
+        tasks=state.ingestion_tasks,
     )

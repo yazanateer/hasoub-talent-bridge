@@ -4,6 +4,7 @@ import { ListOrdered, Pencil } from "lucide-react";
 import { Link, useParams } from "react-router";
 
 import { BidiText } from "@/components/BidiText";
+import { ExternalLinkagePanel } from "@/components/externalJobs/ExternalLinkagePanel";
 import { formatDate, formatDateTime } from "@/components/jobs/format";
 import { JobSourceBadge } from "@/components/jobs/JobSourceBadge";
 import { JobStatusBadge } from "@/components/jobs/JobStatusBadge";
@@ -210,6 +211,9 @@ export function AdminJobDetailPage() {
               <dd>{formatDateTime(current.created_at, i18n.language)}</dd>
             </dl>
           </Panel>
+          {current.external_linkage && (
+            <ExternalLinkagePanel linkage={current.external_linkage} />
+          )}
           <div className="bg-card wide:p-6 overflow-x-auto rounded-lg border p-4">
             <StatusHistoryTable entries={current.history} />
           </div>

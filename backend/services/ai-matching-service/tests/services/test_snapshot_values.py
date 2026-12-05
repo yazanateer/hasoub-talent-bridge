@@ -16,6 +16,7 @@ from app.core.config import BandThresholds
 from app.models import CandidateSnapshot, JobSnapshot
 from app.services.assistant.topics import Topic
 from app.services.invocations import LoggedModelClient
+from app.services.job_drafts import JobFieldDraft
 from app.services.model_client import (
     AnswerDraft,
     AnswerFact,
@@ -278,6 +279,14 @@ class RecordingModel:
     async def extract(self, *, raw_text: str) -> list[ExtractedFieldDraft]:
         self.inputs.append(raw_text)
         return await self._stub.extract(raw_text=raw_text)
+
+    async def extract_job(
+        self, *, title: str, location_text: str, source_content: str
+    ) -> list[JobFieldDraft]:
+        self.inputs.append(source_content)
+        return await self._stub.extract_job(
+            title=title, location_text=location_text, source_content=source_content
+        )
 
     async def explain(self, *, breakdown: ScoreBreakdown, language: Lang) -> ExplanationDraft:
         self.inputs.append(repr(breakdown))

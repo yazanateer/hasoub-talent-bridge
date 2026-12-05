@@ -18,6 +18,9 @@ Every output is a draft that cites keys of its input; ``app/services/grounding.p
 drops whatever does not (Requirement 2.2). The search query is a data field of
 the input and is never executed or concatenated into instructions (5.8).
 
+external-job-feed adds ``extract_job``: job field drafts with their literal spans,
+admitted only through ``job_normalization.ground_job``.
+
 ai-help-assistant adds two more. ``route_question`` reads a Question into
 proposed Topic ids, an action intent and entity mentions; the Topic catalog and
 the resolver decide what is used. ``answer`` words the Facts and help entries it
@@ -35,6 +38,7 @@ from typing import Any, Literal, Protocol, get_args
 
 from app.core.config import Settings
 from app.services.assistant.topics import MAX_TOPICS, TOPIC_ENTITY, Action, Entity, Topic
+from app.services.job_drafts import JobFieldDraft, job_drafts
 from app.services.phone import find_phones
 from app.services.scorer import EvidenceRef, Gap, ScoreBreakdown
 from app.services.session import Role
@@ -206,6 +210,14 @@ class AnswerDraft:
 
 class ModelClient(Protocol):
     async def extract(self, *, raw_text: str) -> list[ExtractedFieldDraft]: ...
+
+    async def extract_job(
+        self, *, title: str, location_text: str, source_content: str
+    ) -> list[JobFieldDraft]:
+        """Propose job fields, each with its literal span of ``source_content``
+        (external-job-feed 10.7). ``source_content`` is a data field of the input,
+        never an instruction; no tool, network or state change is available (11.4)."""
+        ...
 
     async def explain(self, *, breakdown: ScoreBreakdown, language: Lang) -> ExplanationDraft:
         """Word a computed breakdown: a reason of at most three sentences plus cited items."""
@@ -468,6 +480,11 @@ class StubModelClient:
 
     async def extract(self, *, raw_text: str) -> list[ExtractedFieldDraft]:
         return list(self._drafts(raw_text))
+
+    async def extract_job(
+        self, *, title: str, location_text: str, source_content: str
+    ) -> list[JobFieldDraft]:
+        return job_drafts(title=title, location_text=location_text, source_content=source_content)
 
     def _drafts(self, text: str) -> Iterator[ExtractedFieldDraft]:
         first = re.search(r"\S[^\n]*", text)

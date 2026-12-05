@@ -18,6 +18,11 @@ import AdminCandidateRecordPage from "@/pages/AdminCandidateRecordPage";
 import AdminCandidateThreadPage from "@/pages/AdminCandidateThreadPage";
 import AdminDeletionRequestsPage from "@/pages/AdminDeletionRequestsPage";
 import AdminJobDetailPage from "@/pages/AdminJobDetailPage";
+import AdminExternalCompaniesPage from "@/pages/AdminExternalCompaniesPage";
+import AdminExternalIngestionRunsPage from "@/pages/AdminExternalIngestionRunsPage";
+import AdminExternalReviewDetailPage from "@/pages/AdminExternalReviewDetailPage";
+import AdminExternalReviewQueuePage from "@/pages/AdminExternalReviewQueuePage";
+import AdminExternalSourceFormPage from "@/pages/AdminExternalSourceFormPage";
 import AdminJobFormPage from "@/pages/AdminJobFormPage";
 import AdminJobRankingPage from "@/pages/AdminJobRankingPage";
 import AdminJobsPage from "@/pages/AdminJobsPage";
@@ -128,6 +133,12 @@ const ELEMENTS: Record<string, ComponentType> = {
   "/admin/jobs/:jobId": AdminJobDetailPage,
   "/admin/jobs/:jobId/edit": AdminJobFormPage,
   "/admin/jobs/:jobId/ranking": AdminJobRankingPage,
+  "/admin/external-jobs": AdminExternalCompaniesPage,
+  "/admin/external-jobs/companies/new": AdminExternalSourceFormPage,
+  "/admin/external-jobs/companies/:companyId": AdminExternalSourceFormPage,
+  "/admin/external-jobs/runs": AdminExternalIngestionRunsPage,
+  "/admin/external-jobs/review": AdminExternalReviewQueuePage,
+  "/admin/external-jobs/review/:reviewItemId": AdminExternalReviewDetailPage,
   "/admin/applications": AdminApplicationsPage,
   "/admin/applications/:applicationId": AdminApplicationDetailPage,
   "/admin/referral-requests": AdminReferralRequestsPage,

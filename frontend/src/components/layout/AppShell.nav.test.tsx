@@ -37,6 +37,7 @@ const EXPECTED: Record<Role, string[]> = {
     "Scheduling",
     "Jobs",
     "Jobs overview",
+    "External jobs",
     "Referrers",
     "Applications",
     "Referral requests",

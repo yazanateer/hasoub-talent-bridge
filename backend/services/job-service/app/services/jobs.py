@@ -109,10 +109,26 @@ class JobService:
         self._db = db
         self._clock = clock
 
-    async def create(self, *, actor: Actor, source: JobSource, body: JobCreateIn) -> Job:
+    async def _finish(self, commit: bool) -> None:
+        if commit:
+            await self._db.commit()
+        else:
+            await self._db.flush()
+
+    async def _abort(self, commit: bool) -> None:
+        # Inside a caller's transaction (``commit=False``) the caller decides what to
+        # roll back; on its own, a failed write releases its row lock here.
+        if commit:
+            await self._db.rollback()
+
+    async def create(
+        self, *, actor: Actor, source: JobSource, body: JobCreateIn, commit: bool = True
+    ) -> Job:
         """Create an Open job with revision 1 and its Created history row, atomically.
 
         ``source`` and ``posted_by`` come from the caller's session only (7.10).
+        ``commit=False`` flushes into the caller's transaction instead of committing
+        (external-job-feed approval and Linked_Job upkeep, 16.7, 14.5, 14.6).
         """
         now = self._clock()
         fields = normalize_job_input(body)
@@ -141,11 +157,17 @@ class JobService:
                 created_at=now,
             )
         )
-        await self._db.commit()
+        await self._finish(commit)
         return job
 
     async def patch(
-        self, *, actor: Actor, scope: JobScope, job_id: uuid.UUID, body: JobPatchIn
+        self,
+        *,
+        actor: Actor,
+        scope: JobScope,
+        job_id: uuid.UUID,
+        body: JobPatchIn,
+        commit: bool = True,
     ) -> Job:
         """Apply an edit to an Open or Paused job in ``scope``.
 
@@ -154,7 +176,7 @@ class JobService:
         """
         job = await self._load_for_update(scope, job_id)
         if job.status is JobStatus.CLOSED:
-            await self._db.rollback()
+            await self._abort(commit)
             raise JobClosed(JobStatus.CLOSED.value)
         before = job_fields(job)
         after = merge_patch(before, body)
@@ -162,13 +184,14 @@ class JobService:
             after, today=utc_today(self._clock), previous_expiry=before.expiry_date
         )
         if errors:
-            await self._db.rollback()
+            await self._abort(commit)
             _raise_if_invalid(errors)
         changed = changed_fields(before, after)
         if not changed:
             # Nothing is pending, so this writes nothing; it only ends the transaction
             # and releases the row lock without expiring ``job`` (as a rollback would).
-            await self._db.commit()
+            if commit:
+                await self._db.commit()
             return job
         _apply_scalars(job, after)
         if {"required_skills", "nice_to_have_skills"} & set(changed):
@@ -189,11 +212,17 @@ class JobService:
                 created_at=now,
             )
         )
-        await self._db.commit()
+        await self._finish(commit)
         return job
 
     async def change_status(
-        self, *, actor: Actor, scope: JobScope, job_id: uuid.UUID, target: JobStatus
+        self,
+        *,
+        actor: Actor,
+        scope: JobScope,
+        job_id: uuid.UUID,
+        target: JobStatus,
+        commit: bool = True,
     ) -> Job:
         """Apply one Job_Transition_Table edge with its history row, atomically.
 
@@ -204,7 +233,7 @@ class JobService:
         try:
             rule = decide(job.status, target, actor.kind)
         except Exception:
-            await self._db.rollback()
+            await self._abort(commit)
             raise
         now = self._clock()
         previous = job.status
@@ -224,7 +253,7 @@ class JobService:
                 created_at=now,
             )
         )
-        await self._db.commit()
+        await self._finish(commit)
         return job
 
     async def history(self, *, scope: JobScope, job_id: uuid.UUID) -> list[JobStatusHistory]:

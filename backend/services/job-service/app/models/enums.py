@@ -75,3 +75,91 @@ def string_enum(enum_cls: type[enum.StrEnum], length: int) -> Enum:
 
 def sql_in(enum_cls: type[enum.StrEnum]) -> str:
     return ", ".join(f"'{member.value}'" for member in enum_cls)
+
+
+# --- external-job-feed ---------------------------------------------------------------
+
+
+class Provider(enum.StrEnum):
+    """The Provider_Allowlist. A value here is only readable when ``app/adapters``
+    registers an Adapter for it; adding one needs a code change (Requirement 2.4)."""
+
+    GREENHOUSE = "greenhouse"
+    LEVER = "lever"
+    ASHBY = "ashby"
+    WORKABLE = "workable"
+    STRUCTURED_PAGE = "structured_page"
+    FIXTURE = "fixture"  # accepted only while APP_ENV=dev (2.7)
+
+
+class Presence(enum.StrEnum):
+    LISTED = "Listed"
+    MISSING = "Missing"
+    EXPIRED = "Expired"
+
+
+class NormalizationStatus(enum.StrEnum):
+    PENDING = "Pending"
+    NORMALIZED = "Normalized"
+    FAILED = "Failed"
+
+
+class ReviewStatus(enum.StrEnum):
+    PENDING_REVIEW = "Pending_Review"
+    APPROVED = "Approved"
+    REJECTED = "Rejected"
+
+
+class ReviewKind(enum.StrEnum):
+    NEW = "new"
+    CHANGE = "change"
+    CHANGE_OF_REJECTED = "change_of_rejected"
+
+
+class SourceRunOutcome(enum.StrEnum):
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    SKIPPED_NOT_APPROVED = "skipped_not_approved"
+    BLOCKED_URL = "blocked_url"
+    BLOCKED_BY_ROBOTS = "blocked_by_robots"
+    RATE_LIMITED = "rate_limited"
+    ACCESS_DENIED = "access_denied"
+    MALFORMED_RESPONSE = "malformed_response"
+    SUSPICIOUS = "suspicious"  # succeeded, but under the listed-count floor (7.11)
+
+
+class IngestionTrigger(enum.StrEnum):
+    SCHEDULED = "scheduled"
+    MANUAL = "manual"
+
+
+class IngestionRunOutcome(enum.StrEnum):
+    SUCCEEDED = "succeeded"
+    PARTIAL = "partial"
+    FAILED = "failed"
+
+
+class RejectionReason(enum.StrEnum):
+    NOT_RELEVANT = "not_relevant"
+    DUPLICATE = "duplicate"
+    LOW_QUALITY = "low_quality"
+    OTHER = "other"
+
+
+class DuplicateStrength(enum.StrEnum):
+    STRONG = "strong"
+    POSSIBLE = "possible"
+
+
+class DuplicateOtherKind(enum.StrEnum):
+    EXTERNAL_JOB = "external_job"
+    JOB = "job"
+
+
+class SourceAuditAction(enum.StrEnum):
+    CREATE = "create"
+    EDIT = "edit"
+    APPROVE = "approve"
+    DISABLE = "disable"
+    ENABLE = "enable"
+    REMOVE = "remove"

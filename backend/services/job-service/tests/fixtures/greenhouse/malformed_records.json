@@ -1,0 +1,28 @@
+{
+  "jobs": [
+    {
+      "id": 4012345101,
+      "title": "QA Engineer",
+      "updated_at": "2026-11-28T10:15:00Z",
+      "location": {"name": "Haifa"},
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/4012345101",
+      "content": "&lt;p&gt;Test things.&lt;/p&gt;"
+    },
+    {
+      "id": 4012345102,
+      "title": "",
+      "location": {"name": "Haifa"},
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/4012345102",
+      "content": ""
+    },
+    {
+      "id": 4012345103,
+      "title": "Data Engineer",
+      "location": {"name": "Haifa"},
+      "absolute_url": null,
+      "content": ""
+    },
+    "not an object"
+  ],
+  "meta": {"total": 4}
+}

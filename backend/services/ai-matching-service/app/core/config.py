@@ -113,6 +113,10 @@ class Settings(BaseSettings, EmailSettings):
     # Shared key presented in X-Internal-Key on /internal/* in both directions.
     # Local-only placeholder default; infra-baseline replaces it with SSM.
     internal_service_key: str = "dev-internal-key"
+    # external-job-feed: the key job-service presents as X-Internal-Api-Key on
+    # POST /internal/v1/jobs/normalize. Separate from INTERNAL_SERVICE_KEY, so
+    # job-service holds no candidate-service credential. Local-only placeholder.
+    job_normalization_internal_api_key: str = "local-dev-job-normalization-key"
     # Job source: `fixture` serves invented jobs from job_fixture_path; `http` reads
     # job-service's Job_Read_Contract v1.
     job_source_kind: str = "fixture"
@@ -295,6 +299,7 @@ PLACEHOLDER_CREDENTIALS: Mapping[str, frozenset[str]] = MappingProxyType(
         "JOB_ALERT_LINK_SECRET": frozenset({"local-dev-job-alert-link-secret"}),
         "APPLICATION_SERVICE_INTERNAL_API_KEY": frozenset({"local-dev-application-internal-key"}),
         "IDENTITY_INTERNAL_API_KEY": frozenset({"local-dev-identity-internal-key"}),
+        "JOB_NORMALIZATION_INTERNAL_API_KEY": frozenset({"local-dev-job-normalization-key"}),
     }
 )
 
@@ -306,6 +311,7 @@ def credentials_in_use(settings: Settings) -> dict[str, str | None]:
         "INTERNAL_SERVICE_KEY": settings.internal_service_key,
         "APPLICATION_SERVICE_INTERNAL_API_KEY": settings.application_service_internal_api_key,
         "IDENTITY_INTERNAL_API_KEY": settings.identity_internal_api_key,
+        "JOB_NORMALIZATION_INTERNAL_API_KEY": settings.job_normalization_internal_api_key,
     }
     if settings.job_source_kind.strip().lower() == "http":
         in_use["JOB_SERVICE_INTERNAL_API_KEY"] = settings.job_service_internal_api_key

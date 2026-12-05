@@ -11,6 +11,7 @@ import {
   House,
   type LucideIcon,
   MessagesSquare,
+  Rss,
   Search,
   Send,
   Table2,
@@ -42,6 +43,7 @@ import {
   ADMIN_JOBS_OVERVIEW_PATH,
   ADMIN_PIPELINE_PATH,
 } from "@/lib/dashboard/paths";
+import { ADMIN_EXTERNAL_JOBS_PATH } from "@/lib/externalJobs/paths";
 import { ADMIN_SKILLS_PATH, CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
 import {
   ADMIN_JOBS_PATH,
@@ -80,7 +82,7 @@ export interface NavEntryDef {
   icon: LucideIcon;
   /** The server-enforced condition under which the destination is usable. */
   availability?: "candidateBrowsing" | "referrerApproved";
-  badge?: "newRegistrations";
+  badge?: "newRegistrations" | "externalReview";
 }
 
 const entry = (
@@ -124,6 +126,10 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
     entry("admin.scheduling", ADMIN_SCHEDULING_PATH, CalendarClock),
     entry("admin.jobs", ADMIN_JOBS_PATH, Briefcase),
     entry("admin.jobs-overview", ADMIN_JOBS_OVERVIEW_PATH, Table2),
+    // external-job-feed 17.3: the badge is the Review_Queue count (24.1).
+    entry("admin.external-jobs", ADMIN_EXTERNAL_JOBS_PATH, Rss, {
+      badge: "externalReview",
+    }),
     entry("admin.referrers", ADMIN_REFERRERS_PATH, UserCheck),
     entry("admin.applications", ADMIN_APPLICATIONS_PATH, Send),
     entry("admin.referrals", ADMIN_REFERRALS_PATH, HandHelping),
@@ -151,6 +157,7 @@ export interface NavContext {
   candidateState?: LifecycleState | null;
   referrerApproval?: ApprovalState | null;
   newRegistrations?: number;
+  externalReview?: number;
 }
 
 export interface NavItem extends NavEntryDef {
@@ -193,8 +200,8 @@ export function buildNav(role: Role, ctx: NavContext): NavItem[] {
     const item: NavItem = { ...def };
     const reason = unavailableReason(def, ctx);
     if (reason) item.unavailableReasonKey = reason;
-    if (def.badge === "newRegistrations") {
-      const text = formatBadge(ctx.newRegistrations);
+    if (def.badge) {
+      const text = formatBadge(ctx[def.badge]);
       if (text) item.badgeText = text;
     }
     return item;

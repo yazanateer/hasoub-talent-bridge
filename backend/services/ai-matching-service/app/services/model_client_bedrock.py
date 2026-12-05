@@ -33,6 +33,7 @@ import boto3
 from botocore.config import Config
 
 from app.services.assistant.topics import Action, Entity, Topic
+from app.services.job_drafts import JobFieldDraft, job_drafts
 from app.services.model_client import (
     MAX_GUIDANCE_ITEMS,
     MAX_REASON_SENTENCES,
@@ -225,6 +226,14 @@ class BedrockModelClient:
         return drafts
 
     # --- matching-and-scoring -----------------------------------------------------------
+
+    async def extract_job(
+        self, *, title: str, location_text: str, source_content: str
+    ) -> list[JobFieldDraft]:
+        """Job Normalization runs on the deterministic rules for now (external-job-feed):
+        no model call, so no cost. A later spec may add a structured Bedrock call here;
+        its drafts would pass the same ``ground_job`` gate."""
+        return job_drafts(title=title, location_text=location_text, source_content=source_content)
 
     async def explain(self, *, breakdown: ScoreBreakdown, language: Lang) -> ExplanationDraft:
         data = {

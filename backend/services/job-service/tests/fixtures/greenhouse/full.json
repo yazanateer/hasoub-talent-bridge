@@ -1,0 +1,35 @@
+{
+  "jobs": [
+    {
+      "id": 4012345001,
+      "internal_job_id": 2011001,
+      "title": "Senior Backend Engineer",
+      "updated_at": "2026-11-28T10:15:00-05:00",
+      "first_published": "2026-11-01T09:00:00-05:00",
+      "requisition_id": "ENG-101",
+      "location": {"name": "Tel Aviv, Israel"},
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/4012345001",
+      "language": "en",
+      "metadata": [{"id": 1, "name": "Employment Type", "value": "Full-time", "value_type": "single_select"}],
+      "departments": [{"id": 11, "name": "Engineering"}],
+      "offices": [{"id": 21, "name": "Tel Aviv"}],
+      "content": "&lt;h3&gt;About the role&lt;/h3&gt;&lt;p&gt;Build our APIs.&lt;/p&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;5 years of Java&lt;/li&gt;&lt;li&gt;PostgreSQL&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Python preferred.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;"
+    },
+    {
+      "id": 4012345002,
+      "internal_job_id": 2011002,
+      "title": "Product Designer",
+      "updated_at": "2026-11-20T08:00:00-05:00",
+      "first_published": "2026-11-15T08:00:00-05:00",
+      "requisition_id": null,
+      "location": {"name": "Remote"},
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/4012345002",
+      "language": "en",
+      "metadata": null,
+      "departments": [],
+      "offices": [],
+      "content": "&lt;p&gt;Design flows for our admin tools.&lt;/p&gt;"
+    }
+  ],
+  "meta": {"total": 2}
+}

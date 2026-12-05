@@ -177,6 +177,8 @@ def create_app() -> FastAPI:
     application.state.match_worker = match_worker
     application.state.close_clients = close_clients
     application.state.identity_client = identity_client
+    # The raw Model_Client_Interface for job Normalization (external-job-feed 10.7).
+    application.state.model_client = model
     application.state.matching = peers
     application.state.assistant_sources = sources
     register_error_handlers(application)

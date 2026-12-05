@@ -929,6 +929,12 @@ or `redirect`.
 | `/admin/pipeline` | HL_Admin | new page | nav:admin.pipeline | admin-dashboard-and-analytics 4: `AdminPipelinePage` |
 | `/admin/jobs/overview` | HL_Admin | new page | nav:admin.jobs-overview | admin-dashboard-and-analytics 5: `AdminJobsOverviewPage` |
 | `/admin/analytics` | HL_Admin | new page | nav:admin.analytics | admin-dashboard-and-analytics 6: `AdminAnalyticsPage` |
+| `/admin/external-jobs` | HL_Admin | new page | nav:admin.external-jobs | external-job-feed 18.1: `AdminExternalCompaniesPage` |
+| `/admin/external-jobs/companies/new` | HL_Admin | new page | parent:/admin/external-jobs | external-job-feed 18.2: `AdminExternalSourceFormPage` (create) |
+| `/admin/external-jobs/companies/:companyId` | HL_Admin | new page | parent:/admin/external-jobs | external-job-feed 18.2: `AdminExternalSourceFormPage` (edit, sources, approval) |
+| `/admin/external-jobs/runs` | HL_Admin | new page | parent:/admin/external-jobs | external-job-feed 18.3: `AdminExternalIngestionRunsPage` |
+| `/admin/external-jobs/review` | HL_Admin | new page | parent:/admin/external-jobs | external-job-feed 19.1: `AdminExternalReviewQueuePage` |
+| `/admin/external-jobs/review/:reviewItemId` | HL_Admin | new page | parent:/admin/external-jobs/review | external-job-feed 19.2: `AdminExternalReviewDetailPage` |
 | `/admin/jobs/new` | HL_Admin | layout alignment required | parent:/admin/jobs | Breadcrumbs; form pattern |
 | `/admin/jobs/:jobId` | HL_Admin | layout alignment required | parent:/admin/jobs | Breadcrumbs; "Ranking" link |
 | `/admin/jobs/:jobId/edit` | HL_Admin | layout alignment required | parent:/admin/jobs/:jobId | Breadcrumbs; form pattern |

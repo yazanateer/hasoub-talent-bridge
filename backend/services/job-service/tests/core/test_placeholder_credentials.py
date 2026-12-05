@@ -29,6 +29,7 @@ REAL_DATABASE_URL = "postgresql+asyncpg://svc:a-real-password@db.internal:5432/s
 ALL_IN_USE: dict[str, object] = {
     "referral_count_source_kind": "http",
     "job_application_count_source_kind": "http",
+    "job_normalization_client_kind": "http",
 }
 
 

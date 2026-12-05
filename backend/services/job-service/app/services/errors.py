@@ -135,3 +135,47 @@ class TooManyJobs(ServiceError):
 
     code = "too_many_jobs"
     message = "There are too many jobs to show at once."
+
+
+# --- external-job-feed ----------------------------------------------------------------
+
+
+class SourceConflict(ServiceError):
+    """409: a Source with the same Provider and source identifier exists (1.8)."""
+
+    code = "conflict"
+    message = "A source with this provider and identifier already exists."
+
+
+class SourceApprovalRequired(SourceConflict):
+    """409: the Source's configuration changed since its last approval (1.3)."""
+
+    message = "This source needs a new approval before it can be enabled."
+
+
+class IngestionInProgress(StatusConflict):
+    """409 naming the active Ingestion_Run in ``current_status`` (5.3, 6.5)."""
+
+    code = "ingestion_in_progress"
+    message = "An ingestion run is already in progress."
+
+
+class ReviewItemConflict(StatusConflict):
+    """409 carrying the Review_Item's current Review_Status (16.9)."""
+
+    code = "conflict"
+    message = "This item has already been decided."
+
+
+class ReviewItemExpired(ReviewItemConflict):
+    """409: the item's job is no longer listed by its source, so it cannot be approved (14.4)."""
+
+    code = "review_item_expired"
+    message = "This job has expired in its source and can no longer be approved."
+
+
+class DuplicateConfirmationRequired(ReviewItemConflict):
+    """409: the item has a Duplicate_Flag and the approval did not confirm it (12.6)."""
+
+    code = "duplicate_flag_confirmation_required"
+    message = "This item may duplicate another job. Confirm the approval to continue."

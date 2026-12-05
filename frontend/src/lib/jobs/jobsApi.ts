@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { ExternalLinkage } from "@/lib/externalJobs/externalJobsApi";
 
 /** job-service behind the single public API origin. */
 const JOBS = "/jobs";
@@ -87,6 +88,8 @@ export interface JobAdminDetail extends JobFieldsRead {
   closed_reason: JobReason | null;
   closed_at: string | null;
   history: StatusHistoryEntry[];
+  /** external-job-feed 16.11: where a Linked_Job came from; HL_Admin detail only. */
+  external_linkage?: ExternalLinkage | null;
 }
 
 export interface JobAdminListItem {

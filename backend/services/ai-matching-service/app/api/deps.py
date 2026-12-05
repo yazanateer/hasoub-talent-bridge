@@ -111,6 +111,24 @@ def require_internal_key(
         raise AuthenticationRequired("A valid internal service key is required.")
 
 
+def require_job_normalization_key(
+    x_internal_api_key: str | None = Header(default=None, alias="X-Internal-Api-Key"),
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> None:
+    """Guard for POST /internal/v1/jobs/normalize (external-job-feed 10.2, 20.6).
+
+    job-service presents JOB_NORMALIZATION_INTERNAL_API_KEY in X-Internal-Api-Key.
+    Constant-time comparison; a missing or wrong key is 401 and no model call runs.
+    The key is distinct from INTERNAL_SERVICE_KEY.
+    """
+    presented = x_internal_api_key or ""
+    expected = settings.job_normalization_internal_api_key
+    if not presented or not hmac.compare_digest(
+        presented.encode("utf-8"), expected.encode("utf-8")
+    ):
+        raise AuthenticationRequired("A valid internal service key is required.")
+
+
 def get_parse_job_service(
     db: AsyncSession = Depends(get_session),  # noqa: B008
     queue: JobQueue = Depends(get_queue),  # noqa: B008
