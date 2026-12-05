@@ -93,12 +93,21 @@ def test_every_outbound_call_is_enumerated() -> None:
     clients = {p.name for p in (APP_DIR / "clients").glob("*.py")} - {"__init__.py"}
     # job_application_counts.py (admin-dashboard-and-analytics) sends job ids only,
     # never thread content: see tests/clients/test_job_application_counts_client.py.
+    # safe_fetch.py (external-job-feed) sends GET requests to Provider job boards with a
+    # board name or page URL only; ai_matching.py (external-job-feed) sends one
+    # External_Job_Version's Provider text for Normalization. No thread module imports
+    # either (checked below and in test_no_other_service_code_or_database_is_referenced).
     assert clients == {
         "identity.py",
         "candidate.py",
         "referral_counts.py",
         "job_application_counts.py",
+        "safe_fetch.py",
+        "ai_matching.py",
     }
+    for path in _python_files():
+        if _is_thread_module(path):
+            assert "app.clients.safe_fetch" not in path.read_text(), path
 
 
 def test_every_internal_endpoint_is_enumerated(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -131,6 +140,15 @@ IDENTITY_PATHS = (
     "/internal/v1/hl-recipients",
     "/internal/accounts",
 )
+
+
+# external-job-feed: the modules that may name ai-matching-service. Each belongs to the
+# feed, which sends Provider job text (never thread content) for Normalization.
+FEED_AI_MODULES = frozenset({"core/external_job_settings.py", "clients/ai_matching.py"})
+
+
+def _is_thread_module(path: Path) -> bool:
+    return "thread" in path.name
 
 
 def _python_files() -> list[Path]:
@@ -167,8 +185,16 @@ def test_no_other_service_code_or_database_is_referenced() -> None:
         for module in imports:
             assert not module.startswith(("services", "backend")), (path, module)
         code = "\n".join(_code_strings(tree))
-        # No AI path (17.2, 17.4, 17.11) and no other service's database (19.2).
-        assert not re.search(r"ai[-_]matching|embedding|vector", code, re.IGNORECASE), path
+        # No AI path (17.2, 17.4, 17.11) and no other service's database (19.2). Only the
+        # External_Job_Feed's own modules may name ai-matching-service (its
+        # Normalization contract), and no thread module imports one of them (below).
+        if path.relative_to(APP_DIR).as_posix() not in FEED_AI_MODULES:
+            assert not re.search(r"ai[-_]matching|embedding|vector", code, re.IGNORECASE), path
+        if _is_thread_module(path):
+            feed_imports = {
+                f"app.{m.removesuffix('.py').replace('/', '.')}" for m in FEED_AI_MODULES
+            }
+            assert not feed_imports & set(imports), path
         assert not re.search(r"5432/(candidate|identity|application|ai_matching)", code), path
         is_client = path.parent.name == "clients"
         if not is_client:

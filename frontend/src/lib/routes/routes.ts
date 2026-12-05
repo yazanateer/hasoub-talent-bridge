@@ -25,6 +25,14 @@ import {
   CANDIDATE_PROFILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
+import {
+  ADMIN_EXTERNAL_COMPANY_NEW_PATH,
+  ADMIN_EXTERNAL_COMPANY_ROUTE,
+  ADMIN_EXTERNAL_JOBS_PATH,
+  ADMIN_EXTERNAL_REVIEW_ITEM_ROUTE,
+  ADMIN_EXTERNAL_REVIEW_PATH,
+  ADMIN_EXTERNAL_RUNS_PATH,
+} from "@/lib/externalJobs/paths";
 import { ADMIN_SKILLS_PATH, CANDIDATE_SKILLS_PATH } from "@/lib/insights/paths";
 import {
   ADMIN_ANALYTICS_PATH,
@@ -425,6 +433,43 @@ export const ROUTES: readonly AppRoute[] = [
     access: ADMIN,
     titleKey: "pageTitles.adminJobRanking",
     parent: ADMIN_JOB_ROUTE,
+  },
+  // external-job-feed 17.3: HL_Admin only, like every /admin route.
+  {
+    path: ADMIN_EXTERNAL_JOBS_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminExternalJobs",
+    navId: "admin.external-jobs",
+  },
+  {
+    path: ADMIN_EXTERNAL_COMPANY_NEW_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminExternalCompanyNew",
+    parent: ADMIN_EXTERNAL_JOBS_PATH,
+  },
+  {
+    path: ADMIN_EXTERNAL_COMPANY_ROUTE,
+    access: ADMIN,
+    titleKey: "pageTitles.adminExternalCompany",
+    parent: ADMIN_EXTERNAL_JOBS_PATH,
+  },
+  {
+    path: ADMIN_EXTERNAL_RUNS_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminExternalRuns",
+    parent: ADMIN_EXTERNAL_JOBS_PATH,
+  },
+  {
+    path: ADMIN_EXTERNAL_REVIEW_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminExternalReview",
+    parent: ADMIN_EXTERNAL_JOBS_PATH,
+  },
+  {
+    path: ADMIN_EXTERNAL_REVIEW_ITEM_ROUTE,
+    access: ADMIN,
+    titleKey: "pageTitles.adminExternalReviewItem",
+    parent: ADMIN_EXTERNAL_REVIEW_PATH,
   },
   {
     path: ADMIN_APPLICATIONS_PATH,

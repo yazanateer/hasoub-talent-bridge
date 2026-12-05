@@ -1,0 +1,142 @@
+{
+  "$defs": {
+    "EvidenceSpan": {
+      "description": "``[start, end)`` of ``NormalizeJobIn.source_content``.",
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "EvidenceSpan",
+      "type": "object"
+    },
+    "NormalizedField": {
+      "description": "One possibly-null field with its evidence, confidence and warnings.",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceSpan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "value",
+        "evidence",
+        "confidence"
+      ],
+      "title": "NormalizedField",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "title": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "company": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "location": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "workplace_type": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "employment_type": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "seniority": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "description": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "skills": {
+      "items": {
+        "$ref": "#/$defs/NormalizedField"
+      },
+      "title": "Skills",
+      "type": "array"
+    },
+    "requirements": {
+      "items": {
+        "$ref": "#/$defs/NormalizedField"
+      },
+      "title": "Requirements",
+      "type": "array"
+    },
+    "preferred_qualifications": {
+      "items": {
+        "$ref": "#/$defs/NormalizedField"
+      },
+      "title": "Preferred Qualifications",
+      "type": "array"
+    },
+    "closing_date": {
+      "$ref": "#/$defs/NormalizedField"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "title",
+    "company",
+    "location",
+    "workplace_type",
+    "employment_type",
+    "seniority",
+    "description",
+    "skills",
+    "requirements",
+    "preferred_qualifications",
+    "closing_date"
+  ],
+  "title": "NormalizedJobOut",
+  "type": "object"
+}

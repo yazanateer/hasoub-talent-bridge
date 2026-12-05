@@ -16,6 +16,7 @@ from app.schemas.matching import MatchAdmin, MatchSelf, is_self_safe
 from app.services.assistant.topics import Topic
 from app.services.errors import Forbidden, NotFound
 from app.services.invocations import LoggedModelClient
+from app.services.job_drafts import JobFieldDraft
 from app.services.matching import (
     MatchAdminView,
     MatchSelfView,
@@ -62,6 +63,14 @@ class CountingModel:
     async def extract(self, *, raw_text: str) -> list[ExtractedFieldDraft]:
         self.calls += 1
         return await self._stub.extract(raw_text=raw_text)
+
+    async def extract_job(
+        self, *, title: str, location_text: str, source_content: str
+    ) -> list[JobFieldDraft]:
+        self.calls += 1
+        return await self._stub.extract_job(
+            title=title, location_text=location_text, source_content=source_content
+        )
 
     async def explain(self, *, breakdown: ScoreBreakdown, language: Lang) -> ExplanationDraft:
         self.calls += 1

@@ -36,6 +36,7 @@ const EXPECTED = {
     "admin.scheduling",
     "admin.jobs",
     "admin.jobs-overview",
+    "admin.external-jobs",
     "admin.referrers",
     "admin.applications",
     "admin.referrals",
@@ -62,6 +63,7 @@ const contextArb: fc.Arbitrary<NavContext> = fc.record(
       nil: undefined,
     }),
     newRegistrations: fc.option(fc.nat(500), { nil: undefined }),
+    externalReview: fc.option(fc.nat(500), { nil: undefined }),
   },
   { requiredKeys: [] },
 );

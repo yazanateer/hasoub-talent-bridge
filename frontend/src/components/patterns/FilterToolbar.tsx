@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,8 @@ interface FilterToolbarProps {
   resetDisabled?: boolean;
   /** Accessible name of the search region. */
   label: string;
+  /** Extra classes for the reset control, e.g. a 44 px touch target. */
+  resetClassName?: string;
 }
 
 /**
@@ -21,6 +24,7 @@ export function FilterToolbar({
   onReset,
   resetDisabled,
   label,
+  resetClassName,
 }: FilterToolbarProps) {
   const { t } = useTranslation();
   return (
@@ -34,7 +38,7 @@ export function FilterToolbar({
         type="button"
         variant="outline"
         size="lg"
-        className="ms-auto"
+        className={cn("ms-auto", resetClassName)}
         onClick={onReset}
         disabled={resetDisabled}
       >

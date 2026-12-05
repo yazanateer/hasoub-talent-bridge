@@ -10,8 +10,10 @@ from shared.email.senders import build_email_sender
 from shared.email.templates import TemplateRenderer
 from shared.observability.sentry import init_error_tracking
 
+from app.adapters.registry import build_adapters
 from app.api.errors import register_error_handlers
 from app.api.router import api_router
+from app.clients.ai_matching import build_normalization_client
 from app.clients.candidate import HttpCandidateClient
 from app.clients.identity import HttpIdentityClient
 from app.clients.job_application_counts import (
@@ -27,6 +29,7 @@ from app.db.session import get_sessionmaker
 from app.services.email_delivery import SqlDeliveryStore
 from app.services.expiry import ExpiryService
 from app.services.expiry_trigger import build_expiry_trigger
+from app.services.ingestion import IngestionService
 from app.services.thread_email import EmailThreadNotifier
 from app.services.thread_notifications import (
     LoggingThreadNotifier,
@@ -44,6 +47,7 @@ async def close_clients(state: Any) -> None:
         await state.referral_count_source.aclose()
     if isinstance(state.job_application_count_source, HttpJobApplicationCountSource):
         await state.job_application_count_source.aclose()
+    await state.normalization_client.aclose()
 
 
 def create_app() -> FastAPI:
@@ -79,6 +83,17 @@ def create_app() -> FastAPI:
         get_sessionmaker(), utcnow, batch_size=settings.expiry_sweep_batch_size
     )
     expiry_trigger = build_expiry_trigger(settings)
+    # external-job-feed: the one run function every trigger calls (5.2). No loop or
+    # scheduler is started here (5.5).
+    normalization_client = build_normalization_client(settings)
+    ingestion_service = IngestionService(
+        get_sessionmaker(),
+        utcnow,
+        settings,
+        normalization_client,
+        build_adapters(fixtures_dir=settings.external_job_fixtures_dir),
+        app_env=settings.app_env,
+    )
     # threads: notification policy and batching, called after each Message commits.
     # THREAD_NOTIFIER=email sends through the shared Email_Capability (16.1).
     thread_notifier: ThreadNotifier = LoggingThreadNotifier()
@@ -124,6 +139,8 @@ def create_app() -> FastAPI:
     application.state.job_application_count_source = job_application_count_source
     application.state.expiry_service = expiry_service
     application.state.expiry_trigger = expiry_trigger
+    application.state.normalization_client = normalization_client
+    application.state.ingestion_service = ingestion_service
     application.state.thread_notifications = thread_notifications
     application.state.thread_after_commit = thread_notifications.on_message
     application.state.digest_dispatcher = digest_dispatcher

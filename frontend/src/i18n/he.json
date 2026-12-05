@@ -1138,7 +1138,13 @@
     "adminReferrals": "בקשות הפניה",
     "adminReferral": "בקשת הפניה",
     "referrerReferrals": "בקשות הפניה",
-    "referrerReferral": "בקשת הפניה"
+    "referrerReferral": "בקשת הפניה",
+    "adminExternalJobs": "משרות חיצוניות",
+    "adminExternalCompanyNew": "חברה חיצונית חדשה",
+    "adminExternalCompany": "חברה חיצונית",
+    "adminExternalRuns": "סבבי קריאה",
+    "adminExternalReview": "תור בדיקת משרות חיצוניות",
+    "adminExternalReviewItem": "בדיקת משרה חיצונית"
   },
   "shell": {
     "breadcrumbs": "פירורי לחם",
@@ -1183,7 +1189,8 @@
       "pipeline": "צינור מועמדים",
       "jobs-overview": "סקירת משרות",
       "analytics": "נתונים",
-      "referrals": "בקשות הפניה"
+      "referrals": "בקשות הפניה",
+      "external-jobs": "משרות חיצוניות"
     },
     "referrer": {
       "home": "בית",
@@ -1802,6 +1809,351 @@
       "notFound": "בקשת ההפניה לא נמצאה.",
       "validation": "לא ניתן היה לשלוח את הבקשה כפי שהיא.",
       "dependencyUnavailable": "שירות נדרש אינו זמין כרגע. נסו שוב בעוד רגע."
+    }
+  },
+  "externalJobs": {
+    "title": "משרות חיצוניות",
+    "description": "משרות שנקראות מדפי הקריירה המאושרים של חברות. שום דבר לא מתפרסם לפני שתאשרו.",
+    "tabs": {
+      "label": "תצוגות המשרות החיצוניות",
+      "companies": "חברות ומקורות",
+      "review": "תור הבדיקה",
+      "runs": "סבבי קריאה"
+    },
+    "provider": {
+      "greenhouse": "Greenhouse",
+      "lever": "Lever",
+      "ashby": "Ashby",
+      "workable": "Workable",
+      "structured_page": "דף קריירה מובנה",
+      "fixture": "נתוני בדיקה מקומיים"
+    },
+    "sourceStatus": {
+      "enabled": "פעיל",
+      "disabled": "מושבת",
+      "awaiting_approval": "ממתין לאישור"
+    },
+    "duplicate": {
+      "strong": "כפילות ודאית",
+      "possible": "כפילות אפשרית",
+      "other": {
+        "job": "משרה קיימת",
+        "external_job": "משרה חיצונית אחרת"
+      }
+    },
+    "outcome": {
+      "succeeded": "הצליח",
+      "partial": "נכשל חלקית",
+      "failed": "נכשל",
+      "running": "בריצה",
+      "skipped_not_approved": "דולג: לא מאושר",
+      "blocked_url": "כתובת חסומה",
+      "blocked_by_robots": "חסום ב-robots.txt",
+      "rate_limited": "הגבלת קצב",
+      "access_denied": "הגישה נדחתה",
+      "malformed_response": "תשובה לא קריאה",
+      "suspicious": "חשוד"
+    },
+    "runError": {
+      "blocked_url": {
+        "label": "כתובת חסומה",
+        "message": "הכתובת אינה מותרת."
+      },
+      "blocked_by_robots": {
+        "label": "חסום ב-robots.txt",
+        "message": "קובץ robots.txt של הדף אינו מתיר לקרוא אותו."
+      },
+      "rate_limited": {
+        "label": "הגבלת קצב",
+        "message": "הספק ביקש להאט לזמן ארוך מהזמן המוקצב."
+      },
+      "access_denied": {
+        "label": "הגישה נדחתה",
+        "message": "הספק סירב לגישה."
+      },
+      "malformed_response": {
+        "label": "תשובה לא קריאה",
+        "message": "לא ניתן לפענח את תשובת הספק."
+      },
+      "response_too_large": {
+        "label": "תשובה גדולה מדי",
+        "message": "תשובת הספק גדולה מהמותר."
+      },
+      "request_limit": {
+        "label": "מגבלת בקשות",
+        "message": "הגעת למגבלת הבקשות למקור."
+      },
+      "too_many_redirects": {
+        "label": "יותר מדי הפניות",
+        "message": "הספק הפנה יותר מדי פעמים."
+      },
+      "failed": {
+        "label": "נכשל",
+        "message": "לא ניתן לקרוא מהספק."
+      },
+      "provider_not_available": {
+        "label": "הספק אינו זמין",
+        "message": "אין כאן מתאם שיכול לקרוא את הספק הזה."
+      },
+      "not_approved": {
+        "label": "לא מאושר",
+        "message": "למקור אין אישור."
+      },
+      "database_error": {
+        "label": "לא נשמר",
+        "message": "לא ניתן לשמור את שינויי המקור."
+      },
+      "internal_error": {
+        "label": "שגיאת עיבוד",
+        "message": "לא ניתן לעבד את המקור."
+      },
+      "suspicious": {
+        "label": "חשוד",
+        "message": "התקבלו פחות משרות מהצפוי; מצב ההופעה לא שונה."
+      }
+    },
+    "trigger": {
+      "scheduled": "מתוזמן",
+      "manual": "ידני"
+    },
+    "kind": {
+      "new": "חדשה",
+      "change": "שינוי",
+      "change_of_rejected": "שינוי במשרה שנדחתה"
+    },
+    "reviewStatus": {
+      "Pending_Review": "ממתינה לבדיקה",
+      "Approved": "אושרה",
+      "Rejected": "נדחתה"
+    },
+    "presence": {
+      "Listed": "מופיעה במקור",
+      "Missing": "חסרה במקור",
+      "Expired": "פג תוקף"
+    },
+    "normalization": {
+      "Pending": "ממתינה לעיבוד",
+      "Normalized": "עובדה",
+      "Failed": "העיבוד נכשל"
+    },
+    "reason": {
+      "not_relevant": "לא רלוונטית",
+      "duplicate": "כפולה",
+      "low_quality": "איכות נמוכה",
+      "other": "אחר"
+    },
+    "signal": {
+      "title": "אותה כותרת",
+      "location": "אותו מיקום",
+      "description": "תיאור דומה",
+      "canonical_url": "אותו קישור מקור",
+      "apply_url": "אותו קישור הגשה"
+    },
+    "warning": {
+      "instruction_like_content": "טקסט המקור כולל ניסוח שנראה כמו הוראות; בדקו אותו בקפידה.",
+      "dropped": {
+        "too_long": "ערך הוסר מ{{field}}: ארוך מדי.",
+        "duplicate": "ערך כפול הוסר מ{{field}}.",
+        "in_both_lists": "ערך שמופיע בשתי הרשימות הוסר מ{{field}}.",
+        "over_limit": "ערך הוסר מ{{field}}: יותר מדי ערכים."
+      }
+    },
+    "fields": {
+      "title": "כותרת",
+      "company": "חברה",
+      "location": "מיקום",
+      "workplace_type": "מקום העבודה",
+      "employment_type": "סוג העסקה",
+      "seniority": "דרג",
+      "description": "תיאור",
+      "skills": "כישורים",
+      "requirements": "דרישות",
+      "preferred_qualifications": "כישורים מועדפים",
+      "closing_date": "תאריך אחרון להגשה",
+      "apply_url": "קישור להגשה",
+      "is_remote": "מרחוק",
+      "required_skills": "כישורים נדרשים",
+      "nice_to_have_skills": "כישורים שיתרון",
+      "application_link": "קישור להגשה",
+      "expiry_date": "תאריך תפוגה"
+    },
+    "provenance": {
+      "provider": "ספק",
+      "company": "חברה",
+      "providerJobKey": "מזהה המשרה אצל הספק",
+      "firstSeen": "הופיעה לראשונה",
+      "lastSeen": "הופיעה לאחרונה",
+      "posted": "פורסמה במקור",
+      "presence": "הופעה"
+    },
+    "errors": {
+      "validation": "חלק מהערכים אינם תקינים. בדקו את השדות המסומנים.",
+      "forbidden": "אין לך גישה לזה.",
+      "not_found": "הפריט לא נמצא.",
+      "conflict": "הפריט השתנה בינתיים. הדף מציג את המצב הנוכחי.",
+      "duplicate_flag_confirmation_required": "ייתכן שהפריט כפול למשרה אחרת. אשרו את האישור כדי להמשיך.",
+      "ingestion_in_progress": "סבב קריאה כבר רץ ({{id}}).",
+      "review_item_expired": "תוקף המשרה פג במקור ולא ניתן לאשר אותה.",
+      "dependency_unavailable": "אחד השירותים אינו זמין כרגע. נסו שוב בקרוב.",
+      "generic": "משהו השתבש. נסו שוב."
+    },
+    "form": {
+      "required": "שדה חובה.",
+      "save": "שמירה",
+      "saving": "שומר...",
+      "fixErrors": "תקנו את השדות המסומנים כדי להמשיך."
+    },
+    "companies": {
+      "add": "הוספת חברה",
+      "caption": "חברות חיצוניות והמקורות שלהן",
+      "company": "חברה",
+      "source": "מקור",
+      "status": "מצב",
+      "lastRun": "קריאה אחרונה",
+      "actions": "פעולות",
+      "neverRun": "עוד לא נקרא",
+      "noSources": "אין עדיין מקורות",
+      "empty": "אין עדיין חברות",
+      "emptyHint": "הוסיפו חברה ואת מקור דף הקריירה שלה כדי להתחיל.",
+      "disable": "השבתה",
+      "disableTitle": "להשבית את המקור?",
+      "disableDescription": "{{company}} ({{source}}) לא ייקרא עד שתפעילו אותו שוב. משרות שכבר פורסמו נשארות כפי שהן.",
+      "disabled": "המקור הושבת.",
+      "enable": "הפעלה",
+      "enabled": "המקור הופעל.",
+      "name": "שם החברה",
+      "createTitle": "חברה חדשה",
+      "detailsTitle": "פרטי החברה",
+      "create": "יצירת חברה",
+      "saved": "החברה נשמרה."
+    },
+    "sources": {
+      "title": "מקורות",
+      "empty": "לחברה אין עדיין מקורות.",
+      "addTitle": "הוספת מקור",
+      "add": "הוספת מקור",
+      "added": "המקור נוסף. אשרו אותו לפני שייקרא.",
+      "provider": "ספק",
+      "identifier": "מזהה הלוח",
+      "identifierHelp": "המזהה של החברה אצל הספק, למשל שם לוח המשרות.",
+      "approve": "אישור",
+      "approveTitle": "אישור המקור",
+      "approveDescription": "רשמו מדוע מותר לקרוא את {{source}}. המקור יופעל אחרי האישור.",
+      "basisNote": "בסיס לקריאה",
+      "basisNoteHelp": "למשל רשות מהחברה או התנאים הפומביים של הספק.",
+      "approved": "המקור אושר והופעל.",
+      "approvedAt": "אושר {{date}}:",
+      "notApproved": "עוד לא אושר."
+    },
+    "runs": {
+      "title": "סבבי קריאה",
+      "description": "כל סבב קורא כל מקור פעיל פעם אחת. החדשים קודם.",
+      "caption": "סבבי קריאה",
+      "started": "התחלה",
+      "ended": "סיום",
+      "trigger": "הופעל על ידי",
+      "outcome": "תוצאה",
+      "actions": "פעולות",
+      "showSources": "הצגת המקורות",
+      "empty": "אין עדיין סבבים.",
+      "sourceRunsTitle": "המקורות בסבב הזה",
+      "noSourceRuns": "הסבב הזה לא קרא אף מקור.",
+      "company": "חברה",
+      "counts": "משרות",
+      "countsValue": "נקראו {{fetched}}, חדשות {{new}}, השתנו {{changed}}, לבדיקה {{pending_review}}, פג תוקף {{expired}}",
+      "runNowTitle": "הרצה עכשיו",
+      "runNowDescription": "קריאת המקורות עכשיו במקום להמתין לסבב היומי.",
+      "active": "סבב רץ כעת ({{id}}).",
+      "idle": "אין סבב שרץ כעת.",
+      "runAll": "הרצת כל המקורות עכשיו",
+      "oneSource": "מקור אחד",
+      "chooseSource": "בחרו מקור",
+      "sourceOption": "{{company}}: {{source}}",
+      "runOne": "הרצת המקור הזה עכשיו"
+    },
+    "queue": {
+      "pageTitle": "תור הבדיקה",
+      "description": "משרות חדשות ומשרות שהשתנו, הוותיקות קודם. אשרו או דחו כל אחת.",
+      "count": "ממתינות לבדיקה: {{count}}",
+      "caption": "משרות שממתינות לבדיקה",
+      "filters": "סינון תור הבדיקה",
+      "any": "הכול",
+      "title": "כותרת",
+      "company": "חברה",
+      "location": "מיקום",
+      "kind": "סוג",
+      "firstSeen": "הופיעה לראשונה",
+      "duplicate": "כפילות",
+      "noDuplicate": "אין",
+      "warnings": "אזהרות",
+      "hasWarnings": "יש אזהרות",
+      "noWarnings": "אין אזהרות",
+      "empty": "אין משרות שממתינות לבדיקה.",
+      "actions": "פעולות",
+      "normalization": "עיבוד",
+      "attempts": "{{status}} (ניסיונות: {{count}})",
+      "retry": "ניסיון חוזר",
+      "retried": "העיבוד התחיל מחדש.",
+      "needsProcessingTitle": "דורשות עיבוד",
+      "needsProcessingDescription": "משרות שהעיבוד שלהן לא הצליח. הן יצטרפו לתור אחרי העיבוד.",
+      "needsProcessingEmpty": "אין משרות שדורשות עיבוד."
+    },
+    "detail": {
+      "normalizedTitle": "המשרה המוצעת",
+      "sourceTitle": "טקסט המקור",
+      "provenanceTitle": "מאיפה המשרה הגיעה",
+      "openSource": "פתיחת דף המקור",
+      "newTab": "(נפתח בכרטיסייה חדשה)",
+      "duplicatesTitle": "כפילויות אפשריות",
+      "historyTitle": "היסטוריית החלטות",
+      "noHistory": "עוד אין החלטה.",
+      "noValue": "לא צוין",
+      "noEvidence": "אין טקסט במקור שתומך בערך הזה.",
+      "confidence": "רמת ביטחון: {{value}}",
+      "truncated": "טקסט המקור קוצר כי היה ארוך מדי.",
+      "contentDeleted": "טקסט המקור כבר לא שמור.",
+      "previousRejection": "נדחתה בעבר",
+      "diffLastDecision": "שינויים מאז ההחלטה האחרונה",
+      "diffLinkedJob": "שינויים במשרה שפורסמה",
+      "noDifferences": "אין הבדלים.",
+      "before": "לפני",
+      "after": "אחרי",
+      "signals": "התאמה לפי: {{signals}}",
+      "system": "המערכת",
+      "admin": "מנהל/ת HL",
+      "aside": "החלטה ומקור"
+    },
+    "decision": {
+      "title": "החלטה",
+      "approveForm": "טופס אישור",
+      "approve": "אישור ופרסום",
+      "approveAnyway": "לאשר בכל זאת",
+      "reject": "דחייה",
+      "rejectTitle": "דחיית המשרה",
+      "rejectDescription": "המשרה לא תפורסם. בחרו סיבה.",
+      "reason": "סיבה",
+      "chooseReason": "בחרו סיבה",
+      "note": "הערה",
+      "chooseValue": "בחרו ערך",
+      "needsValue": "המקור לא מציין את הערך הזה; הזינו אותו כדי לאשר.",
+      "skillsHelp": "הפרידו כישורים בפסיקים.",
+      "expiryHelp": "השאירו ריק כדי להשתמש בתאריך האחרון להגשה או בתקופת ברירת המחדל.",
+      "duplicateTitle": "ייתכן שזו כפילות",
+      "duplicateDescription": "המשרה סומנה ככפילות אפשרית ({{count}}). בדקו את הסימונים לפני הפרסום.",
+      "conflict": "התקבלה החלטה על הפריט בינתיים. המצב הנוכחי: {{status}}.",
+      "alreadyDecided": "הפריט כבר לא ממתין: {{status}}.",
+      "openJob": "פתיחת המשרה שפורסמה",
+      "approved": "אושרה: {{title}}.",
+      "rejected": "נדחתה: {{title}}.",
+      "next": "בדיקת הפריט הבא"
+    },
+    "linkage": {
+      "title": "מקור חיצוני",
+      "description": "המשרה פורסמה מדף קריירה חיצוני.",
+      "provider": "ספק",
+      "company": "חברה חיצונית",
+      "openSource": "פתיחת דף המקור",
+      "reviewItem": "פתיחת פריט הבדיקה"
     }
   }
 }

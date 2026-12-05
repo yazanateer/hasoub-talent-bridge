@@ -187,6 +187,7 @@ def _fake_app(run_once: Callable[[], Awaitable[int]]) -> SimpleNamespace:
             candidate_client=_Client(),
             referral_count_source=object(),
             job_application_count_source=object(),
+            normalization_client=_Client(),
         )
     )
 

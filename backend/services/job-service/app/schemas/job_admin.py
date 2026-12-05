@@ -18,6 +18,7 @@ from app.models.enums import (
 from app.models.job import Job
 from app.models.job_status_history import JobStatusHistory
 from app.schemas.common import SalaryRange
+from app.schemas.external_jobs import ExternalLinkageOut
 from app.schemas.job_views import job_field_values
 from app.services.job_rules import is_open
 from app.services.job_transitions import ActorKind, allowed_targets
@@ -110,12 +111,21 @@ class JobAdminDetail(BaseModel):
     closed_at: datetime | None
     allowed_transitions: list[JobStatus]
     history: list[JobStatusHistoryEntry]
+    # external-job-feed 16.11: set only for a Linked_Job, in this HL_Admin schema only
+    # (16.12); no Candidate, Referrer, public or Job_Read_Contract schema has it.
+    external_linkage: ExternalLinkageOut | None = None
 
     @classmethod
     def from_job(
-        cls, job: Job, *, today: date, history: Sequence[JobStatusHistory]
+        cls,
+        job: Job,
+        *,
+        today: date,
+        history: Sequence[JobStatusHistory],
+        external_linkage: ExternalLinkageOut | None = None,
     ) -> "JobAdminDetail":
         return cls(
+            external_linkage=external_linkage,
             **job_field_values(job),
             is_open=is_open(job.status, job.expiry_date, today),
             revision=job.revision,

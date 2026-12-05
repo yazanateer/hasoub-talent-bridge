@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "external_job_version_id": {
+      "format": "uuid",
+      "title": "External Job Version Id",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 500,
+      "title": "Title",
+      "type": "string"
+    },
+    "location_text": {
+      "maxLength": 500,
+      "title": "Location Text",
+      "type": "string"
+    },
+    "source_content": {
+      "maxLength": 200000,
+      "title": "Source Content",
+      "type": "string"
+    },
+    "language_hint": {
+      "anyOf": [
+        {
+          "maxLength": 16,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Language Hint"
+    }
+  },
+  "required": [
+    "external_job_version_id",
+    "title",
+    "location_text",
+    "source_content"
+  ],
+  "title": "NormalizeJobIn",
+  "type": "object"
+}

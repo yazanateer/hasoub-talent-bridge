@@ -62,10 +62,29 @@ SPEC = PurgeSpec(
         Root("job", ("id",), "jobs"),
         Root("referrer_thread", ("referrer_account_id",), "accounts"),
     ),
-    ignored={"email_delivery": "hashed delivery log for deduplication; no address or content"},
-    # Append-only in production (referrers-and-jobs 8.11); the trigger is
-    # suspended only inside this dev-only command's own transaction.
-    suspended_triggers=("job_status_history",),
+    ignored={
+        "email_delivery": "hashed delivery log for deduplication; no address or content",
+        # external-job-feed 26.6. Rows linked to a demo Job stay reachable through
+        # external_job.linked_job_id; these tables hang off no Job or account.
+        **dict.fromkeys(
+            (
+                "external_company",
+                "external_source",
+                "external_source_audit",
+                "source_approval",
+                "ingestion_run",
+                "source_run",
+            ),
+            "feed configuration and runs outside the demo dataset's job/account scope",
+        ),
+    },
+    # Append-only in production (referrers-and-jobs 8.11, external-job-feed 21.4); the
+    # triggers are suspended only inside this dev-only command's own transaction.
+    suspended_triggers=(
+        "job_status_history",
+        "external_job_review_history",
+        "external_job_presence_history",
+    ),
 )
 
 

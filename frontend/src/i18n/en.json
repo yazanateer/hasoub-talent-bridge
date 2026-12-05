@@ -1138,7 +1138,13 @@
     "adminReferrals": "Referral requests",
     "adminReferral": "Referral request",
     "referrerReferrals": "Referral requests",
-    "referrerReferral": "Referral request"
+    "referrerReferral": "Referral request",
+    "adminExternalJobs": "External jobs",
+    "adminExternalCompanyNew": "New external company",
+    "adminExternalCompany": "External company",
+    "adminExternalRuns": "Ingestion runs",
+    "adminExternalReview": "External jobs review queue",
+    "adminExternalReviewItem": "Review an external job"
   },
   "shell": {
     "breadcrumbs": "Breadcrumbs",
@@ -1183,7 +1189,8 @@
       "pipeline": "Pipeline",
       "jobs-overview": "Jobs overview",
       "analytics": "Analytics",
-      "referrals": "Referral requests"
+      "referrals": "Referral requests",
+      "external-jobs": "External jobs"
     },
     "referrer": {
       "home": "Home",
@@ -1802,6 +1809,351 @@
       "notFound": "This referral request was not found.",
       "validation": "The request could not be sent as it was.",
       "dependencyUnavailable": "A required service is unavailable right now. Try again shortly."
+    }
+  },
+  "externalJobs": {
+    "title": "External jobs",
+    "description": "Jobs read from approved company career pages. Nothing is published until you approve it.",
+    "tabs": {
+      "label": "External jobs views",
+      "companies": "Companies and sources",
+      "review": "Review queue",
+      "runs": "Ingestion runs"
+    },
+    "provider": {
+      "greenhouse": "Greenhouse",
+      "lever": "Lever",
+      "ashby": "Ashby",
+      "workable": "Workable",
+      "structured_page": "Structured career page",
+      "fixture": "Local fixture"
+    },
+    "sourceStatus": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "awaiting_approval": "Awaiting approval"
+    },
+    "duplicate": {
+      "strong": "Strong duplicate",
+      "possible": "Possible duplicate",
+      "other": {
+        "job": "Existing job",
+        "external_job": "Another external job"
+      }
+    },
+    "outcome": {
+      "succeeded": "Succeeded",
+      "partial": "Partly failed",
+      "failed": "Failed",
+      "running": "Running",
+      "skipped_not_approved": "Skipped: not approved",
+      "blocked_url": "Blocked URL",
+      "blocked_by_robots": "Blocked by robots.txt",
+      "rate_limited": "Rate limited",
+      "access_denied": "Access denied",
+      "malformed_response": "Unreadable response",
+      "suspicious": "Suspicious"
+    },
+    "runError": {
+      "blocked_url": {
+        "label": "Blocked URL",
+        "message": "The URL is not allowed."
+      },
+      "blocked_by_robots": {
+        "label": "Blocked by robots.txt",
+        "message": "The page's robots.txt does not allow reading it."
+      },
+      "rate_limited": {
+        "label": "Rate limited",
+        "message": "The provider asked to slow down for longer than the time budget."
+      },
+      "access_denied": {
+        "label": "Access denied",
+        "message": "The provider refused access."
+      },
+      "malformed_response": {
+        "label": "Unreadable response",
+        "message": "The provider's response could not be parsed."
+      },
+      "response_too_large": {
+        "label": "Response too large",
+        "message": "The provider's response is larger than allowed."
+      },
+      "request_limit": {
+        "label": "Request limit",
+        "message": "The per-source request limit was reached."
+      },
+      "too_many_redirects": {
+        "label": "Too many redirects",
+        "message": "The provider redirected too many times."
+      },
+      "failed": {
+        "label": "Failed",
+        "message": "The provider could not be read."
+      },
+      "provider_not_available": {
+        "label": "Provider not available",
+        "message": "No adapter can read this provider here."
+      },
+      "not_approved": {
+        "label": "Not approved",
+        "message": "The source has no approval."
+      },
+      "database_error": {
+        "label": "Not saved",
+        "message": "The source's changes could not be saved."
+      },
+      "internal_error": {
+        "label": "Processing error",
+        "message": "The source could not be processed."
+      },
+      "suspicious": {
+        "label": "Suspicious",
+        "message": "Fewer jobs than expected were returned; presence was left unchanged."
+      }
+    },
+    "trigger": {
+      "scheduled": "Scheduled",
+      "manual": "Manual"
+    },
+    "kind": {
+      "new": "New",
+      "change": "Change",
+      "change_of_rejected": "Change of a rejected job"
+    },
+    "reviewStatus": {
+      "Pending_Review": "Pending review",
+      "Approved": "Approved",
+      "Rejected": "Rejected"
+    },
+    "presence": {
+      "Listed": "Listed by the source",
+      "Missing": "Missing from the source",
+      "Expired": "Expired"
+    },
+    "normalization": {
+      "Pending": "Waiting for processing",
+      "Normalized": "Processed",
+      "Failed": "Processing failed"
+    },
+    "reason": {
+      "not_relevant": "Not relevant",
+      "duplicate": "Duplicate",
+      "low_quality": "Low quality",
+      "other": "Other"
+    },
+    "signal": {
+      "title": "Same title",
+      "location": "Same location",
+      "description": "Similar description",
+      "canonical_url": "Same source link",
+      "apply_url": "Same application link"
+    },
+    "warning": {
+      "instruction_like_content": "The source text contains instruction-like wording; check it carefully.",
+      "dropped": {
+        "too_long": "A value was removed from {{field}}: too long.",
+        "duplicate": "A repeated value was removed from {{field}}.",
+        "in_both_lists": "A value in both lists was removed from {{field}}.",
+        "over_limit": "A value was removed from {{field}}: too many values."
+      }
+    },
+    "fields": {
+      "title": "Title",
+      "company": "Company",
+      "location": "Location",
+      "workplace_type": "Workplace",
+      "employment_type": "Employment type",
+      "seniority": "Seniority",
+      "description": "Description",
+      "skills": "Skills",
+      "requirements": "Requirements",
+      "preferred_qualifications": "Preferred qualifications",
+      "closing_date": "Closing date",
+      "apply_url": "Application link",
+      "is_remote": "Remote",
+      "required_skills": "Required skills",
+      "nice_to_have_skills": "Nice-to-have skills",
+      "application_link": "Application link",
+      "expiry_date": "Expiry date"
+    },
+    "provenance": {
+      "provider": "Provider",
+      "company": "Company",
+      "providerJobKey": "Provider job key",
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "posted": "Posted at the source",
+      "presence": "Presence"
+    },
+    "errors": {
+      "validation": "Some values are not valid. Check the highlighted fields.",
+      "forbidden": "You do not have access to this.",
+      "not_found": "This item was not found.",
+      "conflict": "This changed in the meantime. The page shows the current state.",
+      "duplicate_flag_confirmation_required": "This item may duplicate another job. Confirm the approval to continue.",
+      "ingestion_in_progress": "A run is already in progress ({{id}}).",
+      "review_item_expired": "This job has expired in its source and can no longer be approved.",
+      "dependency_unavailable": "A service is not available right now. Try again soon.",
+      "generic": "Something went wrong. Try again."
+    },
+    "form": {
+      "required": "This field is required.",
+      "save": "Save",
+      "saving": "Saving...",
+      "fixErrors": "Fix the highlighted fields to continue."
+    },
+    "companies": {
+      "add": "Add company",
+      "caption": "External companies and their sources",
+      "company": "Company",
+      "source": "Source",
+      "status": "Status",
+      "lastRun": "Last read",
+      "actions": "Actions",
+      "neverRun": "Not read yet",
+      "noSources": "No sources yet",
+      "empty": "No companies yet",
+      "emptyHint": "Add a company and its career-page source to start.",
+      "disable": "Disable",
+      "disableTitle": "Disable this source?",
+      "disableDescription": "{{company}} ({{source}}) will not be read until you enable it again. Jobs already published stay as they are.",
+      "disabled": "The source was disabled.",
+      "enable": "Enable",
+      "enabled": "The source was enabled.",
+      "name": "Company name",
+      "createTitle": "New company",
+      "detailsTitle": "Company details",
+      "create": "Create company",
+      "saved": "The company was saved."
+    },
+    "sources": {
+      "title": "Sources",
+      "empty": "This company has no sources yet.",
+      "addTitle": "Add a source",
+      "add": "Add source",
+      "added": "The source was added. Approve it before it is read.",
+      "provider": "Provider",
+      "identifier": "Board identifier",
+      "identifierHelp": "The company's identifier at the provider, for example its board name.",
+      "approve": "Approve",
+      "approveTitle": "Approve this source",
+      "approveDescription": "Record why {{source}} may be read. The source is enabled after approval.",
+      "basisNote": "Basis for reading",
+      "basisNoteHelp": "For example the company's permission or the provider's public terms.",
+      "approved": "The source was approved and enabled.",
+      "approvedAt": "Approved {{date}}:",
+      "notApproved": "Not approved yet."
+    },
+    "runs": {
+      "title": "Ingestion runs",
+      "description": "Each run reads every enabled source once. Newest first.",
+      "caption": "Ingestion runs",
+      "started": "Started",
+      "ended": "Ended",
+      "trigger": "Started by",
+      "outcome": "Outcome",
+      "actions": "Actions",
+      "showSources": "Show sources",
+      "empty": "No runs yet.",
+      "sourceRunsTitle": "Sources in this run",
+      "noSourceRuns": "This run read no source.",
+      "company": "Company",
+      "counts": "Jobs",
+      "countsValue": "{{fetched}} read, {{new}} new, {{changed}} changed, {{pending_review}} to review, {{expired}} expired",
+      "runNowTitle": "Run now",
+      "runNowDescription": "Read sources now instead of waiting for the daily run.",
+      "active": "A run is in progress ({{id}}).",
+      "idle": "No run is in progress.",
+      "runAll": "Run all sources now",
+      "oneSource": "One source",
+      "chooseSource": "Choose a source",
+      "sourceOption": "{{company}}: {{source}}",
+      "runOne": "Run this source now"
+    },
+    "queue": {
+      "pageTitle": "Review queue",
+      "description": "New and changed jobs, oldest first. Approve or reject each one.",
+      "count": "Waiting for review: {{count}}",
+      "caption": "Jobs waiting for review",
+      "filters": "Filter the review queue",
+      "any": "Any",
+      "title": "Title",
+      "company": "Company",
+      "location": "Location",
+      "kind": "Kind",
+      "firstSeen": "First seen",
+      "duplicate": "Duplicate",
+      "noDuplicate": "None",
+      "warnings": "Warnings",
+      "hasWarnings": "Has warnings",
+      "noWarnings": "No warnings",
+      "empty": "Nothing is waiting for review.",
+      "actions": "Actions",
+      "normalization": "Processing",
+      "attempts": "{{status}} (attempts: {{count}})",
+      "retry": "Retry",
+      "retried": "Processing was started again.",
+      "needsProcessingTitle": "Needs processing",
+      "needsProcessingDescription": "Jobs whose processing has not succeeded. They join the queue once processed.",
+      "needsProcessingEmpty": "Nothing needs processing."
+    },
+    "detail": {
+      "normalizedTitle": "Proposed job",
+      "sourceTitle": "Source text",
+      "provenanceTitle": "Where it came from",
+      "openSource": "Open the source page",
+      "newTab": "(opens in a new tab)",
+      "duplicatesTitle": "Possible duplicates",
+      "historyTitle": "Decision history",
+      "noHistory": "No decision yet.",
+      "noValue": "Not stated",
+      "noEvidence": "No source text supports this value.",
+      "confidence": "Confidence: {{value}}",
+      "truncated": "The source text was shortened because it was too long.",
+      "contentDeleted": "The source text is no longer stored.",
+      "previousRejection": "Rejected before",
+      "diffLastDecision": "Changes since the last decision",
+      "diffLinkedJob": "Changes to the published job",
+      "noDifferences": "No differences.",
+      "before": "Before",
+      "after": "After",
+      "signals": "Matched on: {{signals}}",
+      "system": "System",
+      "admin": "HL admin",
+      "aside": "Decision and source"
+    },
+    "decision": {
+      "title": "Decision",
+      "approveForm": "Approval form",
+      "approve": "Approve and publish",
+      "approveAnyway": "Approve anyway",
+      "reject": "Reject",
+      "rejectTitle": "Reject this job",
+      "rejectDescription": "The job will not be published. Choose a reason.",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "note": "Note",
+      "chooseValue": "Choose a value",
+      "needsValue": "The source does not state this; enter it to approve.",
+      "skillsHelp": "Separate skills with commas.",
+      "expiryHelp": "Leave empty to use the closing date or the default period.",
+      "duplicateTitle": "This may be a duplicate",
+      "duplicateDescription": "This job is flagged as a possible duplicate ({{count}}). Check the flags before publishing.",
+      "conflict": "This item was decided in the meantime. Current status: {{status}}.",
+      "alreadyDecided": "This item is no longer waiting: {{status}}.",
+      "openJob": "Open the published job",
+      "approved": "Approved: {{title}}.",
+      "rejected": "Rejected: {{title}}.",
+      "next": "Review the next item"
+    },
+    "linkage": {
+      "title": "External source",
+      "description": "This job was published from an external career page.",
+      "provider": "Provider",
+      "company": "External company",
+      "openSource": "Open the source page",
+      "reviewItem": "Open the review item"
     }
   }
 }

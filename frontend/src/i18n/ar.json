@@ -1138,7 +1138,13 @@
     "adminReferrals": "طلبات الإحالة",
     "adminReferral": "طلب إحالة",
     "referrerReferrals": "طلبات الإحالة",
-    "referrerReferral": "طلب إحالة"
+    "referrerReferral": "طلب إحالة",
+    "adminExternalJobs": "الوظائف الخارجية",
+    "adminExternalCompanyNew": "شركة خارجية جديدة",
+    "adminExternalCompany": "شركة خارجية",
+    "adminExternalRuns": "دورات القراءة",
+    "adminExternalReview": "قائمة مراجعة الوظائف الخارجية",
+    "adminExternalReviewItem": "مراجعة وظيفة خارجية"
   },
   "shell": {
     "breadcrumbs": "مسار التنقل",
@@ -1183,7 +1189,8 @@
       "pipeline": "مسار المرشحين",
       "jobs-overview": "نظرة على الوظائف",
       "analytics": "التحليلات",
-      "referrals": "طلبات الإحالة"
+      "referrals": "طلبات الإحالة",
+      "external-jobs": "الوظائف الخارجية"
     },
     "referrer": {
       "home": "الرئيسية",
@@ -1802,6 +1809,351 @@
       "notFound": "لم يتم العثور على طلب الإحالة.",
       "validation": "تعذّر إرسال الطلب كما هو.",
       "dependencyUnavailable": "إحدى الخدمات المطلوبة غير متاحة الآن. حاول بعد قليل."
+    }
+  },
+  "externalJobs": {
+    "title": "الوظائف الخارجية",
+    "description": "وظائف تُقرأ من صفحات التوظيف المعتمدة للشركات. لا يُنشر شيء قبل موافقتك.",
+    "tabs": {
+      "label": "أقسام الوظائف الخارجية",
+      "companies": "الشركات والمصادر",
+      "review": "قائمة المراجعة",
+      "runs": "دورات القراءة"
+    },
+    "provider": {
+      "greenhouse": "Greenhouse",
+      "lever": "Lever",
+      "ashby": "Ashby",
+      "workable": "Workable",
+      "structured_page": "صفحة توظيف منظّمة",
+      "fixture": "بيانات محلية للتجربة"
+    },
+    "sourceStatus": {
+      "enabled": "مفعّل",
+      "disabled": "معطّل",
+      "awaiting_approval": "بانتظار الموافقة"
+    },
+    "duplicate": {
+      "strong": "تكرار مؤكد",
+      "possible": "تكرار محتمل",
+      "other": {
+        "job": "وظيفة قائمة",
+        "external_job": "وظيفة خارجية أخرى"
+      }
+    },
+    "outcome": {
+      "succeeded": "نجحت",
+      "partial": "فشلت جزئيًا",
+      "failed": "فشلت",
+      "running": "قيد التنفيذ",
+      "skipped_not_approved": "تُخطّي: غير معتمد",
+      "blocked_url": "رابط محظور",
+      "blocked_by_robots": "محظور في robots.txt",
+      "rate_limited": "تجاوز حد الطلبات",
+      "access_denied": "رُفض الوصول",
+      "malformed_response": "رد غير مقروء",
+      "suspicious": "مريبة"
+    },
+    "runError": {
+      "blocked_url": {
+        "label": "رابط محظور",
+        "message": "الرابط غير مسموح به."
+      },
+      "blocked_by_robots": {
+        "label": "محظور في robots.txt",
+        "message": "ملف robots.txt للصفحة لا يسمح بقراءتها."
+      },
+      "rate_limited": {
+        "label": "تجاوز حد الطلبات",
+        "message": "طلب المزوّد الإبطاء لمدة أطول من الوقت المتاح."
+      },
+      "access_denied": {
+        "label": "رُفض الوصول",
+        "message": "رفض المزوّد الوصول."
+      },
+      "malformed_response": {
+        "label": "رد غير مقروء",
+        "message": "تعذّر تحليل رد المزوّد."
+      },
+      "response_too_large": {
+        "label": "رد كبير جدًا",
+        "message": "رد المزوّد أكبر من المسموح."
+      },
+      "request_limit": {
+        "label": "حد الطلبات",
+        "message": "بلغ المصدر حد الطلبات المسموح."
+      },
+      "too_many_redirects": {
+        "label": "تحويلات كثيرة",
+        "message": "حوّل المزوّد الطلب مرات كثيرة."
+      },
+      "failed": {
+        "label": "فشل",
+        "message": "تعذّرت القراءة من المزوّد."
+      },
+      "provider_not_available": {
+        "label": "المزوّد غير متاح",
+        "message": "لا يوجد محوّل يقرأ هذا المزوّد هنا."
+      },
+      "not_approved": {
+        "label": "غير معتمد",
+        "message": "لا توجد موافقة لهذا المصدر."
+      },
+      "database_error": {
+        "label": "لم يُحفظ",
+        "message": "تعذّر حفظ تغييرات المصدر."
+      },
+      "internal_error": {
+        "label": "خطأ في المعالجة",
+        "message": "تعذّرت معالجة المصدر."
+      },
+      "suspicious": {
+        "label": "مريبة",
+        "message": "عاد عدد وظائف أقل من المتوقع، فلم تُغيَّر حالة الظهور."
+      }
+    },
+    "trigger": {
+      "scheduled": "مجدولة",
+      "manual": "يدوية"
+    },
+    "kind": {
+      "new": "جديدة",
+      "change": "تغيير",
+      "change_of_rejected": "تغيير على وظيفة مرفوضة"
+    },
+    "reviewStatus": {
+      "Pending_Review": "بانتظار المراجعة",
+      "Approved": "مقبولة",
+      "Rejected": "مرفوضة"
+    },
+    "presence": {
+      "Listed": "معروضة في المصدر",
+      "Missing": "غائبة عن المصدر",
+      "Expired": "منتهية"
+    },
+    "normalization": {
+      "Pending": "بانتظار المعالجة",
+      "Normalized": "تمت المعالجة",
+      "Failed": "فشلت المعالجة"
+    },
+    "reason": {
+      "not_relevant": "غير ملائمة",
+      "duplicate": "مكررة",
+      "low_quality": "جودة منخفضة",
+      "other": "سبب آخر"
+    },
+    "signal": {
+      "title": "المسمّى نفسه",
+      "location": "الموقع نفسه",
+      "description": "وصف مشابه",
+      "canonical_url": "رابط المصدر نفسه",
+      "apply_url": "رابط التقديم نفسه"
+    },
+    "warning": {
+      "instruction_like_content": "نص المصدر يحتوي على صياغة تشبه التعليمات؛ راجعه بعناية.",
+      "dropped": {
+        "too_long": "حُذفت قيمة من {{field}}: طويلة جدًا.",
+        "duplicate": "حُذفت قيمة مكررة من {{field}}.",
+        "in_both_lists": "حُذفت من {{field}} قيمة موجودة في القائمتين.",
+        "over_limit": "حُذفت قيمة من {{field}}: عدد القيم كبير جدًا."
+      }
+    },
+    "fields": {
+      "title": "المسمّى الوظيفي",
+      "company": "الشركة",
+      "location": "الموقع",
+      "workplace_type": "مكان العمل",
+      "employment_type": "نوع التوظيف",
+      "seniority": "المستوى",
+      "description": "الوصف",
+      "skills": "المهارات",
+      "requirements": "المتطلبات",
+      "preferred_qualifications": "مؤهلات مفضّلة",
+      "closing_date": "آخر موعد للتقديم",
+      "apply_url": "رابط التقديم",
+      "is_remote": "عن بعد",
+      "required_skills": "المهارات المطلوبة",
+      "nice_to_have_skills": "مهارات إضافية مفيدة",
+      "application_link": "رابط التقديم",
+      "expiry_date": "تاريخ الانتهاء"
+    },
+    "provenance": {
+      "provider": "المزوّد",
+      "company": "الشركة",
+      "providerJobKey": "معرّف الوظيفة لدى المزوّد",
+      "firstSeen": "أول ظهور",
+      "lastSeen": "آخر ظهور",
+      "posted": "تاريخ النشر في المصدر",
+      "presence": "الظهور"
+    },
+    "errors": {
+      "validation": "بعض القيم غير صالحة. راجع الحقول المميّزة.",
+      "forbidden": "لا تملك صلاحية الوصول إلى هذا.",
+      "not_found": "لم يُعثر على هذا العنصر.",
+      "conflict": "تغيّر هذا في الأثناء. تعرض الصفحة الحالة الحالية.",
+      "duplicate_flag_confirmation_required": "قد يكون هذا العنصر مكررًا لوظيفة أخرى. أكّد الموافقة للمتابعة.",
+      "ingestion_in_progress": "هناك دورة قراءة قيد التنفيذ ({{id}}).",
+      "review_item_expired": "انتهت هذه الوظيفة في مصدرها ولا يمكن قبولها.",
+      "dependency_unavailable": "إحدى الخدمات غير متاحة الآن. حاول مرة أخرى قريبًا.",
+      "generic": "حدث خطأ. حاول مرة أخرى."
+    },
+    "form": {
+      "required": "هذا الحقل مطلوب.",
+      "save": "حفظ",
+      "saving": "جارٍ الحفظ...",
+      "fixErrors": "صحّح الحقول المميّزة للمتابعة."
+    },
+    "companies": {
+      "add": "إضافة شركة",
+      "caption": "الشركات الخارجية ومصادرها",
+      "company": "الشركة",
+      "source": "المصدر",
+      "status": "الحالة",
+      "lastRun": "آخر قراءة",
+      "actions": "الإجراءات",
+      "neverRun": "لم يُقرأ بعد",
+      "noSources": "لا مصادر بعد",
+      "empty": "لا شركات بعد",
+      "emptyHint": "أضف شركة ومصدر صفحة التوظيف الخاص بها للبدء.",
+      "disable": "تعطيل",
+      "disableTitle": "تعطيل هذا المصدر؟",
+      "disableDescription": "لن يُقرأ {{company}} ({{source}}) حتى تعيد تفعيله. تبقى الوظائف المنشورة كما هي.",
+      "disabled": "عُطّل المصدر.",
+      "enable": "تفعيل",
+      "enabled": "فُعّل المصدر.",
+      "name": "اسم الشركة",
+      "createTitle": "شركة جديدة",
+      "detailsTitle": "بيانات الشركة",
+      "create": "إنشاء الشركة",
+      "saved": "حُفظت الشركة."
+    },
+    "sources": {
+      "title": "المصادر",
+      "empty": "لا مصادر لهذه الشركة بعد.",
+      "addTitle": "إضافة مصدر",
+      "add": "إضافة المصدر",
+      "added": "أُضيف المصدر. وافق عليه قبل قراءته.",
+      "provider": "المزوّد",
+      "identifier": "معرّف اللوحة",
+      "identifierHelp": "معرّف الشركة لدى المزوّد، مثل اسم لوحة الوظائف.",
+      "approve": "موافقة",
+      "approveTitle": "الموافقة على هذا المصدر",
+      "approveDescription": "سجّل سبب السماح بقراءة {{source}}. يُفعَّل المصدر بعد الموافقة.",
+      "basisNote": "أساس القراءة",
+      "basisNoteHelp": "مثل إذن الشركة أو الشروط العامة للمزوّد.",
+      "approved": "تمت الموافقة على المصدر وتفعيله.",
+      "approvedAt": "تمت الموافقة {{date}}:",
+      "notApproved": "لم تتم الموافقة بعد."
+    },
+    "runs": {
+      "title": "دورات القراءة",
+      "description": "تقرأ كل دورة كل مصدر مفعّل مرة واحدة. الأحدث أولًا.",
+      "caption": "دورات القراءة",
+      "started": "البدء",
+      "ended": "الانتهاء",
+      "trigger": "طريقة البدء",
+      "outcome": "النتيجة",
+      "actions": "الإجراءات",
+      "showSources": "عرض المصادر",
+      "empty": "لا دورات بعد.",
+      "sourceRunsTitle": "المصادر في هذه الدورة",
+      "noSourceRuns": "لم تقرأ هذه الدورة أي مصدر.",
+      "company": "الشركة",
+      "counts": "الوظائف",
+      "countsValue": "قُرئ {{fetched}}، جديد {{new}}، متغيّر {{changed}}، للمراجعة {{pending_review}}، منتهٍ {{expired}}",
+      "runNowTitle": "تشغيل الآن",
+      "runNowDescription": "اقرأ المصادر الآن بدل انتظار الدورة اليومية.",
+      "active": "هناك دورة قيد التنفيذ ({{id}}).",
+      "idle": "لا توجد دورة قيد التنفيذ.",
+      "runAll": "تشغيل كل المصادر الآن",
+      "oneSource": "مصدر واحد",
+      "chooseSource": "اختر مصدرًا",
+      "sourceOption": "{{company}}: {{source}}",
+      "runOne": "تشغيل هذا المصدر الآن"
+    },
+    "queue": {
+      "pageTitle": "قائمة المراجعة",
+      "description": "وظائف جديدة ومتغيّرة، الأقدم أولًا. اقبل كل واحدة أو ارفضها.",
+      "count": "بانتظار المراجعة: {{count}}",
+      "caption": "وظائف بانتظار المراجعة",
+      "filters": "تصفية قائمة المراجعة",
+      "any": "الكل",
+      "title": "المسمّى",
+      "company": "الشركة",
+      "location": "الموقع",
+      "kind": "النوع",
+      "firstSeen": "أول ظهور",
+      "duplicate": "التكرار",
+      "noDuplicate": "لا يوجد",
+      "warnings": "التنبيهات",
+      "hasWarnings": "فيها تنبيهات",
+      "noWarnings": "بلا تنبيهات",
+      "empty": "لا شيء بانتظار المراجعة.",
+      "actions": "الإجراءات",
+      "normalization": "المعالجة",
+      "attempts": "{{status}} (المحاولات: {{count}})",
+      "retry": "إعادة المحاولة",
+      "retried": "بدأت المعالجة من جديد.",
+      "needsProcessingTitle": "بحاجة إلى معالجة",
+      "needsProcessingDescription": "وظائف لم تنجح معالجتها. تنضم إلى القائمة بعد معالجتها.",
+      "needsProcessingEmpty": "لا شيء بحاجة إلى معالجة."
+    },
+    "detail": {
+      "normalizedTitle": "الوظيفة المقترحة",
+      "sourceTitle": "نص المصدر",
+      "provenanceTitle": "مصدر الوظيفة",
+      "openSource": "فتح صفحة المصدر",
+      "newTab": "(تُفتح في علامة تبويب جديدة)",
+      "duplicatesTitle": "تكرارات محتملة",
+      "historyTitle": "سجل القرارات",
+      "noHistory": "لا قرار بعد.",
+      "noValue": "غير مذكور",
+      "noEvidence": "لا يوجد نص في المصدر يدعم هذه القيمة.",
+      "confidence": "الثقة: {{value}}",
+      "truncated": "اختُصر نص المصدر لأنه طويل جدًا.",
+      "contentDeleted": "لم يعد نص المصدر محفوظًا.",
+      "previousRejection": "رُفضت سابقًا",
+      "diffLastDecision": "التغييرات منذ آخر قرار",
+      "diffLinkedJob": "التغييرات على الوظيفة المنشورة",
+      "noDifferences": "لا فروق.",
+      "before": "قبل",
+      "after": "بعد",
+      "signals": "التطابق في: {{signals}}",
+      "system": "النظام",
+      "admin": "مسؤول HL",
+      "aside": "القرار والمصدر"
+    },
+    "decision": {
+      "title": "القرار",
+      "approveForm": "نموذج الموافقة",
+      "approve": "الموافقة والنشر",
+      "approveAnyway": "الموافقة رغم ذلك",
+      "reject": "رفض",
+      "rejectTitle": "رفض هذه الوظيفة",
+      "rejectDescription": "لن تُنشر الوظيفة. اختر سببًا.",
+      "reason": "السبب",
+      "chooseReason": "اختر سببًا",
+      "note": "ملاحظة",
+      "chooseValue": "اختر قيمة",
+      "needsValue": "المصدر لا يذكر هذه القيمة؛ أدخلها للموافقة.",
+      "skillsHelp": "افصل المهارات بفواصل.",
+      "expiryHelp": "اتركه فارغًا لاستخدام آخر موعد للتقديم أو المدة الافتراضية.",
+      "duplicateTitle": "قد تكون هذه وظيفة مكررة",
+      "duplicateDescription": "عُلّمت هذه الوظيفة كتكرار محتمل ({{count}}). راجع العلامات قبل النشر.",
+      "conflict": "اتُّخذ قرار بشأن هذا العنصر في الأثناء. الحالة الحالية: {{status}}.",
+      "alreadyDecided": "لم يعد هذا العنصر بانتظار القرار: {{status}}.",
+      "openJob": "فتح الوظيفة المنشورة",
+      "approved": "تمت الموافقة: {{title}}.",
+      "rejected": "رُفضت: {{title}}.",
+      "next": "مراجعة العنصر التالي"
+    },
+    "linkage": {
+      "title": "المصدر الخارجي",
+      "description": "نُشرت هذه الوظيفة من صفحة توظيف خارجية.",
+      "provider": "المزوّد",
+      "company": "الشركة الخارجية",
+      "openSource": "فتح صفحة المصدر",
+      "reviewItem": "فتح عنصر المراجعة"
     }
   }
 }

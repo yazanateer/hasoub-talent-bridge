@@ -10,6 +10,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from shared.config.placeholders import placeholder_credential, placeholder_refusal
 from shared.email.settings import EmailSettings
 
+from app.core.external_job_settings import (
+    DEV_JOB_NORMALIZATION_INTERNAL_API_KEY,
+    ExternalJobSettings,
+    ExternalJobSettingsError,
+    check_external_job_settings,
+)
+
 # Upper bound on every peer request timeout (referrers-and-jobs 6.3, 15.4).
 MAX_PEER_TIMEOUT_SECONDS = 10.0
 # Local-development shared secrets. Only usable while APP_ENV=dev: create_app()
@@ -74,8 +81,9 @@ def resolve_frontend_base_url(raw: str | None) -> str:
     return raw.rstrip("/")
 
 
-class Settings(BaseSettings, EmailSettings):
-    # EMAIL_* keys (transactional-email) are inherited from EmailSettings.
+class Settings(BaseSettings, EmailSettings, ExternalJobSettings):
+    # EMAIL_* keys (transactional-email) are inherited from EmailSettings; the
+    # External_Job_Feed keys (external-job-feed) from ExternalJobSettings.
     # hide_input_in_errors: a settings error must not echo the values it was given,
     # which hold the Service_Credentials (requirement 5.4).
     model_config = SettingsConfigDict(
@@ -189,6 +197,10 @@ def check_settings(settings: Settings) -> None:
         raise JobServiceConfigError("IDENTITY_SERVICE_BASE_URL must be an absolute http(s) URL")
     resolve_thread_window_minutes(settings.thread_notification_window_minutes)
     resolve_frontend_base_url(settings.frontend_base_url)
+    try:
+        check_external_job_settings(settings, app_env=settings.app_env)
+    except ExternalJobSettingsError as exc:
+        raise JobServiceConfigError(str(exc)) from None
     if settings.thread_notifier.strip().lower() not in KNOWN_THREAD_NOTIFIERS:
         raise JobServiceConfigError(
             f"THREAD_NOTIFIER is not known; expected one of: {', '.join(KNOWN_THREAD_NOTIFIERS)}"
@@ -230,6 +242,7 @@ PLACEHOLDER_CREDENTIALS: Mapping[str, frozenset[str]] = MappingProxyType(
         "IDENTITY_INTERNAL_API_KEY": frozenset({DEV_IDENTITY_INTERNAL_API_KEY}),
         "JOB_INTERNAL_API_KEY": frozenset({DEV_JOB_INTERNAL_API_KEY}),
         "APPLICATION_INTERNAL_API_KEY": frozenset({DEV_APPLICATION_INTERNAL_API_KEY}),
+        "JOB_NORMALIZATION_INTERNAL_API_KEY": frozenset({DEV_JOB_NORMALIZATION_INTERNAL_API_KEY}),
     }
 )
 
@@ -244,6 +257,8 @@ def credentials_in_use(settings: Settings) -> dict[str, str | None]:
     kinds = (settings.referral_count_source_kind, settings.job_application_count_source_kind)
     if any(kind.strip().lower() == "http" for kind in kinds):
         in_use["APPLICATION_INTERNAL_API_KEY"] = settings.application_internal_api_key
+    if settings.job_normalization_client_kind.strip().lower() == "http":
+        in_use["JOB_NORMALIZATION_INTERNAL_API_KEY"] = settings.job_normalization_internal_api_key
     return in_use
 
 

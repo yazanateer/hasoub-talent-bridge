@@ -18,6 +18,7 @@ from app.schemas.job_admin import (
 )
 from app.schemas.job_input import JobCreateIn, JobPatchIn
 from app.services.errors import Forbidden
+from app.services.external_linkage import external_linkage
 from app.services.job_queries import JobFilters, JobQueryService, PageRequest
 from app.services.job_rules import JobScope
 from app.services.job_transitions import ActorKind
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 class AdminJobService:
     def __init__(self, db: AsyncSession, identity: IdentityClient, clock: Clock = utcnow) -> None:
+        self._db = db
         self._identity = identity
         self._clock = clock
         self._jobs = JobService(db, clock)
@@ -97,7 +99,12 @@ class AdminJobService:
 
     async def _detail(self, job: Job, scope: JobScope) -> JobAdminDetail:
         history = await self._jobs.history(scope=scope, job_id=job.id)
-        return JobAdminDetail.from_job(job, today=scope.today, history=history)
+        return JobAdminDetail.from_job(
+            job,
+            today=scope.today,
+            history=history,
+            external_linkage=await external_linkage(self._db, job.id),
+        )
 
     async def _referrer_standings(self, jobs: list[Job]) -> dict[uuid.UUID, ReferrerStanding]:
         """One batch call for the page's distinct Referral posters; degrades to no names."""
