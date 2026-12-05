@@ -25,6 +25,7 @@ dev = [
     "mypy",
     "asyncpg-stubs",
     "moto[sqs]>=5.2.6",
+    "hypothesis>=6.170.1",
 ]
 
 [tool.uv]

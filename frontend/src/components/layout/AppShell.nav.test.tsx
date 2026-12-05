@@ -22,6 +22,7 @@ const EXPECTED: Record<Role, string[]> = {
     "My CV",
     "Jobs",
     "My applications",
+    "Referral requests",
     "My matches",
     "Skills to learn",
     "My one-on-one",
@@ -38,12 +39,19 @@ const EXPECTED: Record<Role, string[]> = {
     "Jobs overview",
     "Referrers",
     "Applications",
+    "Referral requests",
     "Candidate search and ranking",
     "Community skills",
     "Analytics",
     "Deletion requests",
   ],
-  Referrer: ["Home", "My profile", "My referral jobs", "Threads"],
+  Referrer: [
+    "Home",
+    "My profile",
+    "My referral jobs",
+    "Referral requests",
+    "Threads",
+  ],
 };
 
 afterEach(() => {

@@ -1,0 +1,9 @@
+{
+  "status": 401,
+  "body": {
+    "error": {
+      "code": "unauthenticated",
+      "message": "A valid internal API key is required."
+    }
+  }
+}

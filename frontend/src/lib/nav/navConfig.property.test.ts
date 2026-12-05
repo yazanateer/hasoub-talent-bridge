@@ -21,6 +21,7 @@ const EXPECTED = {
     "candidate.cv",
     "candidate.jobs",
     "candidate.applications",
+    "candidate.referrals",
     "candidate.matches",
     "candidate.skills",
     "candidate.scheduling",
@@ -37,6 +38,7 @@ const EXPECTED = {
     "admin.jobs-overview",
     "admin.referrers",
     "admin.applications",
+    "admin.referrals",
     "admin.search",
     "admin.skills",
     "admin.analytics",
@@ -46,6 +48,7 @@ const EXPECTED = {
     "referrer.home",
     "referrer.profile",
     "referrer.jobs",
+    "referrer.referrals",
     "referrer.threads",
   ],
 } as const;

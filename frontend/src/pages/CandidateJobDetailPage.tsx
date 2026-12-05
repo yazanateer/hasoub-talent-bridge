@@ -20,6 +20,12 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { useRouteBreadcrumbs } from "@/components/layout/useRouteBreadcrumbs";
 import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
 import { Panel } from "@/components/patterns/Panel";
+import { ReferralStatusBadge } from "@/components/referrals/ReferralStatusBadge";
+import { RequestReferralControl } from "@/components/referrals/RequestReferralControl";
+import { useCandidateRecord } from "@/lib/candidates/useCandidate";
+import { referralErrorKey } from "@/lib/referrals/errors";
+import { candidateReferralPath } from "@/lib/referrals/paths";
+import { useReferralRequestForJob } from "@/lib/referrals/useCandidateReferralRequests";
 
 /**
  * One open job. Shows the "Referral available" marker and nothing about the
@@ -33,6 +39,11 @@ import { Panel } from "@/components/patterns/Panel";
  * Candidate HL has not approved yet sees the job's public fields, the next step
  * and their own band instead (public-job-board 3.6, 3.9). No score or band is
  * shown to an approved Candidate here, and none gates applying.
+ *
+ * Referral requests (referral-requests 12.1, 12.5): on a Referral_Job (this page
+ * only ever shows open jobs) an Approved_Active Candidate with no request sees
+ * "Request referral"; with a request, its status label instead ("With HL" for
+ * ``Requested``). Nothing about the Referrer is shown.
  */
 export function CandidateJobDetailPage() {
   const { t, i18n } = useTranslation();
@@ -40,6 +51,9 @@ export function CandidateJobDetailPage() {
   const job = useCandidateJob(jobId);
   // Asked only once the job itself is readable: no job, no Apply control.
   const application = useApplicationForJob(job.isSuccess ? jobId : undefined);
+  const referralJob = job.isSuccess && job.data.referral_available;
+  const referral = useReferralRequestForJob(referralJob ? jobId : undefined);
+  const record = useCandidateRecord({ enabled: referralJob });
   const crumbs = useRouteBreadcrumbs();
 
   if (job.isPending) {
@@ -128,6 +142,40 @@ export function CandidateJobDetailPage() {
           >
             {t("applications.title")}
           </Link>
+          {current.referral_available && (
+            <div
+              data-testid="referral-section"
+              className="flex flex-col items-start gap-2 border-t pt-3"
+            >
+              <h2 className="text-sm font-semibold">
+                {t("referrals.statusLabel")}
+              </h2>
+              {referral.isPending || record.isPending ? (
+                <p role="status" className="text-sm">
+                  {t("common.loading")}
+                </p>
+              ) : referral.isError ? (
+                <p role="alert" className="text-destructive text-sm">
+                  {t(referralErrorKey(referral.error))}
+                </p>
+              ) : referral.data ? (
+                <>
+                  <ReferralStatusBadge
+                    status={referral.data.status}
+                    audience="candidate"
+                  />
+                  <Link
+                    to={candidateReferralPath(referral.data.id)}
+                    className="text-brand text-sm font-medium underline-offset-4 hover:underline"
+                  >
+                    {t("referrals.list.open")}
+                  </Link>
+                </>
+              ) : record.data?.lifecycle_state === "Approved_Active" ? (
+                <RequestReferralControl jobId={current.id} />
+              ) : null}
+            </div>
+          )}
         </section>
         <div className="flex min-w-0 flex-col gap-6">
           <Panel title={t("jobs.fields.description")}>

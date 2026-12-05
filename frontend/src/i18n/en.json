@@ -1132,7 +1132,13 @@
     "adminPipeline": "Pipeline",
     "adminJobsOverview": "Jobs overview",
     "adminAnalytics": "Analytics",
-    "jobAlertStop": "Job alerts"
+    "jobAlertStop": "Job alerts",
+    "candidateReferrals": "My referral requests",
+    "candidateReferral": "Referral request",
+    "adminReferrals": "Referral requests",
+    "adminReferral": "Referral request",
+    "referrerReferrals": "Referral requests",
+    "referrerReferral": "Referral request"
   },
   "shell": {
     "breadcrumbs": "Breadcrumbs",
@@ -1159,7 +1165,8 @@
       "matches": "My matches",
       "skills": "Skills to learn",
       "scheduling": "My one-on-one",
-      "threads": "Threads"
+      "threads": "Threads",
+      "referrals": "Referral requests"
     },
     "admin": {
       "home": "Admin home",
@@ -1175,13 +1182,15 @@
       "deletion-requests": "Deletion requests",
       "pipeline": "Pipeline",
       "jobs-overview": "Jobs overview",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "referrals": "Referral requests"
     },
     "referrer": {
       "home": "Home",
       "profile": "My profile",
       "jobs": "My referral jobs",
-      "threads": "Threads"
+      "threads": "Threads",
+      "referrals": "Referral requests"
     },
     "unavailable": {
       "candidateBrowsing": "Available once you are approved",
@@ -1657,5 +1666,142 @@
       "admin_job_ranking": "Ranking for {{name}}"
     },
     "close": "Close the assistant"
+  },
+  "referrals": {
+    "title": "My referral requests",
+    "statusLabel": "Referral request",
+    "detailsUnavailable": "Details unavailable",
+    "loadError": "Referral requests could not be loaded. Try again.",
+    "status": {
+      "Requested": "Requested",
+      "Sent_To_Referrer": "Sent to referrer",
+      "Referred": "Referred",
+      "Declined": "Declined",
+      "requestedCandidate": "With HL"
+    },
+    "request": {
+      "button": "Request referral",
+      "requesting": "Requesting...",
+      "confirmTitle": "Request a referral?",
+      "confirmHlReview": "HasoubLabs reviews your request first and decides whether to send it to the referrer.",
+      "confirmNameShared": "If HL sends it, the referrer will see your full name. Nothing else about you is shared.",
+      "confirmApplySeparately": "The application itself is still made on the company's site.",
+      "confirmAction": "Send request",
+      "sent": "Your referral request was sent to HL."
+    },
+    "list": {
+      "job": "Job",
+      "candidate": "Candidate",
+      "status": "Status",
+      "lastChange": "Last change",
+      "created": "Requested on",
+      "forwarded": "Sent on",
+      "open": "Open",
+      "actions": "Actions"
+    },
+    "empty": {
+      "candidate": "You have not requested any referrals yet.",
+      "candidateHint": "Open a referral job to request a referral.",
+      "admin": "There are no referral requests.",
+      "adminFiltered": "No referral requests match these filters.",
+      "clearFilters": "Clear filters",
+      "referrer": "No referral requests have been sent to you yet."
+    },
+    "history": {
+      "title": "History",
+      "from": "From",
+      "to": "Status",
+      "actor": "By",
+      "when": "When",
+      "created": "Created",
+      "actorKind": {
+        "Candidate": "Candidate",
+        "HL_Admin": "HL",
+        "Referrer": "Referrer"
+      }
+    },
+    "detail": {
+      "candidateTitle": "Referral request",
+      "adminTitle": "Referral request",
+      "referrerTitle": "Referral request",
+      "backCandidate": "Back to my referral requests",
+      "backAdmin": "Back to referral requests",
+      "backReferrer": "Back to referral requests",
+      "candidate": "Candidate",
+      "candidateAccount": "Candidate account",
+      "lifecycle": "Candidate status",
+      "job": "Job",
+      "company": "Company",
+      "jobOpen": "Job open",
+      "jobSource": "Job source",
+      "yes": "Yes",
+      "no": "No",
+      "created": "Requested on",
+      "lastChange": "Last change",
+      "forwarded": "Sent to referrer on",
+      "owningReferrer": "Referrer account",
+      "context": "Details",
+      "actions": "Actions",
+      "messageHl": "Message HL",
+      "noActions": "No further action is possible on this request."
+    },
+    "admin": {
+      "title": "Referral requests",
+      "requestedCount": "Waiting for review: {{count}}",
+      "totalCount": "Matching requests: {{count}}",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "forward": "Forward to referrer",
+      "forwarding": "Forwarding...",
+      "forwardTitle": "Forward this request?",
+      "forwardBody": "The referrer who posted the job will see the request and the candidate's full name.",
+      "forwardAction": "Forward",
+      "decline": "Decline",
+      "declining": "Declining...",
+      "declineTitle": "Decline this request?",
+      "declineBody": "The candidate will be told the request was not taken forward. This cannot be undone.",
+      "declineAction": "Decline request",
+      "forwarded": "The request was forwarded to the referrer.",
+      "declined": "The request was declined."
+    },
+    "filters": {
+      "label": "Filter referral requests",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "job": "Job ID",
+      "candidate": "Candidate account ID",
+      "createdFrom": "Requested from",
+      "createdTo": "Requested to"
+    },
+    "referrer": {
+      "title": "Referral requests",
+      "candidate": "Candidate",
+      "markReferred": "Mark as referred",
+      "marking": "Saving...",
+      "referredTitle": "Mark as referred?",
+      "referredBody": "Confirm that you referred this candidate for the job. The candidate will be told.",
+      "referredAction": "Mark as referred",
+      "decline": "Decline",
+      "declining": "Declining...",
+      "declineTitle": "Decline this request?",
+      "declineBody": "The candidate will be told the request was not taken forward. This cannot be undone.",
+      "declineAction": "Decline request",
+      "referred": "Marked as referred.",
+      "declined": "The request was declined."
+    },
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "jobNotReferral": "This job does not offer referrals.",
+      "jobNotOpen": "This job is not open any more.",
+      "notAvailable": "Requesting referrals is not available for your account yet.",
+      "alreadyActive": "You already have a referral request for this job.",
+      "alreadyAnswered": "Your referral request for this job has already been answered.",
+      "transitionNotPermitted": "This request has already moved on. Its current status is shown.",
+      "forbidden": "You are not allowed to do this.",
+      "notFound": "This referral request was not found.",
+      "validation": "The request could not be sent as it was.",
+      "dependencyUnavailable": "A required service is unavailable right now. Try again shortly."
+    }
   }
 }

@@ -935,6 +935,12 @@ or `redirect`.
 | `/admin/jobs/:jobId/ranking` | HL_Admin | navigation integration required | parent:/admin/jobs/:jobId | Linked from `/admin/jobs` rows and job detail (R11.10); breadcrumbs; no request change |
 | `/admin/applications` | HL_Admin | layout alignment required | nav:admin.applications | `ApplicationStatusBadge` wrapper |
 | `/admin/applications/:applicationId` | HL_Admin | layout alignment required | parent:/admin/applications | Breadcrumbs |
+| `/candidate/referral-requests` | Candidate | new page | nav:candidate.referrals | referral-requests 12.3: `CandidateReferralRequestsPage` |
+| `/candidate/referral-requests/:requestId` | Candidate | new page | parent:/candidate/referral-requests | referral-requests 12.3: `CandidateReferralRequestDetailPage` |
+| `/referrer/referral-requests` | Referrer | new page | nav:referrer.referrals | referral-requests 14.2: `ReferrerReferralRequestsPage` |
+| `/referrer/referral-requests/:requestId` | Referrer | new page | parent:/referrer/referral-requests | referral-requests 14.2: `ReferrerReferralRequestDetailPage` |
+| `/admin/referral-requests` | HL_Admin | new page | nav:admin.referrals | referral-requests 13.2: `AdminReferralRequestsPage` |
+| `/admin/referral-requests/:requestId` | HL_Admin | new page | parent:/admin/referral-requests | referral-requests 13.2: `AdminReferralRequestDetailPage` |
 <!-- page-audit:end -->
 
 Counts: 37 existing routes plus 10 new routes (`/register`, `/verify-email`,

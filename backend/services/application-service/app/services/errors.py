@@ -67,11 +67,59 @@ class JobNotOpen(Conflict):
     message = "This job is not open for new applications."
 
 
+class JobNotReferralJob(Conflict):
+    """409: the Job's source is not ``Referral`` (referral-requests 1.7, 7.4)."""
+
+    code = "job_not_referral"
+    message = "This job does not offer referrals."
+
+
+class JobNotOpenForReferral(Conflict):
+    """409: the Referral_Job does not accept new activity (referral-requests 1.8, 7.3)."""
+
+    code = "job_not_open"
+    message = "This job is not open for referral requests."
+
+
+class ReferralNotAvailable(Forbidden):
+    """403: the Candidate is not Approved_Active, or has no candidate record (1.5)."""
+
+    code = "referral_not_available"
+    message = "Requesting referrals is not available for your account yet."
+
+
+class ExistingReferralRequest(Conflict):
+    """409 base: the Candidate already has the pair's one request (referral-requests 2).
+
+    Carries the existing request's identifier and current status; nothing about
+    any other row (10.7).
+    """
+
+    def __init__(self, request_id: str, current_status: str, message: str | None = None) -> None:
+        super().__init__(message)
+        self.request_id = request_id
+        self.current_status = current_status
+
+
+class ReferralRequestActive(ExistingReferralRequest):
+    """409: the existing request is still Requested or Sent_To_Referrer (2.2)."""
+
+    code = "referral_request_active"
+    message = "You already have an active referral request for this job."
+
+
+class ReferralRequestAnswered(ExistingReferralRequest):
+    """409: the existing request is already Referred or Declined (2.3)."""
+
+    code = "referral_request_answered"
+    message = "Your referral request for this job has already been answered."
+
+
 class TransitionNotPermitted(Conflict):
-    """409 carrying the Application's current status (3.6)."""
+    """409 carrying the current status of the Application or Referral_Request (3.6)."""
 
     code = "transition_not_permitted"
-    message = "This status change is not permitted from the application's current status."
+    message = "This status change is not permitted from the current status."
 
     def __init__(self, current_status: str, message: str | None = None) -> None:
         super().__init__(message)

@@ -3,11 +3,14 @@ from fastapi import APIRouter
 from app.api import (
     admin_applications,
     admin_dashboard,
+    admin_referral_requests,
     candidate_applications,
+    candidate_referral_requests,
     health,
     internal_applied_jobs,
     internal_dashboard,
     internal_referral_counts,
+    referrer_referral_requests,
 )
 
 api_router = APIRouter()
@@ -19,6 +22,22 @@ api_router.include_router(
 )
 api_router.include_router(
     admin_applications.router, prefix="/admin/applications", tags=["admin-applications"]
+)
+# referral-requests: the three role-scoped router groups.
+api_router.include_router(
+    candidate_referral_requests.router,
+    prefix="/candidate/referral-requests",
+    tags=["candidate-referral-requests"],
+)
+api_router.include_router(
+    admin_referral_requests.router,
+    prefix="/admin/referral-requests",
+    tags=["admin-referral-requests"],
+)
+api_router.include_router(
+    referrer_referral_requests.router,
+    prefix="/referrer/referral-requests",
+    tags=["referrer-referral-requests"],
 )
 api_router.include_router(
     admin_dashboard.router, prefix="/admin/dashboard", tags=["admin-dashboard"]

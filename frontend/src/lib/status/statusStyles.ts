@@ -31,6 +31,7 @@ import {
 import type { ApplicationStatus } from "@/lib/applications/schemas";
 import type { LifecycleState } from "@/lib/candidates/candidatesApi";
 import type { ParseStatus } from "@/lib/cv/cvApi";
+import type { ReferralStatus } from "@/lib/referrals/schemas";
 import type { JobStatus } from "@/lib/jobs/jobsApi";
 import type { Band } from "@/lib/matching/matchingApi";
 import type { ApprovalState } from "@/lib/referrers/referrersApi";
@@ -53,6 +54,7 @@ export interface StatusValues {
   meeting: MeetingStatus;
   cv: ParseStatus;
   band: Band;
+  referral: ReferralStatus;
 }
 export type StatusKind = keyof StatusValues;
 
@@ -125,6 +127,12 @@ export const STATUS_STYLES: StatusMap = {
     Possible_Fit: { tone: "neutral", emphasis: "soft", icon: Target },
     Stretch: { tone: "neutral", emphasis: "outline", icon: TrendingUp },
   },
+  referral: {
+    Requested: { tone: "neutral", emphasis: "soft", icon: Hourglass },
+    Sent_To_Referrer: { tone: "accent", emphasis: "soft", icon: Send },
+    Referred: { tone: "positive", emphasis: "solid", icon: BadgeCheck },
+    Declined: { tone: "danger", emphasis: "soft", icon: CircleX },
+  },
 };
 
 /** The i18n prefix of each kind's labels; the value is appended. */
@@ -136,6 +144,7 @@ export const STATUS_LABEL_PREFIX: Record<StatusKind, string> = {
   meeting: "scheduling.meetingStatus",
   cv: "cv.status",
   band: "matching.bands",
+  referral: "referrals.status",
 };
 
 export function statusLabelKey<K extends StatusKind>(

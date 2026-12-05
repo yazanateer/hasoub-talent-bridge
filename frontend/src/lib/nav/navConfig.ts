@@ -7,6 +7,7 @@ import {
   FileText,
   FolderOpen,
   GraduationCap,
+  HandHelping,
   House,
   type LucideIcon,
   MessagesSquare,
@@ -51,6 +52,11 @@ import {
   ADMIN_SEARCH_PATH,
   CANDIDATE_MATCHES_PATH,
 } from "@/lib/matching/paths";
+import {
+  ADMIN_REFERRALS_PATH,
+  CANDIDATE_REFERRALS_PATH,
+  REFERRER_REFERRALS_PATH,
+} from "@/lib/referrals/paths";
 import type { ApprovalState } from "@/lib/referrers/referrersApi";
 import {
   ADMIN_REFERRERS_PATH,
@@ -101,6 +107,7 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
     entry("candidate.applications", CANDIDATE_APPLICATIONS_PATH, Send, {
       availability: "candidateBrowsing",
     }),
+    entry("candidate.referrals", CANDIDATE_REFERRALS_PATH, HandHelping),
     entry("candidate.matches", CANDIDATE_MATCHES_PATH, Sparkles),
     entry("candidate.skills", CANDIDATE_SKILLS_PATH, GraduationCap),
     entry("candidate.scheduling", CANDIDATE_SCHEDULING_PATH, CalendarClock),
@@ -119,6 +126,7 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
     entry("admin.jobs-overview", ADMIN_JOBS_OVERVIEW_PATH, Table2),
     entry("admin.referrers", ADMIN_REFERRERS_PATH, UserCheck),
     entry("admin.applications", ADMIN_APPLICATIONS_PATH, Send),
+    entry("admin.referrals", ADMIN_REFERRALS_PATH, HandHelping),
     entry("admin.search", ADMIN_SEARCH_PATH, Search),
     entry("admin.skills", ADMIN_SKILLS_PATH, GraduationCap),
     entry("admin.analytics", ADMIN_ANALYTICS_PATH, ChartColumn),
@@ -130,6 +138,7 @@ export const NAV_BY_ROLE: Record<Role, readonly NavEntryDef[]> = {
     entry("referrer.jobs", REFERRER_JOBS_PATH, Briefcase, {
       availability: "referrerApproved",
     }),
+    entry("referrer.referrals", REFERRER_REFERRALS_PATH, HandHelping),
     entry("referrer.threads", REFERRER_THREADS_PATH, MessagesSquare),
   ],
 };

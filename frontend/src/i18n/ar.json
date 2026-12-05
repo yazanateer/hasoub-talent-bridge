@@ -1132,7 +1132,13 @@
     "adminPipeline": "مسار المرشحين",
     "adminJobsOverview": "نظرة على الوظائف",
     "adminAnalytics": "التحليلات",
-    "jobAlertStop": "تنبيهات الوظائف"
+    "jobAlertStop": "تنبيهات الوظائف",
+    "candidateReferrals": "طلبات الإحالة الخاصة بي",
+    "candidateReferral": "طلب إحالة",
+    "adminReferrals": "طلبات الإحالة",
+    "adminReferral": "طلب إحالة",
+    "referrerReferrals": "طلبات الإحالة",
+    "referrerReferral": "طلب إحالة"
   },
   "shell": {
     "breadcrumbs": "مسار التنقل",
@@ -1159,7 +1165,8 @@
       "matches": "وظائفي المطابقة",
       "skills": "مهارات للتعلّم",
       "scheduling": "لقائي الفردي",
-      "threads": "المحادثات"
+      "threads": "المحادثات",
+      "referrals": "طلبات الإحالة"
     },
     "admin": {
       "home": "رئيسية الإدارة",
@@ -1175,13 +1182,15 @@
       "deletion-requests": "طلبات الحذف",
       "pipeline": "مسار المرشحين",
       "jobs-overview": "نظرة على الوظائف",
-      "analytics": "التحليلات"
+      "analytics": "التحليلات",
+      "referrals": "طلبات الإحالة"
     },
     "referrer": {
       "home": "الرئيسية",
       "profile": "ملفي الشخصي",
       "jobs": "وظائف الإحالة الخاصة بي",
-      "threads": "المحادثات"
+      "threads": "المحادثات",
+      "referrals": "طلبات الإحالة"
     },
     "unavailable": {
       "candidateBrowsing": "متاح بعد الموافقة عليك",
@@ -1657,5 +1666,142 @@
       "admin_job_ranking": "ترتيب المرشحين لوظيفة {{name}}"
     },
     "close": "إغلاق المساعد"
+  },
+  "referrals": {
+    "title": "طلبات الإحالة الخاصة بي",
+    "statusLabel": "طلب إحالة",
+    "detailsUnavailable": "التفاصيل غير متاحة",
+    "loadError": "تعذّر تحميل طلبات الإحالة. حاول مرة أخرى.",
+    "status": {
+      "Requested": "مُقدَّم",
+      "Sent_To_Referrer": "أُرسل إلى المُحيل",
+      "Referred": "تمّت الإحالة",
+      "Declined": "مرفوض",
+      "requestedCandidate": "لدى HL"
+    },
+    "request": {
+      "button": "طلب إحالة",
+      "requesting": "جارٍ الإرسال...",
+      "confirmTitle": "هل تريد طلب إحالة؟",
+      "confirmHlReview": "تراجع HasoubLabs طلبك أولًا وتقرّر ما إذا كانت سترسله إلى المُحيل.",
+      "confirmNameShared": "إذا أرسلته HL، سيرى المُحيل اسمك الكامل فقط، ولن تتم مشاركة أي معلومات أخرى عنك.",
+      "confirmApplySeparately": "التقديم نفسه يتم عبر موقع الشركة.",
+      "confirmAction": "إرسال الطلب",
+      "sent": "تم إرسال طلب الإحالة إلى HL."
+    },
+    "list": {
+      "job": "الوظيفة",
+      "candidate": "المرشّح",
+      "status": "الحالة",
+      "lastChange": "آخر تغيير",
+      "created": "تاريخ الطلب",
+      "forwarded": "تاريخ الإرسال",
+      "open": "فتح",
+      "actions": "إجراءات"
+    },
+    "empty": {
+      "candidate": "لم تطلب أي إحالة بعد.",
+      "candidateHint": "افتح وظيفة إحالة لطلب إحالة.",
+      "admin": "لا توجد طلبات إحالة.",
+      "adminFiltered": "لا توجد طلبات إحالة تطابق هذه المرشّحات.",
+      "clearFilters": "مسح المرشّحات",
+      "referrer": "لم يُرسل إليك أي طلب إحالة بعد."
+    },
+    "history": {
+      "title": "السجلّ",
+      "from": "من",
+      "to": "الحالة",
+      "actor": "بواسطة",
+      "when": "متى",
+      "created": "إنشاء",
+      "actorKind": {
+        "Candidate": "المرشّح",
+        "HL_Admin": "HL",
+        "Referrer": "المُحيل"
+      }
+    },
+    "detail": {
+      "candidateTitle": "طلب إحالة",
+      "adminTitle": "طلب إحالة",
+      "referrerTitle": "طلب إحالة",
+      "backCandidate": "العودة إلى طلبات الإحالة الخاصة بي",
+      "backAdmin": "العودة إلى طلبات الإحالة",
+      "backReferrer": "العودة إلى طلبات الإحالة",
+      "candidate": "المرشّح",
+      "candidateAccount": "حساب المرشّح",
+      "lifecycle": "حالة المرشّح",
+      "job": "الوظيفة",
+      "company": "الشركة",
+      "jobOpen": "الوظيفة مفتوحة",
+      "jobSource": "مصدر الوظيفة",
+      "yes": "نعم",
+      "no": "لا",
+      "created": "تاريخ الطلب",
+      "lastChange": "آخر تغيير",
+      "forwarded": "تاريخ الإرسال إلى المُحيل",
+      "owningReferrer": "حساب المُحيل",
+      "context": "التفاصيل",
+      "actions": "إجراءات",
+      "messageHl": "مراسلة HL",
+      "noActions": "لا يمكن اتخاذ أي إجراء آخر على هذا الطلب."
+    },
+    "admin": {
+      "title": "طلبات الإحالة",
+      "requestedCount": "بانتظار المراجعة: {{count}}",
+      "totalCount": "الطلبات المطابقة: {{count}}",
+      "previous": "الصفحة السابقة",
+      "next": "الصفحة التالية",
+      "page": "الصفحة {{page}}",
+      "forward": "إرسال إلى المُحيل",
+      "forwarding": "جارٍ الإرسال...",
+      "forwardTitle": "هل تريد إرسال هذا الطلب؟",
+      "forwardBody": "سيرى المُحيل الذي نشر الوظيفة الطلبَ والاسم الكامل للمرشّح.",
+      "forwardAction": "إرسال",
+      "decline": "رفض",
+      "declining": "جارٍ الرفض...",
+      "declineTitle": "هل تريد رفض هذا الطلب؟",
+      "declineBody": "سيُبلَّغ المرشّح بأنه لم يتم المضيّ في الطلب. لا يمكن التراجع عن ذلك.",
+      "declineAction": "رفض الطلب",
+      "forwarded": "تم إرسال الطلب إلى المُحيل.",
+      "declined": "تم رفض الطلب."
+    },
+    "filters": {
+      "label": "تصفية طلبات الإحالة",
+      "status": "الحالة",
+      "allStatuses": "كل الحالات",
+      "job": "معرّف الوظيفة",
+      "candidate": "معرّف حساب المرشّح",
+      "createdFrom": "تاريخ الطلب من",
+      "createdTo": "تاريخ الطلب حتى"
+    },
+    "referrer": {
+      "title": "طلبات الإحالة",
+      "candidate": "المرشّح",
+      "markReferred": "تأكيد الإحالة",
+      "marking": "جارٍ الحفظ...",
+      "referredTitle": "هل تريد تأكيد الإحالة؟",
+      "referredBody": "أكّد أنك أحلت هذا المرشّح إلى الوظيفة. سيتم إبلاغ المرشّح.",
+      "referredAction": "تأكيد الإحالة",
+      "decline": "رفض",
+      "declining": "جارٍ الرفض...",
+      "declineTitle": "هل تريد رفض هذا الطلب؟",
+      "declineBody": "سيُبلَّغ المرشّح بأنه لم يتم المضيّ في الطلب. لا يمكن التراجع عن ذلك.",
+      "declineAction": "رفض الطلب",
+      "referred": "تم تأكيد الإحالة.",
+      "declined": "تم رفض الطلب."
+    },
+    "errors": {
+      "generic": "حدث خطأ ما. حاول مرة أخرى.",
+      "jobNotReferral": "هذه الوظيفة لا توفّر إحالة.",
+      "jobNotOpen": "هذه الوظيفة لم تعد مفتوحة.",
+      "notAvailable": "طلب الإحالات غير متاح لحسابك بعد.",
+      "alreadyActive": "لديك بالفعل طلب إحالة لهذه الوظيفة.",
+      "alreadyAnswered": "تم الرد على طلب الإحالة الخاص بك لهذه الوظيفة.",
+      "transitionNotPermitted": "تغيّرت حالة هذا الطلب. تُعرض حالته الحالية.",
+      "forbidden": "غير مسموح لك بهذا الإجراء.",
+      "notFound": "لم يتم العثور على طلب الإحالة.",
+      "validation": "تعذّر إرسال الطلب كما هو.",
+      "dependencyUnavailable": "إحدى الخدمات المطلوبة غير متاحة الآن. حاول بعد قليل."
+    }
   }
 }

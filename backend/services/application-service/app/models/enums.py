@@ -10,6 +10,7 @@ import enum
 
 from sqlalchemy import Enum
 
+from app.services.referral_transitions import ReferralActorKind, ReferralStatus
 from app.services.transitions import ActorKind, ApplicationStatus
 
 __all__ = [
@@ -20,6 +21,8 @@ __all__ = [
     "ActorKind",
     "ApplicationStatus",
     "PlacementStatus",
+    "ReferralActorKind",
+    "ReferralStatus",
     "sql_in",
     "string_enum",
 ]

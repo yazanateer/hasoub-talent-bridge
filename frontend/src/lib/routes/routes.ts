@@ -50,6 +50,14 @@ import {
   CANDIDATE_MATCHES_PATH,
 } from "@/lib/matching/paths";
 import {
+  ADMIN_REFERRAL_ROUTE,
+  ADMIN_REFERRALS_PATH,
+  CANDIDATE_REFERRAL_ROUTE,
+  CANDIDATE_REFERRALS_PATH,
+  REFERRER_REFERRAL_ROUTE,
+  REFERRER_REFERRALS_PATH,
+} from "@/lib/referrals/paths";
+import {
   ADMIN_REFERRERS_PATH,
   REFERRER_PROFILE_PATH,
 } from "@/lib/referrers/paths";
@@ -222,6 +230,18 @@ export const ROUTES: readonly AppRoute[] = [
     titleKey: "pageTitles.candidateApplications",
     navId: "candidate.applications",
   },
+  {
+    path: CANDIDATE_REFERRALS_PATH,
+    access: CANDIDATE,
+    titleKey: "pageTitles.candidateReferrals",
+    navId: "candidate.referrals",
+  },
+  {
+    path: CANDIDATE_REFERRAL_ROUTE,
+    access: CANDIDATE,
+    titleKey: "pageTitles.candidateReferral",
+    parent: CANDIDATE_REFERRALS_PATH,
+  },
 
   // Referrer
   {
@@ -235,6 +255,18 @@ export const ROUTES: readonly AppRoute[] = [
     access: REFERRER,
     titleKey: "pageTitles.referrerJobs",
     navId: "referrer.jobs",
+  },
+  {
+    path: REFERRER_REFERRALS_PATH,
+    access: REFERRER,
+    titleKey: "pageTitles.referrerReferrals",
+    navId: "referrer.referrals",
+  },
+  {
+    path: REFERRER_REFERRAL_ROUTE,
+    access: REFERRER,
+    titleKey: "pageTitles.referrerReferral",
+    parent: REFERRER_REFERRALS_PATH,
   },
   {
     path: REFERRER_JOB_NEW_PATH,
@@ -405,6 +437,18 @@ export const ROUTES: readonly AppRoute[] = [
     access: ADMIN,
     titleKey: "pageTitles.adminApplication",
     parent: ADMIN_APPLICATIONS_PATH,
+  },
+  {
+    path: ADMIN_REFERRALS_PATH,
+    access: ADMIN,
+    titleKey: "pageTitles.adminReferrals",
+    navId: "admin.referrals",
+  },
+  {
+    path: ADMIN_REFERRAL_ROUTE,
+    access: ADMIN,
+    titleKey: "pageTitles.adminReferral",
+    parent: ADMIN_REFERRALS_PATH,
   },
 ];
 

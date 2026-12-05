@@ -1,0 +1,11 @@
+Good news about your referral request
+
+Hello,
+
+You have been referred for ${job_title} at ${company_name}.
+
+Remember that the application itself is made on the company's site. You can see the request here:
+
+${request_url}
+
+— HasoubLabs

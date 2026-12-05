@@ -1132,7 +1132,13 @@
     "adminPipeline": "צינור מועמדים",
     "adminJobsOverview": "סקירת משרות",
     "adminAnalytics": "נתונים",
-    "jobAlertStop": "התראות משרות"
+    "jobAlertStop": "התראות משרות",
+    "candidateReferrals": "בקשות ההפניה שלי",
+    "candidateReferral": "בקשת הפניה",
+    "adminReferrals": "בקשות הפניה",
+    "adminReferral": "בקשת הפניה",
+    "referrerReferrals": "בקשות הפניה",
+    "referrerReferral": "בקשת הפניה"
   },
   "shell": {
     "breadcrumbs": "פירורי לחם",
@@ -1159,7 +1165,8 @@
       "matches": "ההתאמות שלי",
       "skills": "מיומנויות ללמוד",
       "scheduling": "פגישת האחד-על-אחד שלי",
-      "threads": "שרשורים"
+      "threads": "שרשורים",
+      "referrals": "בקשות הפניה"
     },
     "admin": {
       "home": "דף הבית של הניהול",
@@ -1175,13 +1182,15 @@
       "deletion-requests": "בקשות מחיקה",
       "pipeline": "צינור מועמדים",
       "jobs-overview": "סקירת משרות",
-      "analytics": "נתונים"
+      "analytics": "נתונים",
+      "referrals": "בקשות הפניה"
     },
     "referrer": {
       "home": "בית",
       "profile": "הפרופיל שלי",
       "jobs": "משרות ההפניה שלי",
-      "threads": "שרשורים"
+      "threads": "שרשורים",
+      "referrals": "בקשות הפניה"
     },
     "unavailable": {
       "candidateBrowsing": "זמין לאחר אישורך",
@@ -1657,5 +1666,142 @@
       "admin_job_ranking": "דירוג עבור {{name}}"
     },
     "close": "סגירת העוזר"
+  },
+  "referrals": {
+    "title": "בקשות ההפניה שלי",
+    "statusLabel": "בקשת הפניה",
+    "detailsUnavailable": "הפרטים אינם זמינים",
+    "loadError": "לא ניתן לטעון את בקשות ההפניה. נסו שוב.",
+    "status": {
+      "Requested": "נשלחה",
+      "Sent_To_Referrer": "הועברה לממליץ/ה",
+      "Referred": "הופנה/תה",
+      "Declined": "נדחתה",
+      "requestedCandidate": "אצל HL"
+    },
+    "request": {
+      "button": "בקשת הפניה",
+      "requesting": "שולח...",
+      "confirmTitle": "לבקש הפניה?",
+      "confirmHlReview": "HasoubLabs בודקים את הבקשה קודם ומחליטים אם להעביר אותה לממליץ/ה.",
+      "confirmNameShared": "אם HL יעבירו אותה, הממליץ/ה יראו רק את שמך המלא. שום פרט נוסף עליך לא ישותף.",
+      "confirmApplySeparately": "הגשת המועמדות עצמה נעשית באתר החברה.",
+      "confirmAction": "שליחת הבקשה",
+      "sent": "בקשת ההפניה נשלחה ל-HL."
+    },
+    "list": {
+      "job": "משרה",
+      "candidate": "מועמד/ת",
+      "status": "סטטוס",
+      "lastChange": "שינוי אחרון",
+      "created": "תאריך הבקשה",
+      "forwarded": "תאריך ההעברה",
+      "open": "פתיחה",
+      "actions": "פעולות"
+    },
+    "empty": {
+      "candidate": "עוד לא ביקשת הפניות.",
+      "candidateHint": "פתחו משרת הפניה כדי לבקש הפניה.",
+      "admin": "אין בקשות הפניה.",
+      "adminFiltered": "אין בקשות הפניה שמתאימות לסינון.",
+      "clearFilters": "ניקוי הסינון",
+      "referrer": "עוד לא הועברו אליך בקשות הפניה."
+    },
+    "history": {
+      "title": "היסטוריה",
+      "from": "מ-",
+      "to": "סטטוס",
+      "actor": "על ידי",
+      "when": "מתי",
+      "created": "נוצרה",
+      "actorKind": {
+        "Candidate": "מועמד/ת",
+        "HL_Admin": "HL",
+        "Referrer": "ממליץ/ה"
+      }
+    },
+    "detail": {
+      "candidateTitle": "בקשת הפניה",
+      "adminTitle": "בקשת הפניה",
+      "referrerTitle": "בקשת הפניה",
+      "backCandidate": "חזרה לבקשות ההפניה שלי",
+      "backAdmin": "חזרה לבקשות ההפניה",
+      "backReferrer": "חזרה לבקשות ההפניה",
+      "candidate": "מועמד/ת",
+      "candidateAccount": "חשבון המועמד/ת",
+      "lifecycle": "סטטוס המועמד/ת",
+      "job": "משרה",
+      "company": "חברה",
+      "jobOpen": "המשרה פתוחה",
+      "jobSource": "מקור המשרה",
+      "yes": "כן",
+      "no": "לא",
+      "created": "תאריך הבקשה",
+      "lastChange": "שינוי אחרון",
+      "forwarded": "תאריך ההעברה לממליץ/ה",
+      "owningReferrer": "חשבון הממליץ/ה",
+      "context": "פרטים",
+      "actions": "פעולות",
+      "messageHl": "הודעה ל-HL",
+      "noActions": "לא ניתן לבצע פעולות נוספות על הבקשה הזו."
+    },
+    "admin": {
+      "title": "בקשות הפניה",
+      "requestedCount": "ממתינות לבדיקה: {{count}}",
+      "totalCount": "בקשות תואמות: {{count}}",
+      "previous": "העמוד הקודם",
+      "next": "העמוד הבא",
+      "page": "עמוד {{page}}",
+      "forward": "העברה לממליץ/ה",
+      "forwarding": "מעביר...",
+      "forwardTitle": "להעביר את הבקשה?",
+      "forwardBody": "הממליץ/ה שפרסמו את המשרה יראו את הבקשה ואת שמו המלא של המועמד/ת.",
+      "forwardAction": "העברה",
+      "decline": "דחייה",
+      "declining": "דוחה...",
+      "declineTitle": "לדחות את הבקשה?",
+      "declineBody": "המועמד/ת יקבלו הודעה שהבקשה לא התקדמה. לא ניתן לבטל זאת.",
+      "declineAction": "דחיית הבקשה",
+      "forwarded": "הבקשה הועברה לממליץ/ה.",
+      "declined": "הבקשה נדחתה."
+    },
+    "filters": {
+      "label": "סינון בקשות הפניה",
+      "status": "סטטוס",
+      "allStatuses": "כל הסטטוסים",
+      "job": "מזהה משרה",
+      "candidate": "מזהה חשבון מועמד/ת",
+      "createdFrom": "תאריך בקשה מ-",
+      "createdTo": "תאריך בקשה עד"
+    },
+    "referrer": {
+      "title": "בקשות הפניה",
+      "candidate": "מועמד/ת",
+      "markReferred": "סימון כהופנה/תה",
+      "marking": "שומר...",
+      "referredTitle": "לסמן שהפנית?",
+      "referredBody": "אשרו שהפניתם את המועמד/ת למשרה. המועמד/ת יקבלו הודעה.",
+      "referredAction": "סימון כהופנה/תה",
+      "decline": "דחייה",
+      "declining": "דוחה...",
+      "declineTitle": "לדחות את הבקשה?",
+      "declineBody": "המועמד/ת יקבלו הודעה שהבקשה לא התקדמה. לא ניתן לבטל זאת.",
+      "declineAction": "דחיית הבקשה",
+      "referred": "סומן כהופנה/תה.",
+      "declined": "הבקשה נדחתה."
+    },
+    "errors": {
+      "generic": "משהו השתבש. נסו שוב.",
+      "jobNotReferral": "המשרה הזו לא מציעה הפניה.",
+      "jobNotOpen": "המשרה הזו כבר לא פתוחה.",
+      "notAvailable": "בקשת הפניות עדיין לא זמינה לחשבון שלך.",
+      "alreadyActive": "כבר יש לך בקשת הפניה למשרה הזו.",
+      "alreadyAnswered": "בקשת ההפניה שלך למשרה הזו כבר נענתה.",
+      "transitionNotPermitted": "הבקשה כבר התקדמה. מוצג הסטטוס הנוכחי שלה.",
+      "forbidden": "אין לך הרשאה לפעולה הזו.",
+      "notFound": "בקשת ההפניה לא נמצאה.",
+      "validation": "לא ניתן היה לשלוח את הבקשה כפי שהיא.",
+      "dependencyUnavailable": "שירות נדרש אינו זמין כרגע. נסו שוב בעוד רגע."
+    }
   }
 }
