@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from shared.config.placeholders import read_env_example
+from shared.config.testing import provisioned_credentials
 
 from app.core.config import (
     PLACEHOLDER_CREDENTIALS,
@@ -100,3 +101,15 @@ def test_the_service_refuses_to_start(monkeypatch: pytest.MonkeyPatch) -> None:
             create_app()
     finally:
         get_settings.cache_clear()
+
+
+SECRETS_MODULE = Path(__file__).resolve().parents[5] / "infra/modules/secrets/main.tf"
+# Read by a local stand-in only, so the cloud secret store holds none.
+LOCAL_ONLY: frozenset[str] = frozenset()
+
+
+def test_every_credential_is_provisioned_in_the_cloud() -> None:
+    """Without its parameter the local value stays, and the cloud Service refuses to start."""
+    provisioned = provisioned_credentials(SECRETS_MODULE, "job")
+
+    assert set(PLACEHOLDER_CREDENTIALS) - LOCAL_ONLY - provisioned == set()

@@ -33,11 +33,6 @@ pass, and correct this page when you do.
   production access before inviting anyone.
 - Optional: a Sentry project, for error reports.
 
-> **Not ready to deploy as it stands.** `external-job-feed`, merged after this Environment was
-> built, gave ai-matching a credential that Terraform does not create
-> (`JOB_NORMALIZATION_INTERNAL_API_KEY`). ai-matching refuses to start without it. Wire it
-> before step 5: see [Known gaps](#known-gaps).
-
 ## Create the Environment
 
 Set these in the shell you work in:
@@ -79,7 +74,7 @@ put() { aws ssm put-parameter --overwrite --type SecureString --key-id alias/has
 The internal keys two Services share, and each Service's own keys:
 
 ```bash
-for key in IDENTITY_INTERNAL_API_KEY APPLICATION_INTERNAL_API_KEY JOB_INTERNAL_API_KEY CANDIDATE_INTERNAL_SERVICE_KEY INTERNAL_AI_NOTES_TOKEN; do put "shared/$key" "$(openssl rand -hex 32)"; done
+for key in IDENTITY_INTERNAL_API_KEY APPLICATION_INTERNAL_API_KEY JOB_INTERNAL_API_KEY CANDIDATE_INTERNAL_SERVICE_KEY INTERNAL_AI_NOTES_TOKEN JOB_NORMALIZATION_INTERNAL_API_KEY; do put "shared/$key" "$(openssl rand -hex 32)"; done
 ```
 
 ```bash
@@ -262,6 +257,7 @@ In between, calls with that key fail with 503 and are retried.
 | `JOB_INTERNAL_API_KEY` | job | application, application-worker, ai-matching, ai-matching-worker |
 | `CANDIDATE_INTERNAL_SERVICE_KEY` | candidate, ai-matching, ai-matching-worker | application, application-worker |
 | `INTERNAL_AI_NOTES_TOKEN` | candidate | ai-matching, ai-matching-worker |
+| `JOB_NORMALIZATION_INTERNAL_API_KEY` | ai-matching, ai-matching-worker | job |
 
 ### A database password
 
@@ -351,8 +347,6 @@ Do each once after the first deployment, and again after a change that affects i
 
 ## Known gaps
 
-- **ai-matching does not start** until `JOB_NORMALIZATION_INTERNAL_API_KEY` is a parameter in
-  `modules/secrets`, shared by ai-matching and job-service.
 - The external job feed is not wired: job-service keeps its default
   `JOB_NORMALIZATION_CLIENT_KIND=unavailable`, nothing schedules
   `python -m app.cli run-external-job-ingestion`, and the manual trigger is off.

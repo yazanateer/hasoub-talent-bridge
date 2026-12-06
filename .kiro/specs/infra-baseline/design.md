@@ -1506,6 +1506,9 @@ Writing it found these:
   `APP_ENV=dev` and Terraform creates no such parameter, so `create_app()` with the cloud
   settings refuses to start it; the other four Services start. Its scheduled ingestion,
   which its design leaves to this spec, is not scheduled. Both are a change of their own.
+  *Fixed after task 6.1:* the key is a sixth shared parameter (21 in all), read by
+  ai-matching and job-service, so ai-matching starts. Each Service's tests now fail when a
+  credential it checks is not in `modules/secrets`. The feed itself is still not wired.
 
 ## Open Questions: proposed answers
 
