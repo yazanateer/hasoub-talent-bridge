@@ -224,7 +224,7 @@ describe("CandidateJobDetailPage", () => {
       renderPage();
 
       expect(await screen.findByTestId("pending-approval")).toHaveTextContent(
-        "You can apply once HasoubLabs approves your profile.",
+        "Applying and requesting a referral open once HasoubLabs approves your profile.",
       );
       expect(
         screen.getByRole("heading", { level: 1, name: "Backend Engineer" }),
@@ -249,9 +249,11 @@ describe("CandidateJobDetailPage", () => {
       renderPage();
 
       expect(
-        await screen.findByRole("link", { name: "Upload your CV" }),
+        await screen.findByRole("link", { name: "Upload and confirm your CV" }),
       ).toHaveAttribute("href", "/candidate/cv");
-      expect(screen.queryByTestId("own-band")).not.toBeInTheDocument();
+      expect(screen.getByTestId("own-band")).not.toHaveTextContent(
+        "Recommended",
+      );
     });
 
     it("sends a candidate without a record to finish registering", async () => {
@@ -277,7 +279,7 @@ describe("CandidateJobDetailPage", () => {
       renderPage();
 
       expect(
-        await screen.findByTestId("match-unavailable"),
+        await screen.findByTestId("pending-status-error"),
       ).toBeInTheDocument();
       expect(
         screen.getByText("Build and run our Python services."),

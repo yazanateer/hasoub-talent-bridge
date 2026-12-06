@@ -1,9 +1,15 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n";
+import * as cvApi from "@/lib/cv/cvApi";
+import type { CvDocument } from "@/lib/cv/cvApi";
 import * as matchingApi from "@/lib/matching/matchingApi";
 import type { CvGuidance, MatchSelf } from "@/lib/matching/matchingApi";
+import {
+  INTENT_STORAGE_KEY,
+  rememberReturnTarget,
+} from "@/lib/auth/returnIntent";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import CandidateMatchesPage from "./CandidateMatchesPage";
@@ -13,7 +19,34 @@ vi.mock("@/lib/matching/matchingApi", async (importOriginal) => ({
   fetchOwnMatches: vi.fn(),
   fetchOwnGuidance: vi.fn(),
 }));
+vi.mock("@/lib/cv/cvApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/cv/cvApi")>()),
+  fetchOwnCv: vi.fn(),
+}));
 const api = vi.mocked(matchingApi);
+const cvMock = vi.mocked(cvApi);
+
+function cvDoc(confirmedAt: string | null): CvDocument {
+  return {
+    id: "cv-1",
+    current_version_id: "v1",
+    current_facts: null,
+    versions: [
+      {
+        id: "v1",
+        parse_status: "Confirmed",
+        original_file_name: "cv.pdf",
+        detected_file_type: "pdf",
+        file_size_bytes: 10,
+        uploaded_at: "2026-11-09T09:00:00Z",
+        is_current: true,
+        corrections: null,
+        confirmed_facts: null,
+        confirmed_at: confirmedAt,
+      },
+    ],
+  };
+}
 
 function match(
   overrides: Partial<MatchSelf> = {},
@@ -65,7 +98,12 @@ const guidance: CvGuidance = {
   ],
 };
 
+beforeEach(() => {
+  cvMock.fetchOwnCv.mockResolvedValue(cvDoc("2020-01-01T00:00:00Z"));
+});
+
 afterEach(async () => {
+  vi.useRealTimers();
   vi.clearAllMocks();
   await act(() => i18n.changeLanguage("en"));
 });
@@ -196,5 +234,200 @@ describe("CandidateMatchesPage", () => {
     renderWithProviders(<CandidateMatchesPage />);
 
     expect(await screen.findByTestId("match-card")).toHaveTextContent("מרחוק");
+  });
+
+  describe("advisory sentence", () => {
+    const bands = ["Recommended", "Possible_Fit", "Stretch"] as const;
+    const sentences = {
+      en: "The band is a guide, not a gate. It never decides whether you can apply.",
+      ar: "الفئة دليل وليست شرطًا. وهي لا تحدد أبدًا ما إذا كان بإمكانك التقديم.",
+      he: "הדירוג הוא הכוונה ולא תנאי. הוא לעולם לא קובע אם אפשר להגיש מועמדות.",
+    } as const;
+    it.each(["en", "ar", "he"] as const)(
+      "shows beside every band in %s",
+      async (lang) => {
+        await act(() => i18n.changeLanguage(lang));
+        api.fetchOwnMatches.mockResolvedValue(
+          bands.map((band, i) =>
+            match({
+              band,
+              job: { ...match().job, job_id: `job-${i}` },
+            }),
+          ),
+        );
+        api.fetchOwnGuidance.mockResolvedValue(guidance);
+        renderWithProviders(<CandidateMatchesPage />);
+        const cards = await screen.findAllByTestId("match-card");
+        expect(cards).toHaveLength(3);
+        for (const card of cards) {
+          expect(within(card).getByTestId("band-guide")).toHaveTextContent(
+            sentences[lang],
+          );
+        }
+      },
+    );
+    it("offers the same actions at every band", async () => {
+      api.fetchOwnMatches.mockResolvedValue(
+        bands.map((band, i) =>
+          match({ band, job: { ...match().job, job_id: `job-${i}` } }),
+        ),
+      );
+      api.fetchOwnGuidance.mockResolvedValue(guidance);
+      renderWithProviders(<CandidateMatchesPage />);
+      const cards = await screen.findAllByTestId("match-card");
+      const actions = cards.map((card) =>
+        [
+          ...within(card).queryAllByRole("button"),
+          ...within(card).queryAllByRole("link"),
+        ].map((el) => `${el.tagName}:${el.textContent}`),
+      );
+      expect(actions[0]).toEqual(actions[1]);
+      expect(actions[1]).toEqual(actions[2]);
+      for (const card of cards) {
+        expect(card).not.toHaveTextContent(/interview|offer|hire/i);
+      }
+    });
+  });
+  it("clears the stored Intent once the page shows", async () => {
+    rememberReturnTarget("/candidate/cv", "match_my_cv");
+    expect(window.sessionStorage.getItem(INTENT_STORAGE_KEY)).not.toBeNull();
+    api.fetchOwnMatches.mockResolvedValue([match()]);
+    api.fetchOwnGuidance.mockResolvedValue(guidance);
+    renderWithProviders(<CandidateMatchesPage />);
+    await screen.findByTestId("match-card");
+    expect(window.sessionStorage.getItem(INTENT_STORAGE_KEY)).toBeNull();
+  });
+
+  describe("being prepared and failure", () => {
+    const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
+    const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    function setup(confirmedAgoMs: number) {
+      vi.useFakeTimers({ shouldAdvanceTime: false });
+      cvMock.fetchOwnCv.mockResolvedValue(
+        cvDoc(new Date(Date.now() - confirmedAgoMs).toISOString()),
+      );
+      api.fetchOwnGuidance.mockResolvedValue(guidance);
+    }
+
+    it("polls every 3 seconds, replaces the state with the Matches, then stops", async () => {
+      setup(60_000);
+      api.fetchOwnMatches.mockResolvedValue([]);
+      renderWithProviders(<CandidateMatchesPage />);
+      await flush();
+      expect(screen.getByTestId("matches-preparing")).toHaveAttribute(
+        "role",
+        "status",
+      );
+      expect(screen.queryByTestId("match-card")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("There are no open jobs right now."),
+      ).toBeNull();
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(1);
+
+      await tick(3_000);
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(2);
+
+      api.fetchOwnMatches.mockResolvedValue([match()]);
+      await tick(3_000);
+      await tick(100);
+      expect(screen.getByTestId("match-card")).toBeInTheDocument();
+      expect(screen.queryByTestId("matches-preparing")).toBeNull();
+      const calls = api.fetchOwnMatches.mock.calls.length;
+      await tick(30_000);
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(calls);
+    });
+
+    it("shows the empty message and stops polling when the window expires", async () => {
+      setup(9 * 60_000 + 50_000);
+      api.fetchOwnMatches.mockResolvedValue([]);
+      renderWithProviders(<CandidateMatchesPage />);
+      await flush();
+      expect(screen.getByTestId("matches-preparing")).toBeInTheDocument();
+      await tick(11_000);
+      expect(screen.queryByTestId("matches-preparing")).toBeNull();
+      expect(
+        screen.getByText("There are no open jobs right now."),
+      ).toBeInTheDocument();
+      const calls = api.fetchOwnMatches.mock.calls.length;
+      await tick(30_000);
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(calls);
+    });
+
+    it("shows the empty message at once for an old confirmation, without polling", async () => {
+      setup(30 * 60_000);
+      api.fetchOwnMatches.mockResolvedValue([]);
+      renderWithProviders(<CandidateMatchesPage />);
+      await flush();
+      expect(
+        screen.getByText("There are no open jobs right now."),
+      ).toBeInTheDocument();
+      await tick(10_000);
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows no entries or scores when the CV is not confirmed", async () => {
+      setup(60_000);
+      api.fetchOwnMatches.mockResolvedValue({ status: "cv_not_confirmed" });
+      renderWithProviders(<CandidateMatchesPage />);
+      await flush();
+      expect(screen.getByTestId("cv-not-confirmed")).toBeInTheDocument();
+      expect(screen.queryByTestId("match-card")).toBeNull();
+      expect(screen.queryByTestId("match-score")).toBeNull();
+      expect(screen.queryByTestId("matches-preparing")).toBeNull();
+      await tick(10_000);
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows an error with retry, never an empty list, and retries once per click", async () => {
+      setup(60_000);
+      api.fetchOwnMatches.mockRejectedValue(
+        Object.assign(new Error("boom"), { code: "internal_error" }),
+      );
+      renderWithProviders(<CandidateMatchesPage />);
+      await flush();
+      const error = screen.getByTestId("matches-error");
+      expect(error).toHaveAttribute("role", "alert");
+      expect(error).toHaveTextContent("Matches are not available now.");
+      expect(error).not.toHaveTextContent(/internal_error|boom/);
+      expect(screen.queryByTestId("match-card")).toBeNull();
+      expect(screen.queryByTestId("match-score")).toBeNull();
+      expect(
+        screen.queryByText("There are no open jobs right now."),
+      ).toBeNull();
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(1);
+
+      let release: (value: MatchSelf[]) => void = () => undefined;
+      api.fetchOwnMatches.mockReturnValue(
+        new Promise<MatchSelf[]>((resolve) => {
+          release = resolve;
+        }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await flush();
+      expect(api.fetchOwnMatches).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("status")).toHaveTextContent("Loading");
+      expect(screen.queryByTestId("matches-error")).toBeNull();
+      await act(async () => release([match()]));
+      await flush();
+      expect(screen.getByTestId("match-card")).toBeInTheDocument();
+    });
+
+    it("treats a timed-out call as a failure with retry", async () => {
+      setup(60_000);
+      api.fetchOwnMatches.mockRejectedValue(
+        Object.assign(new Error("timeout of 10000ms exceeded"), {
+          isAxiosError: true,
+          code: "ECONNABORTED",
+        }),
+      );
+      renderWithProviders(<CandidateMatchesPage />);
+      await flush();
+      const error = screen.getByTestId("matches-error");
+      expect(error).not.toHaveTextContent(/ECONNABORTED|timeout of/);
+      expect(
+        within(error).getByRole("button", { name: "Try again" }),
+      ).toBeInTheDocument();
+    });
   });
 });

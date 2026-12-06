@@ -7,6 +7,8 @@ import i18n from "@/i18n";
 import type { Account } from "@/lib/auth/authApi";
 import type { GoogleOutcome } from "@/lib/auth/googleApi";
 import { rememberGoogleStart } from "@/lib/auth/googleFlow";
+import { peekIntent, rememberReturnTarget } from "@/lib/auth/returnIntent";
+import { peekReturnLocation } from "@/lib/auth/returnLocation";
 import { clearSession, getTokens } from "@/lib/auth/sessionStore";
 import { GoogleCallbackPage } from "@/pages/GoogleCallbackPage";
 import { WithLandings } from "@/test/googleTestUtils";
@@ -207,6 +209,61 @@ describe("GoogleCallbackPage (google-sign-in 5.3)", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "Signing you in with Google…",
+    );
+  });
+
+  describe("stored Return_Target (public-job-board-cv-match 3.5, 3.6, 4.2)", () => {
+    it("lands an existing Candidate where a password sign-in would", async () => {
+      rememberReturnTarget("/candidate/cv", "match_my_cv");
+      api.complete.mockResolvedValue(outcome({}));
+      visit("?code=c&state=s");
+
+      expect(await landed()).toBe("/candidate/cv");
+      expect(peekReturnLocation()).toBeNull();
+    });
+
+    it("keeps the target for a new Candidate going to registration", async () => {
+      rememberReturnTarget("/candidate/cv", "match_my_cv");
+      api.complete.mockResolvedValue(outcome({ new_account: true }));
+      visit("?code=c&state=s");
+
+      expect(await landed()).toBe("/candidate/register");
+      expect(peekReturnLocation()).toBe("/candidate/cv");
+      expect(peekIntent("/candidate/cv")).toBe("match_my_cv");
+    });
+
+    it.each(["Referrer", "HL_Admin"] as const)(
+      "discards the pair for %s",
+      async (role) => {
+        api.me.mockResolvedValue(account(role));
+        rememberReturnTarget("/candidate/cv", "match_my_cv");
+        api.complete.mockResolvedValue(outcome({}));
+        visit("?code=c&state=s");
+
+        expect(await landed()).toBe(role === "Referrer" ? "/home" : "/admin");
+        expect(peekReturnLocation()).toBeNull();
+        expect(peekIntent("/candidate/cv")).toBeNull();
+      },
+    );
+
+    it.each([
+      ["?error=access_denied&state=s", "auth.google.cancelled"],
+      ["?code=c&state=s", "auth.google.failed"],
+    ])(
+      "returns to the start page with the pair unchanged: %s",
+      async (query) => {
+        rememberReturnTarget("/candidate/cv", "match_my_cv");
+        rememberGoogleStart("/sign-in");
+        if (query.includes("code"))
+          api.complete.mockRejectedValue(refused("google_sign_in_failed"));
+        const started = Date.now();
+        visit(query);
+
+        expect(await landed()).toContain("/sign-in");
+        expect(Date.now() - started).toBeLessThan(2000);
+        expect(peekReturnLocation()).toBe("/candidate/cv");
+        expect(peekIntent("/candidate/cv")).toBe("match_my_cv");
+      },
     );
   });
 });

@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import update
 
 from app.api.deps import get_referral_request_service
+from app.clients.candidate import LifecycleState, NoRecord
 from app.clients.identity import (
     IdentityUnauthenticatedError,
     IdentityUnavailableError,
@@ -220,3 +221,81 @@ async def test_body_cannot_supply_owner_role_or_status(api: Api) -> None:
         )
         assert response.status_code == 422 and response.json()["error"]["field"] == field
     assert (await api.env.referral_row(request.id)).status is S.REQUESTED
+
+
+# --- approval gate on referral requests (public-job-board-cv-match 9.5, 9.6, 10.3, 15.6) ---
+
+
+def _create_body(job_id: uuid.UUID) -> dict[str, Any]:
+    return {"job_id": str(job_id), "consent_acknowledgement": True}
+
+
+async def test_referral_request_without_a_session_is_rejected_before_any_lookup(api: Api) -> None:
+    job = api.env.jobs.add_referral()
+    for headers in ({}, {"Authorization": "Bearer nope"}):
+        response = await api.client.post(
+            "/candidate/referral-requests", json=_create_body(job.id), headers=headers
+        )
+        assert response.status_code == 401
+    assert api.env.candidates.lifecycle_calls == []
+    assert api.env.jobs.get_job_calls == []
+    assert not await api.env.referral_rows() and not await api.env.referral_history()
+
+
+@pytest.mark.parametrize(
+    "lifecycle",
+    [
+        LifecycleState("Registered"),
+        LifecycleState("Under_Review"),
+        LifecycleState("One_on_One_Scheduled"),
+        LifecycleState("Placed"),
+        LifecycleState("Declined"),
+        NoRecord(),
+    ],
+    ids=lambda v: getattr(v, "value", "no_record"),
+)
+async def test_unapproved_or_missing_candidate_cannot_request_and_nothing_changes(
+    api: Api, lifecycle: LifecycleState | NoRecord
+) -> None:
+    headers = api.sign_in(Role.CANDIDATE)
+    me = api.session(headers)
+    existing = await api.env.request_referral(me, api.env.jobs.add_referral().id)
+    before = await api.env.referral_row(existing.id)
+    rows_before = len(await api.env.referral_rows())
+    history_before = len(await api.env.referral_history())
+
+    api.env.candidates.lifecycle = lifecycle
+    response = await api.client.post(
+        "/candidate/referral-requests",
+        json=_create_body(api.env.jobs.add_referral().id),
+        headers=headers,
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "referral_not_available"
+    assert len(await api.env.referral_rows()) == rows_before
+    assert len(await api.env.referral_history()) == history_before
+    after = await api.env.referral_row(existing.id)
+    assert (after.status, after.status_changed_at) == (before.status, before.status_changed_at)
+
+
+@pytest.mark.parametrize("band", ["Recommended_70_plus", "Possible_fit_50_69", "Stretch_under_50"])
+async def test_approved_candidate_can_request_at_any_match_band(api: Api, band: str) -> None:
+    """The request contract carries no score, so no band can gate it (15.6)."""
+    headers = api.sign_in(Role.CANDIDATE)
+    job = api.env.jobs.add_referral(title=band)
+
+    scored = await api.client.post(
+        "/candidate/referral-requests",
+        json={**_create_body(job.id), "match_score": 10},
+        headers=headers,
+    )
+    assert scored.status_code == 422
+    assert not await api.env.referral_rows()
+
+    response = await api.client.post(
+        "/candidate/referral-requests", json=_create_body(job.id), headers=headers
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["status"] == "Requested"
+    assert api.env.candidates.lookup_calls == [] and api.env.candidates.summary_calls == []

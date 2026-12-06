@@ -11,6 +11,7 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/patterns/PageStates";
+import { MatchMyCvCta } from "@/components/jobs/MatchMyCvCta";
 import { PublicJobCard } from "@/components/jobs/PublicJobCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SIGN_IN_PATH } from "@/lib/auth/navigation";
@@ -95,6 +96,7 @@ export function PublicJobBoard() {
       >
         {t("publicJobs.title")}
       </h2>
+      <MatchMyCvCta />
       <FilterToolbar
         label={t("publicJobs.filters")}
         onReset={() => {

@@ -19,7 +19,9 @@ import {
   clearSessionExpiredNotice,
   hasSessionExpiredNotice,
 } from "@/lib/auth/refresh";
+import { clearIntent } from "@/lib/auth/returnIntent";
 import {
+  peekReturnLocation,
   postSignInDestination,
   sanitizeReturnLocation,
   takeReturnLocation,
@@ -72,10 +74,11 @@ export function SignInPage() {
     if (isSigningIn) return;
     try {
       const account = await signIn(values);
-      const destination = postSignInDestination(
-        account.role,
-        takeReturnLocation() ?? from,
-      );
+      // The pair is only consumed on success; a failed attempt keeps it.
+      const stored = takeReturnLocation();
+      // A Referrer or HL_Admin never continues an Intent (3.6, 4.6).
+      if (account.role !== "Candidate") clearIntent();
+      const destination = postSignInDestination(account.role, stored ?? from);
       void navigate(destination, { replace: true });
     } catch {
       // Rendered from signInError below.
@@ -107,7 +110,9 @@ export function SignInPage() {
         <>
           <GoogleSignInButton
             intent="sign_in"
-            returnTo={sanitizeReturnLocation(from)}
+            returnTo={
+              peekReturnLocation() ? null : sanitizeReturnLocation(from)
+            }
           />
           <OrDivider />
         </>

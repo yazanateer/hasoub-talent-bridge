@@ -3,9 +3,12 @@
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
+from app.clients.candidate import LifecycleState, NoRecord
 from app.clients.identity import IdentityUnauthenticatedError, UnrecognizedRoleError
 from app.main import create_app
+from app.models.application_timeline import ApplicationTimelineEntry
 from app.models.enums import ApplicationStatus
 from app.services.session import Role
 from tests.conftest import Api, requires_db
@@ -196,3 +199,86 @@ def test_operations_are_unique_and_by_job_precedes_the_id_route() -> None:
     assert ordered.index("/candidate/applications/by-job/{job_id}") < ordered.index(
         "/candidate/applications/{application_id}"
     )
+
+
+# --- approval gate on apply (public-job-board-cv-match 9.5, 9.6, 10.3, 15.6) -------
+
+
+async def _timeline_count(api: Api) -> int:
+    async with api.env.sessionmaker() as db:
+        return len((await db.scalars(select(ApplicationTimelineEntry))).all())
+
+
+@pytest.mark.integration
+@requires_db
+async def test_apply_without_a_session_is_rejected_before_any_lookup(api: Api) -> None:
+    job = api.env.jobs.add()
+    for headers in ({}, {"Authorization": "Bearer nope"}):
+        response = await api.client.post(
+            "/candidate/applications", json={"job_id": str(job.id)}, headers=headers
+        )
+        assert response.status_code == 401
+    assert api.env.candidates.lifecycle_calls == []
+    assert api.env.jobs.get_job_calls == []
+    assert await api.env.rows() == [] and await _timeline_count(api) == 0
+
+
+@pytest.mark.integration
+@requires_db
+@pytest.mark.parametrize(
+    "lifecycle",
+    [
+        LifecycleState("Registered"),
+        LifecycleState("Under_Review"),
+        LifecycleState("One_on_One_Scheduled"),
+        LifecycleState("Placed"),
+        LifecycleState("Declined"),
+        NoRecord(),
+    ],
+    ids=lambda v: getattr(v, "value", "no_record"),
+)
+async def test_unapproved_or_missing_candidate_cannot_apply_and_nothing_changes(
+    api: Api, lifecycle: LifecycleState | NoRecord
+) -> None:
+    owner = api.sign_in(Role.CANDIDATE)
+    existing = await api.env.new_application(api.session(owner), S.SUBMITTED)
+    before = await api.env.row(existing)
+    rows_before = len(await api.env.rows())
+    timeline_before = await _timeline_count(api)
+
+    api.env.candidates.lifecycle = lifecycle
+    response = await api.client.post(
+        "/candidate/applications", json={"job_id": str(api.env.jobs.add().id)}, headers=owner
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "apply_not_available"
+    assert len(await api.env.rows()) == rows_before
+    assert await _timeline_count(api) == timeline_before
+    after = await api.env.row(existing)
+    assert (after.status, after.status_changed_at) == (before.status, before.status_changed_at)
+
+
+@pytest.mark.integration
+@requires_db
+@pytest.mark.parametrize("band", ["Recommended_70_plus", "Possible_fit_50_69", "Stretch_under_50"])
+async def test_approved_candidate_is_not_blocked_at_any_match_band(api: Api, band: str) -> None:
+    """The apply contract carries no score, so no band can gate it (15.6): the body
+    refuses a score field, and the only candidate-service call is the lifecycle read."""
+    headers = api.sign_in(Role.CANDIDATE)
+    job = api.env.jobs.add(title=band)
+
+    scored = await api.client.post(
+        "/candidate/applications",
+        json={"job_id": str(job.id), "match_score": 10},
+        headers=headers,
+    )
+    assert scored.status_code == 422
+    assert await api.env.rows() == []
+
+    response = await api.client.post(
+        "/candidate/applications", json={"job_id": str(job.id)}, headers=headers
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["application"]["status"] == "Interested"
+    assert api.env.candidates.lookup_calls == [] and api.env.candidates.summary_calls == []

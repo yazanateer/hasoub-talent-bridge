@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -10,6 +10,7 @@ import { BandBadge } from "@/components/BandBadge";
 import { ExplanationList } from "@/components/ExplanationList";
 import { GuidanceList } from "@/components/GuidanceList";
 import { Button } from "@/components/ui/button";
+import { clearIntent } from "@/lib/auth/returnIntent";
 import { CANDIDATE_CV_PATH } from "@/lib/candidates/paths";
 import {
   type MatchSelf,
@@ -17,6 +18,23 @@ import {
   isNotFound,
 } from "@/lib/matching/matchingApi";
 import { useOwnGuidance, useOwnMatches } from "@/lib/matching/useMatching";
+import { useCvDocument } from "@/lib/cv/useCv";
+
+/** Matches are prepared in the background; after this long an empty list is final. */
+export const PREPARING_WINDOW_MS = 10 * 60 * 1000;
+
+/** True while `confirmedAt` is less than the window ago; flips to false by itself. */
+function useWithinPreparingWindow(confirmedAt: string | null | undefined) {
+  const [now, setNow] = useState(() => Date.now());
+  const start = confirmedAt ? Date.parse(confirmedAt) : Number.NaN;
+  const remaining = Number.isNaN(start) ? 0 : start + PREPARING_WINDOW_MS - now;
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const id = setTimeout(() => setNow(Date.now()), remaining + 1);
+    return () => clearTimeout(id);
+  }, [remaining]);
+  return remaining > 0;
+}
 
 function errorKey(error: unknown): string {
   return isNotFound(error)
@@ -85,6 +103,9 @@ function MatchCard({ match }: { match: MatchSelf }) {
           <BandBadge band={match.band} />
         </div>
       </div>
+      <p className="text-muted-foreground text-xs" data-testid="band-guide">
+        {t("matching.bandGuide")}
+      </p>
       {match.stale && (
         <p className="text-muted-foreground text-sm">
           {t("matching.candidate.updating")}
@@ -136,7 +157,14 @@ function MatchCard({ match }: { match: MatchSelf }) {
  */
 export function CandidateMatchesPage() {
   const { t } = useTranslation();
-  const matches = useOwnMatches();
+  const cv = useCvDocument();
+  const currentVersion = cv.data?.versions.find((v) => v.is_current);
+  const withinWindow = useWithinPreparingWindow(currentVersion?.confirmed_at);
+  const matches = useOwnMatches(withinWindow);
+  // The Intent has been used once this page displays (3.4).
+  useEffect(() => {
+    clearIntent();
+  }, []);
 
   return (
     <Page>
@@ -144,11 +172,21 @@ export function CandidateMatchesPage() {
         title={t("matching.candidate.title")}
         description={t("matching.candidate.intro")}
       />
-      {matches.isPending ? (
+      {matches.isPending ||
+      (matches.isError && matches.isFetching) ||
+      (!matches.isError &&
+        Array.isArray(matches.data) &&
+        matches.data.length === 0 &&
+        cv.isPending) ? (
         <LoadingState />
       ) : matches.isError ? (
         <ErrorState
-          message={t(errorKey(matches.error))}
+          testId="matches-error"
+          message={t(
+            isNotFound(matches.error)
+              ? "matching.errors.notAvailable"
+              : "matching.errors.unavailable",
+          )}
           onRetry={() => void matches.refetch()}
         />
       ) : isNotConfirmed(matches.data) ? (
@@ -159,7 +197,7 @@ export function CandidateMatchesPage() {
           <p>{t("matching.candidate.notConfirmed")}</p>
           <Link
             to={CANDIDATE_CV_PATH}
-            className="text-brand font-medium underline-offset-4 hover:underline"
+            className="text-brand inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
           >
             {t("matching.candidate.reviewCv")}
           </Link>
@@ -170,7 +208,15 @@ export function CandidateMatchesPage() {
             <h2 className="text-lg font-semibold">
               {t("matching.candidate.jobsTitle")}
             </h2>
-            {matches.data.length === 0 ? (
+            {matches.data.length === 0 && withinWindow ? (
+              <p
+                role="status"
+                data-testid="matches-preparing"
+                className="text-muted-foreground"
+              >
+                {t("matching.candidate.preparing")}
+              </p>
+            ) : matches.data.length === 0 ? (
               <p className="text-muted-foreground">
                 {t("matching.candidate.empty")}
               </p>

@@ -81,7 +81,7 @@ export function ErrorState({
         <Button
           type="button"
           variant="outline"
-          className="ms-auto"
+          className="ms-auto min-h-11"
           onClick={onRetry}
         >
           {t("common.retry")}
