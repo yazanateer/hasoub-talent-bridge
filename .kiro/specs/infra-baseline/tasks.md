@@ -31,7 +31,7 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. What every Service shares
+- [x] 1. What every Service shares
   - [x] 1.1 Report the running commit
     - `/health/live` in all five Services returns `{"status": "alive", "version": <GIT_SHA or "local">}`; `GIT_SHA` is a new optional setting in each `Settings` and `.env.example`.
     - Tests: the field is present, `"local"` without the setting, the value with it; `/health/ready` unchanged.
@@ -53,7 +53,7 @@ Conventions for every task:
     - A static test in each Service (and `backend/shared`) fails if `boto3` or `botocore` is imported outside the Cloud_Implementation modules.
     - _Requirements: 4.10_
 
-- [ ] 2. Cloud implementations behind the existing Switches
+- [x] 2. Cloud implementations behind the existing Switches
   - [x] 2.1 `SesEmailSender`
     - `backend/shared/shared/email/senders/ses.py`; `build_email_sender` accepts `ses` (moved from reserved to known) and names a missing `SES_SENDER_ADDRESS`, `SES_CONFIGURATION_SET` or `CLOUD_REGION`. `boto3` and `moto` added to `backend/shared`.
     - SES v2 `SendEmail`; throttling and 5xx are transient outcomes, a rejected address is permanent.
@@ -106,7 +106,7 @@ Conventions for every task:
     - Tests: per Service, each credential setting with its example value and `APP_ENV=aws-dev` fails start-up with its name.
     - _Requirements: 5.5, 4.8_
 
-- [ ] 3. Infrastructure_Code
+- [x] 3. Infrastructure_Code
   - [x] 3.1 State, CI access and checks
     - `infra/bootstrap/`: state bucket (versioned, KMS, public access blocked) and the GitHub OIDC role trusting only this repository's `main` and the `dev` environment. `.gitignore` for state and plan files.
     - A CI job runs `terraform fmt -check -recursive`, `validate` and `tflint` on every change under `infra/`.
@@ -148,7 +148,7 @@ Conventions for every task:
     - `terraform test` with mocked providers: every resource carries the three tags; no output holds a credential.
     - _Requirements: 1.1, 1.6, 1.7, NFR 1.2_
 
-- [ ] 4. Pipeline
+- [x] 4. Pipeline
   - [x] 4.1 Infrastructure workflow
     - `.github/workflows/infra.yml`: on pull requests, plan posted on the pull request; on `main`, apply after approval in the `dev` environment; weekly `plan -detailed-exitcode` that fails on drift.
     - _Requirements: 1.2, 1.4, 1.7_
@@ -165,7 +165,7 @@ Conventions for every task:
     - `infra/scripts/env-stop.sh` and `env-start.sh` (ECS desired counts, RDS stop and start); `infra/scripts/restore-check.sh` runs, for each Service against a given database, the readiness check and `alembic current` and fails on a pending revision. `shellcheck` in CI.
     - _Requirements: NFR 3.4, 3.10, 3.11, NFR 2.2_
 
-- [ ] 5. Integration_Checks
+- [x] 5. Integration_Checks
   - [x] 5.1 Remote mode and the first flows
     - `backend/tests/e2e/harness.py` gains a remote mode (`CLOUD_BASE_URL`): no local start, public calls through the Public_Origin. `backend/tests/cloud/`: sign in as each role with `cloudcheck.<run-id>.*@example.org` accounts; CV upload and download through the links; the background parse, confirmed; the score read by the Candidate and the HL_Admin. Each failure names the interface and the difference.
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
@@ -176,8 +176,8 @@ Conventions for every task:
     - Each run's Candidates erased through the product's erasure flow, with rows, CV objects and matches checked gone; the other accounts disabled, so the suite can run again. The run's log groups and Sentry events searched for the run's invented markers: none found.
     - _Requirements: 8.5, NFR 1.5, 7.4, NFR 1.3_
 
-- [ ] 6. Documentation and wiring
-  - [ ] 6.1 Hand-over documentation and the last wiring
+- [x] 6. Documentation and wiring
+  - [x] 6.1 Hand-over documentation and the last wiring
     - `infra/README.md`: prerequisites and model access, bootstrap, apply, writing the SSM values, the database bootstrap, deploy, rollback, restore with `restore-check.sh`, rotating a single and a shared credential, stop, start and destroy, the cost table, and a table for recording the restore and rollback drills.
     - Each Service's `.env.example` documents its cloud Switch values and settings next to the local defaults; the "reserved for infra-baseline" notes in the factories and `docs/tech-stack.md`'s cost and ingress items point to the design; the roadmap row 12 is updated.
     - _Requirements: NFR 4.1, NFR 2.2, NFR 3.1, 4.10, 5.6_

@@ -73,11 +73,12 @@ waiting tasks and, on every 12th pass, what the owners no longer list.
 |---|---|---|
 | `JOB_SOURCE_KIND` | `fixture`: invented jobs from `JOB_FIXTURE_PATH` | `http`: job-service itself (set `JOB_SERVICE_BASE_URL` and `JOB_SERVICE_INTERNAL_API_KEY` = job-service's `JOB_INTERNAL_API_KEY`) |
 | `NOTES_SOURCE_KIND` | `none`: no AI-usable notes | `http` with `INTERNAL_AI_NOTES_TOKEN` equal to candidate-service's |
-| `EMBEDDING_CLIENT_KIND` | `local`: hashed n-grams, lexical, no network | a real embedding model (`infra-baseline`, spec 12) |
-| `MODEL_CLIENT_KIND` | `stub`: deterministic wording | Bedrock (`infra-baseline`, spec 12) |
-| `QUEUE_KIND` | `local`: in-process queue | SQS (`infra-baseline`) |
+| `EMBEDDING_CLIENT_KIND` | `local`: hashed n-grams, lexical, no network | `bedrock`, in the cloud Environment |
+| `MODEL_CLIENT_KIND` | `stub`: deterministic wording | `bedrock`, in the cloud Environment |
+| `QUEUE_KIND` | `local`: in-process queue | `sqs`, in the cloud Environment |
 
-With the local values the service makes no call outside localhost.
+With the local values the service makes no call outside localhost. The cloud values are
+described in `.kiro/specs/infra-baseline/design.md`.
 
 ### Tests
 
@@ -149,7 +150,7 @@ them. Questions and Answers are not stored (`ASSISTANT_KEEP_CONVERSATIONS=false`
 | `ASSISTANT_SOURCE_TIMEOUT_SECONDS` | `5` | one source call; a slow source is left out and the Answer says so |
 | `ASSISTANT_KEEP_CONVERSATIONS` | `false` | must stay `false` until task group 6 is built |
 | `ASSISTANT_RETENTION_DAYS` | `30` | used only when keeping is on |
-| `MODEL_CLIENT_KIND` | `stub` | deterministic routing and wording from `app/data/templates/`; Bedrock in `infra-baseline` |
+| `MODEL_CLIENT_KIND` | `stub` | deterministic routing and wording from `app/data/templates/`; `bedrock` in the cloud Environment |
 
 The peer base URLs (`IDENTITY_`, `CANDIDATE_`, `JOB_`, `APPLICATION_SERVICE_BASE_URL`)
 must point at the running services: the Assistant reads them over HTTP.

@@ -172,10 +172,9 @@ class Settings(BaseSettings, EmailSettings):
     internal_callback_signing_key: str = "local-dev-callback-key"
     # Shared key ai-matching-service presents in the X-Internal-Key header on the
     # /internal/matching/* contract (matching-and-scoring). Local-only placeholder
-    # default; infra-baseline replaces it with network policy and SSM.
+    # default; in the cloud it comes from SSM and /internal is not routed publicly.
     internal_service_key: str = "dev-internal-key"
-    # Object_Storage_Interface selection; `local` is the only implementation until
-    # infra-baseline adds `s3`.
+    # Object_Storage_Interface selection: `local`, or `s3` in the cloud.
     object_store_kind: str = "local"
     object_store_location: str = "./.var/cv-store"
     # Signs local presigned-style URLs. Local-only placeholder default.

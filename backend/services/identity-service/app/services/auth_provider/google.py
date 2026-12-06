@@ -11,8 +11,9 @@ Implementations, chosen by ``GOOGLE_PROVIDER``:
 - ``fake``: ``FakeGoogleProvider``, for local development and every test; refused
   outside ``APP_ENV=dev``.
 - ``google``: ``OidcGoogleProvider``, Google's OpenID Connect endpoints.
-- ``cognito``: the Cognito user pool's Google federation, added by
-  ``infra-baseline``.
+
+The Cognito user pool's Google federation is not built: ``infra-baseline`` did
+not include it, and Google sign-in is off in the cloud Environment.
 
 Nothing here keeps a Google access or refresh token (5.3), and the only scopes
 ever requested are ``openid email profile`` (5.1, 5.2).

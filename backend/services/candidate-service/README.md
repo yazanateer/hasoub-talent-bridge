@@ -61,8 +61,9 @@ before the start. The `ReminderTrigger` selected by `REMINDER_TRIGGER` calls the
 dispatcher: `local` ticks at startup and then every
 `REMINDER_POLL_INTERVAL_SECONDS` (claiming up to `REMINDER_BATCH_SIZE` rows),
 `disabled` dispatches nothing. A Reminder is sent at most once; a cancelled,
-completed, moved or started Meeting gets none. A cloud scheduler is a future
-configuration switch (infra-baseline); no AWS resource is used.
+completed, moved or started Meeting gets none. In the cloud Environment
+`REMINDER_TRIGGER=scheduled` and a cloud scheduler runs
+`python -m app.cli reminders-run` (`.kiro/specs/infra-baseline/design.md`).
 
 **Inspecting `.ics` invitations locally.** With `NOTIFIER=email` and
 `EMAIL_LOCAL_SINK_MODE=console`, each message is logged with one line per
