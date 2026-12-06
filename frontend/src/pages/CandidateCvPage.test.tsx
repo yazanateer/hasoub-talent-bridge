@@ -156,6 +156,68 @@ describe("CandidateCvPage", () => {
     );
   });
 
+  const parsedExtraction = {
+    version_id: "v1",
+    fields: [
+      {
+        name: "skill_1",
+        value: "Pyhton",
+        confidence: 0.4,
+        provenance: { start: 20, end: 26, text: "Pyhton" },
+        corrected_value: null,
+      },
+    ],
+  };
+
+  function confirmReview() {
+    fireEvent.change(screen.getByLabelText("Skill 1"), {
+      target: { value: "Python" },
+    });
+    fireEvent.click(
+      screen.getByLabelText(
+        "I have reviewed these details and they are correct.",
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm details" }));
+  }
+
+  it("links to the matches page after a successful confirm", async () => {
+    api.fetchOwnCv
+      .mockResolvedValueOnce(documentWith("Parsed"))
+      .mockResolvedValue(documentWith("Confirmed"));
+    api.fetchExtraction.mockResolvedValue(parsedExtraction);
+    api.confirmCv.mockResolvedValue(version("Confirmed"));
+    renderWithProviders(<CandidateCvPage />);
+
+    await screen.findByLabelText("Skill 1");
+    expect(
+      screen.queryByRole("link", { name: "See your job matches" }),
+    ).not.toBeInTheDocument();
+    confirmReview();
+
+    const link = await screen.findByRole("link", {
+      name: "See your job matches",
+    });
+    expect(link).toHaveAttribute("href", "/candidate/matches");
+  });
+
+  it("shows the error, no link and keeps the edits when confirm fails", async () => {
+    api.fetchOwnCv.mockResolvedValue(documentWith("Parsed"));
+    api.fetchExtraction.mockResolvedValue(parsedExtraction);
+    api.confirmCv.mockRejectedValue(rejection(500, {}));
+    renderWithProviders(<CandidateCvPage />);
+
+    await screen.findByLabelText("Skill 1");
+    confirmReview();
+
+    await waitFor(() => expect(api.confirmCv).toHaveBeenCalled());
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "See your job matches" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Skill 1")).toHaveValue("Python");
+  });
+
   it("offers a retry when parsing failed", async () => {
     api.fetchOwnCv.mockResolvedValue(documentWith("Failed"));
     api.retryCvParse.mockResolvedValue(version("Parsing"));

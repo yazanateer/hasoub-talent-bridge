@@ -33,13 +33,22 @@ const candidateMatchesKey = (recordId: string, lang: string) =>
 // Candidate. Each request carries the interface language, so the explanations
 // and tips come back in it; switching language fetches them again.
 
-export function useOwnMatches() {
+/** How often an empty list is asked for again while Matches are being prepared. */
+export const MATCHES_POLL_MS = 3_000;
+
+export function useOwnMatches(pollWhileEmpty = false) {
   const { i18n } = useTranslation();
   const lang = i18n.language;
   return useQuery({
     queryKey: [...OWN_MATCHES_QUERY_KEY, lang],
     queryFn: () => fetchOwnMatches(lang),
     retry: false,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return pollWhileEmpty && Array.isArray(data) && data.length === 0
+        ? MATCHES_POLL_MS
+        : false;
+    },
   });
 }
 

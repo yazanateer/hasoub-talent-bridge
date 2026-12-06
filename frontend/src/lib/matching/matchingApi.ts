@@ -156,6 +156,9 @@ export function isNotConfirmed(value: unknown): value is NotConfirmed {
   );
 }
 
+/** A Matches call that takes longer than this counts as failed (11.8). */
+export const MATCHES_TIMEOUT_MS = 10_000;
+
 // Candidate (own record only).
 
 export async function fetchOwnMatches(
@@ -163,7 +166,7 @@ export async function fetchOwnMatches(
 ): Promise<MatchSelf[] | NotConfirmed> {
   const { data } = await api.get<MatchSelf[] | NotConfirmed>(
     `${AI}/matches/me`,
-    { params: { lang } },
+    { params: { lang }, timeout: MATCHES_TIMEOUT_MS },
   );
   return data;
 }

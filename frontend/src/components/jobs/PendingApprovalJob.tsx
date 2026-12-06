@@ -1,4 +1,5 @@
 import { isAxiosError } from "axios";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -13,92 +14,126 @@ import { Panel } from "@/components/patterns/Panel";
 import { rememberReturnLocation } from "@/lib/auth/returnLocation";
 import {
   CANDIDATE_CV_PATH,
-  CANDIDATE_PROFILE_PATH,
   CANDIDATE_REGISTER_PATH,
 } from "@/lib/candidates/paths";
 import { useCandidateRecord } from "@/lib/candidates/useCandidate";
 import { errorCode } from "@/lib/jobs/errors";
+import { type NextStep, nextStep } from "@/lib/jobs/nextStep";
 import { CANDIDATE_JOBS_PATH, candidateJobPath } from "@/lib/jobs/paths";
 import { usePublicJob } from "@/lib/jobs/usePublicJobs";
 import { isNotConfirmed } from "@/lib/matching/matchingApi";
 import { useOwnMatch } from "@/lib/matching/useMatching";
 import { CANDIDATE_SCHEDULING_PATH } from "@/lib/scheduling/paths";
 
-const linkClass = "text-brand font-medium underline-offset-4 hover:underline";
+const linkClass =
+  "text-brand inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline";
 
-function NextStep({
-  jobId,
-  notConfirmed,
+function Item({
+  label,
+  testId,
+  children,
 }: {
-  jobId: string;
-  notConfirmed: boolean;
+  label: string;
+  testId: string;
+  children: ReactNode;
 }) {
-  const { t } = useTranslation();
-  const record = useCandidateRecord();
-  if (record.isPending) return null;
-  if (record.isSuccess && record.data === null) {
-    return (
-      <Link
-        to={CANDIDATE_REGISTER_PATH}
-        className={linkClass}
-        onClick={() =>
-          rememberReturnLocation(candidateJobPath(jobId), { force: true })
-        }
-      >
-        {t("publicJobs.pending.register")}
-      </Link>
-    );
-  }
-  if (notConfirmed) {
-    return (
-      <Link to={CANDIDATE_CV_PATH} className={linkClass}>
-        {t("publicJobs.pending.uploadCv")}
-      </Link>
-    );
-  }
-  if (record.data?.lifecycle_state === "One_on_One_Scheduled") {
-    return (
-      <Link to={CANDIDATE_SCHEDULING_PATH} className={linkClass}>
-        {t("publicJobs.pending.scheduling")}
-      </Link>
-    );
-  }
   return (
-    <Link to={CANDIDATE_PROFILE_PATH} className={linkClass}>
-      {t("publicJobs.pending.profile")}
-    </Link>
+    <div data-testid={testId} className="flex flex-col gap-1">
+      <h3 className="text-sm font-semibold">{label}</h3>
+      {children}
+    </div>
   );
 }
 
-function OwnBand({ jobId }: { jobId: string }) {
+function NextStepLink({ step, jobId }: { step: NextStep; jobId: string }) {
   const { t } = useTranslation();
-  const match = useOwnMatch(jobId);
-  if (match.isPending) return null;
-  if (match.isError) {
-    // No score for this job yet is not a failure; anything else is shown as such.
-    if (isAxiosError(match.error) && match.error.response?.status === 404) {
-      return null;
-    }
+  const label = t(`publicJobs.pending.nextStep.${step}.text`);
+  const heading = (
+    <span className="text-muted-foreground text-xs">
+      {t("publicJobs.pending.nextStep.label")}
+    </span>
+  );
+  if (step === "wait") {
     return (
-      <p
-        className="text-muted-foreground text-sm"
-        data-testid="match-unavailable"
-      >
-        {t("publicJobs.pending.matchUnavailable")}
+      <p data-testid="next-step-wait" className="flex flex-col gap-1 text-sm">
+        {heading}
+        {label}
       </p>
     );
   }
-  if (isNotConfirmed(match.data)) return null;
+  const target =
+    step === "register"
+      ? CANDIDATE_REGISTER_PATH
+      : step === "cv"
+        ? CANDIDATE_CV_PATH
+        : CANDIDATE_SCHEDULING_PATH;
   return (
-    <div className="flex flex-col gap-1" data-testid="own-band">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>{t("publicJobs.pending.yourMatch")}</span>
-        <BandBadge band={match.data.band} />
-      </div>
-      <p className="text-muted-foreground text-xs">
-        {t("publicJobs.pending.bandIsGuide")}
-      </p>
+    <div
+      data-testid={`next-step-${step}`}
+      className="flex flex-col gap-1 text-sm"
+    >
+      {heading}
+      <Link
+        to={target}
+        className={linkClass}
+        onClick={() => {
+          if (step === "register") {
+            rememberReturnLocation(candidateJobPath(jobId), { force: true });
+          }
+        }}
+      >
+        {label}
+      </Link>
+      {step === "scheduling" && (
+        <p className="text-muted-foreground text-xs">
+          {t("publicJobs.pending.nextStep.scheduling.note")}
+        </p>
+      )}
     </div>
+  );
+}
+
+function MatchItem({
+  match,
+  notConfirmed,
+}: {
+  match: ReturnType<typeof useOwnMatch>;
+  notConfirmed: boolean;
+}) {
+  const { t } = useTranslation();
+  let body: ReactNode = null;
+  if (notConfirmed) {
+    body = (
+      <p className="text-muted-foreground text-sm">
+        {t("publicJobs.pending.noCvYet")}
+      </p>
+    );
+  } else if (match.isSuccess && !isNotConfirmed(match.data)) {
+    body = (
+      <>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <BandBadge band={match.data.band} />
+        </div>
+        <p className="text-muted-foreground text-xs">
+          {t("matching.bandGuide")}
+        </p>
+      </>
+    );
+  } else if (match.isError) {
+    body = (
+      <p className="text-muted-foreground text-sm">
+        {t(
+          isAxiosError(match.error) && match.error.response?.status === 404
+            ? "publicJobs.pending.noMatchYet"
+            : "publicJobs.pending.matchUnavailable",
+        )}
+      </p>
+    );
+  }
+  return (
+    <Item label={t("publicJobs.pending.matchLabel")} testId="own-band">
+      {body}
+    </Item>
   );
 }
 
@@ -111,8 +146,29 @@ function OwnBand({ jobId }: { jobId: string }) {
 export function PendingApprovalJob({ jobId }: { jobId: string }) {
   const { t, i18n } = useTranslation();
   const job = usePublicJob(jobId);
+  const record = useCandidateRecord();
   const match = useOwnMatch(jobId);
-  const notConfirmed = match.isSuccess && isNotConfirmed(match.data);
+  const hasRecord = record.isSuccess && record.data !== null;
+  const matchMissing =
+    match.isError &&
+    isAxiosError(match.error) &&
+    match.error.response?.status === 404;
+  // Approval status and the next step need the record, and the CV state once
+  // there is a record. Until both are known no control is rendered (9.7).
+  const statusFailed =
+    record.isError || (hasRecord && match.isError && !matchMissing);
+  const statusPending =
+    !statusFailed && (record.isPending || (hasRecord && match.isPending));
+  const notConfirmed =
+    !hasRecord || (match.isSuccess && isNotConfirmed(match.data));
+  const step: NextStep | null =
+    statusFailed || statusPending
+      ? null
+      : nextStep({
+          hasRecord,
+          cvConfirmed: !notConfirmed,
+          lifecycle: record.data?.lifecycle_state ?? null,
+        });
 
   if (job.isPending) {
     return (
@@ -164,13 +220,40 @@ export function PendingApprovalJob({ jobId }: { jobId: string }) {
           className="bg-card border-brand/40 flex flex-col gap-3 rounded-lg border p-4 lg:sticky lg:top-20 lg:order-last"
         >
           <p className="text-sm">{t("publicJobs.pending.message")}</p>
-          <NextStep jobId={jobId} notConfirmed={notConfirmed} />
-          {notConfirmed ? (
-            <p className="text-muted-foreground text-sm">
-              {t("publicJobs.pending.noCvYet")}
-            </p>
+          {statusFailed ? (
+            <ErrorState
+              testId="pending-status-error"
+              message={t("publicJobs.pending.statusError")}
+              onRetry={() => {
+                void record.refetch();
+                if (hasRecord) void match.refetch();
+              }}
+            />
+          ) : statusPending || step === null ? (
+            <LoadingState />
           ) : (
-            <OwnBand jobId={jobId} />
+            <>
+              <NextStepLink step={step} jobId={jobId} />
+              <MatchItem match={match} notConfirmed={notConfirmed} />
+              <Item
+                label={t("publicJobs.pending.applyLabel")}
+                testId="apply-availability"
+              >
+                <p className="text-muted-foreground text-sm">
+                  {t("publicJobs.pending.applyUnavailable")}
+                </p>
+              </Item>
+              {current.referral_available && (
+                <Item
+                  label={t("publicJobs.pending.referralLabel")}
+                  testId="referral-availability"
+                >
+                  <p className="text-muted-foreground text-sm">
+                    {t("publicJobs.pending.referralUnavailable")}
+                  </p>
+                </Item>
+              )}
+            </>
           )}
         </section>
         <div className="flex min-w-0 flex-col gap-6">

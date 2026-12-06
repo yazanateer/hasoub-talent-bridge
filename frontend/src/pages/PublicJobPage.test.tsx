@@ -145,6 +145,56 @@ describe("PublicJobPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows exactly one Request referral entry on a Referral_Job, with no Referrer detail", async () => {
+    api.fetchPublicJob.mockResolvedValue(JOB);
+    renderWithProviders(<App />, "/jobs/job-1");
+
+    expect(await screen.findAllByTestId("request-referral-cta")).toHaveLength(
+      1,
+    );
+    expect(
+      screen.getAllByRole("button", { name: "Request referral" }),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("button", { name: "Register to apply" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "I have an account, sign in" }),
+    ).toBeInTheDocument();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/referrer/i);
+    for (const link of screen.queryAllByRole("link")) {
+      expect(link.getAttribute("href") ?? "").not.toMatch(/^(https?:|mailto:)/);
+    }
+  });
+
+  it("shows no Request referral entry on an HL-posted job", async () => {
+    api.fetchPublicJob.mockResolvedValue({ ...JOB, referral_available: false });
+    renderWithProviders(<App />, "/jobs/job-1");
+
+    expect(
+      await screen.findByRole("button", { name: "Register to apply" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("request-referral-cta")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Request referral" }),
+    ).toBeNull();
+  });
+
+  it("renders the page without the entry or an error when the flag is absent", async () => {
+    const { referral_available: _flag, ...rest } = JOB;
+    void _flag;
+    api.fetchPublicJob.mockResolvedValue(rest as unknown as PublicJob);
+    renderWithProviders(<App />, "/jobs/job-1");
+
+    expect(
+      await screen.findByRole("button", { name: "Register to apply" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Python, SQL")).toBeInTheDocument();
+    expect(screen.queryByTestId("request-referral-cta")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("sends a signed-in HL_Admin home without asking for the public job", async () => {
     setTokens({ accessToken: "t", refreshToken: null });
     fetchMe.mockResolvedValue(account("HL_Admin"));

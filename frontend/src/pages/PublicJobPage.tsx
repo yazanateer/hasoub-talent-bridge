@@ -3,7 +3,9 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 
 import { BidiText } from "@/components/BidiText";
 import { formatDate } from "@/components/jobs/format";
+import { MatchMyCvCta } from "@/components/jobs/MatchMyCvCta";
 import { ReferralAvailableBadge } from "@/components/jobs/ReferralAvailableBadge";
+import { RequestReferralCta } from "@/components/jobs/RequestReferralCta";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
@@ -55,7 +57,7 @@ export function PublicJobPage() {
   const backLink = (
     <Link
       to={HOME_PATH}
-      className="text-brand font-medium underline-offset-4 hover:underline"
+      className="text-brand inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
     >
       {t("publicJobs.back")}
     </Link>
@@ -116,15 +118,30 @@ export function PublicJobPage() {
           data-actions
           className="bg-card border-brand/40 flex flex-col gap-3 rounded-lg border p-4 lg:sticky lg:top-20 lg:order-last"
         >
-          <Button variant="brand" size="lg" onClick={() => go(REGISTER_PATH)}>
+          <Button
+            variant="brand"
+            size="lg"
+            className="min-h-11"
+            onClick={() => go(REGISTER_PATH)}
+          >
             {t("publicJobs.registerToApply")}
           </Button>
-          <Button variant="outline" size="lg" onClick={() => go(SIGN_IN_PATH)}>
+          <Button
+            variant="outline"
+            size="lg"
+            className="min-h-11"
+            onClick={() => go(SIGN_IN_PATH)}
+          >
             {t("publicJobs.haveAccount")}
           </Button>
           <p className="text-muted-foreground text-sm">
             {t("publicJobs.howApplying")}
           </p>
+          <MatchMyCvCta />
+          <RequestReferralCta
+            jobId={current.id}
+            referralAvailable={current.referral_available}
+          />
         </section>
         <div className="flex min-w-0 flex-col gap-6">
           <Panel title={t("jobs.fields.description")}>

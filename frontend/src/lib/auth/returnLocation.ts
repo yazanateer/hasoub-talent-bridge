@@ -8,6 +8,9 @@ import {
   RESET_PASSWORD_PATH,
   VERIFY_EMAIL_PATH,
 } from "@/lib/auth/paths";
+import { clearIntent, type Intent } from "@/lib/auth/returnIntent";
+import { CANDIDATE_CV_PATH } from "@/lib/candidates/paths";
+import { candidateJobPath } from "@/lib/jobs/paths";
 import { canAccess, landingPath } from "@/lib/routes/access";
 
 export const RETURN_STORAGE_KEY = "htb.returnTo";
@@ -43,6 +46,20 @@ export function sanitizeReturnLocation(raw: unknown): string | null {
   return raw;
 }
 
+const CANDIDATE_JOB_PATTERN = /^\/candidate\/jobs\/[A-Za-z0-9_-]+$/;
+
+/**
+ * Allow-list for Intent targets: the CV page for `match_my_cv`, one candidate
+ * job page for `request_referral`. Nothing else is ever held with an Intent.
+ */
+export function isIntentTarget(path: string, intent: Intent): boolean {
+  if (intent === "match_my_cv") return path === CANDIDATE_CV_PATH;
+  return (
+    CANDIDATE_JOB_PATTERN.test(path) &&
+    path === candidateJobPath(path.slice("/candidate/jobs/".length))
+  );
+}
+
 // After an explicit sign-out the next sign-in starts on the landing page; the
 // gate's redirect must not remember the page the user just left.
 let suppressed = false;
@@ -56,6 +73,7 @@ export function suppressReturnLocation(value: boolean): void {
     } catch {
       // Nothing stored.
     }
+    clearIntent();
   }
 }
 
@@ -79,6 +97,17 @@ export function takeReturnLocation(): string | null {
     const stored = window.sessionStorage.getItem(RETURN_STORAGE_KEY);
     window.sessionStorage.removeItem(RETURN_STORAGE_KEY);
     return sanitizeReturnLocation(stored);
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the stored location without removing it. */
+export function peekReturnLocation(): string | null {
+  try {
+    return sanitizeReturnLocation(
+      window.sessionStorage.getItem(RETURN_STORAGE_KEY),
+    );
   } catch {
     return null;
   }

@@ -8,7 +8,14 @@ import type {
   CandidateProfile,
   CandidateRecord,
 } from "@/lib/candidates/candidatesApi";
-import { RETURN_STORAGE_KEY } from "@/lib/auth/returnLocation";
+import { peekIntent, rememberReturnTarget } from "@/lib/auth/returnIntent";
+import {
+  RETURN_STORAGE_KEY,
+  peekReturnLocation,
+  postSignInDestination,
+  takeReturnLocation,
+} from "@/lib/auth/returnLocation";
+import { landingPath } from "@/lib/routes/access";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import CandidateRegistrationPage from "./CandidateRegistrationPage";
@@ -79,4 +86,47 @@ describe("CandidateRegistrationPage return (public-job-board 3.4)", () => {
       expect(window.sessionStorage.getItem(RETURN_STORAGE_KEY)).toBeNull();
     },
   );
+
+  it("sends a match_my_cv Visitor to the CV page and keeps the pair", async () => {
+    rememberReturnTarget("/candidate/cv", "match_my_cv");
+    api.fetchOwnRecord.mockResolvedValue(null);
+    api.registerCandidate.mockResolvedValue({
+      lifecycle_state: "Registered",
+    } as unknown as CandidateRecord);
+    renderPage();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Submit registration" }),
+    );
+
+    expect(await screen.findByTestId("where")).toHaveTextContent(
+      "/candidate/cv",
+    );
+    expect(peekIntent("/candidate/cv")).toBe("match_my_cv");
+    expect(peekReturnLocation()).toBe("/candidate/cv");
+  });
+
+  it("returns a request_referral Visitor to the job and keeps the pair", async () => {
+    rememberReturnTarget("/candidate/jobs/job-1", "request_referral");
+    api.fetchOwnRecord.mockResolvedValue(null);
+    api.registerCandidate.mockResolvedValue({
+      lifecycle_state: "Registered",
+    } as unknown as CandidateRecord);
+    renderPage();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Submit registration" }),
+    );
+
+    expect(await screen.findByTestId("where")).toHaveTextContent(
+      "/candidate/jobs/job-1",
+    );
+    expect(peekIntent("/candidate/jobs/job-1")).toBe("request_referral");
+  });
+
+  it("opens the account's home page after verification with no stored target", () => {
+    expect(postSignInDestination("Candidate", takeReturnLocation())).toBe(
+      landingPath("Candidate"),
+    );
+  });
 });

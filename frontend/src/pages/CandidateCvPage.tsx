@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { CvReviewForm } from "@/components/CvReviewForm";
 import { CvStatusBadge } from "@/components/CvStatusBadge";
 import { CvUploadControl } from "@/components/CvUploadControl";
+import { MatchIntentGate } from "@/components/MatchIntentGate";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ErrorState, LoadingState } from "@/components/patterns/PageStates";
@@ -17,6 +18,7 @@ import {
   useRetryCvParse,
 } from "@/lib/cv/useCv";
 import { useCvFieldLabel } from "@/lib/cv/useCvFieldLabel";
+import { CANDIDATE_MATCHES_PATH } from "@/lib/matching/paths";
 
 function ReviewSection({ version }: { version: CvVersion }) {
   const { t } = useTranslation();
@@ -73,6 +75,12 @@ function ConfirmedSection({ version }: { version: CvVersion }) {
           </div>
         ))}
       </dl>
+      <Link
+        to={CANDIDATE_MATCHES_PATH}
+        className="text-brand self-start font-medium underline-offset-4 hover:underline"
+      >
+        {t("cv.goToMatches")}
+      </Link>
     </section>
   );
 }
@@ -99,6 +107,14 @@ function OriginalFileLink({ version }: { version: CvVersion }) {
 
 /** The candidate's CV: upload, parse status, review/confirm and retry (Requirement 12). */
 export function CandidateCvPage() {
+  return (
+    <MatchIntentGate>
+      <CandidateCvContent />
+    </MatchIntentGate>
+  );
+}
+
+function CandidateCvContent() {
   const { t } = useTranslation();
   const cv = useCvDocument();
 

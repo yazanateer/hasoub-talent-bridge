@@ -155,6 +155,7 @@
     "title": "Your CV",
     "intro": "Upload your CV, check what we extracted from it, and confirm it. Only details you confirm are added to your record.",
     "backToProfile": "Back to your profile",
+    "statusCheckFailed": "We could not check the status of your CV. Try again.",
     "empty": "You have not uploaded a CV yet.",
     "upload": {
       "label": "Upload your CV",
@@ -217,6 +218,7 @@
       "profile_url": "Profile link",
       "skill": "Skill {{n}}"
     },
+    "goToMatches": "See your job matches",
     "confirmed": {
       "title": "Confirmed details",
       "intro": "These are the details you confirmed from this CV."
@@ -518,6 +520,7 @@
     }
   },
   "matching": {
+    "bandGuide": "The band is a guide, not a gate. It never decides whether you can apply.",
     "bands": {
       "Recommended": "Recommended",
       "Possible_Fit": "Possible fit",
@@ -557,7 +560,8 @@
       "showJobGuidance": "Tips for this job",
       "hideJobGuidance": "Hide the tips for this job",
       "notConfirmed": "Review and confirm your CV first. Scores and tips use only the details you have confirmed.",
-      "reviewCv": "Go to your CV"
+      "reviewCv": "Go to your CV",
+      "preparing": "Your matches are being prepared. This usually takes a few minutes, and this page updates by itself."
     },
     "ranking": {
       "title": "Candidate ranking for this job",
@@ -627,7 +631,8 @@
     "errors": {
       "generic": "Something went wrong. Try again.",
       "notAvailable": "This is not available.",
-      "jobNotFound": "This job was not found."
+      "jobNotFound": "This job was not found.",
+      "unavailable": "Matches are not available now. Try again."
     },
     "candidateMatches": {
       "title": "Job scores",
@@ -1459,15 +1464,49 @@
     "howApplying": "You apply on the company's site, once HasoubLabs approves your profile.",
     "pending": {
       "label": "Applying",
-      "message": "You can apply once HasoubLabs approves your profile.",
-      "register": "Complete your registration",
-      "uploadCv": "Upload your CV",
-      "scheduling": "Book your one-on-one",
-      "profile": "See your profile and next steps",
+      "message": "Applying and requesting a referral open once HasoubLabs approves your profile.",
       "matchUnavailable": "Your match for this job is not available right now.",
-      "yourMatch": "Your match:",
-      "bandIsGuide": "The band is a guide, not a gate. You can apply to any job at any score.",
-      "noCvYet": "Upload and confirm your CV to see how well this job fits you."
+      "noCvYet": "Upload and confirm your CV to see how well this job fits you.",
+      "nextStep": {
+        "label": "Your next step",
+        "register": {
+          "text": "Complete your registration"
+        },
+        "cv": {
+          "text": "Upload and confirm your CV"
+        },
+        "scheduling": {
+          "text": "Go to your one-on-one",
+          "note": "HL books your one-on-one after it starts reviewing your profile. If booking is not open yet, this page tells you."
+        },
+        "wait": {
+          "text": "Wait for HasoubLabs to decide. You have nothing else to do for now."
+        }
+      },
+      "matchLabel": "Your match",
+      "noMatchYet": "Your match for this job is not ready yet.",
+      "applyLabel": "Applying",
+      "applyUnavailable": "Not available until HasoubLabs approves your profile.",
+      "referralLabel": "Referral request",
+      "referralUnavailable": "This job takes referral requests. They open once HasoubLabs approves your profile.",
+      "statusError": "We could not load your approval status or next step. Try again."
+    },
+    "referral": {
+      "action": "Request referral",
+      "accountNeeded": "You need an account to request a referral.",
+      "hlReviews": "HasoubLabs reviews each request.",
+      "applyOnCompanySite": "You apply on the company's site.",
+      "disabledReason": "Referral requests are not open right now. Try again later.",
+      "register": "Register",
+      "signIn": "Sign in"
+    },
+    "matchMyCv": {
+      "action": "Match my CV",
+      "accountNeeded": "You need an account to use this.",
+      "afterSignIn": "After you sign in, you upload your CV and confirm it.",
+      "onlyAfterConfirm": "Matches are shown only after you confirm your CV.",
+      "signIn": "I have an account, sign in",
+      "notice": "Sign-in did not complete. You can try again."
     }
   },
   "dashboard": {
@@ -1677,6 +1716,11 @@
   "referrals": {
     "title": "My referral requests",
     "statusLabel": "Referral request",
+    "jobPage": {
+      "closed": "This job is closed, so a referral cannot be requested.",
+      "notReferral": "This job does not offer referrals. You can apply on the company's site instead.",
+      "statusUnavailable": "Your referral status could not be loaded. Try again."
+    },
     "detailsUnavailable": "Details unavailable",
     "loadError": "Referral requests could not be loaded. Try again.",
     "status": {

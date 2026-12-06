@@ -38,6 +38,10 @@ describe("matching requests carry the interface language", () => {
     expect(lastQuery().get("lang")).toBe("ar");
   });
 
+  it("sets a 10 second timeout on the candidate's matches call", async () => {
+    await fetchOwnMatches("en");
+    expect(seen[seen.length - 1]!.timeout).toBe(10_000);
+  });
   it("adds lang to the admin ranking, with and without a band", async () => {
     await fetchJobRanking("job-1", null, "he");
     expect(lastQuery().get("lang")).toBe("he");

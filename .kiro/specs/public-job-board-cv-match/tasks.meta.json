@@ -1,0 +1,418 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Intent storage and the Return_Target allow-list": [
+      {
+        "executionId": "24af5679-38d6-413e-b2f9-254b1bdf5d48",
+        "chatSessionId": "sess_f23cfe5f-1bac-4541-9b41-ffb01b237c0e",
+        "timestamp": 1796506272352
+      },
+      {
+        "executionId": "24af5679-38d6-413e-b2f9-254b1bdf5d48",
+        "chatSessionId": "sess_f23cfe5f-1bac-4541-9b41-ffb01b237c0e",
+        "timestamp": 1796506419303
+      }
+    ],
+    "1.3 Continuation function": [
+      {
+        "executionId": "24af5679-38d6-413e-b2f9-254b1bdf5d48",
+        "chatSessionId": "sess_f23cfe5f-1bac-4541-9b41-ffb01b237c0e",
+        "timestamp": 1796506422163
+      },
+      {
+        "executionId": "24af5679-38d6-413e-b2f9-254b1bdf5d48",
+        "chatSessionId": "sess_f23cfe5f-1bac-4541-9b41-ffb01b237c0e",
+        "timestamp": 1796506479910
+      }
+    ],
+    "1. Frontend: Intent store and Return_Target": [
+      {
+        "executionId": "24af5679-38d6-413e-b2f9-254b1bdf5d48",
+        "chatSessionId": "sess_f23cfe5f-1bac-4541-9b41-ffb01b237c0e",
+        "timestamp": 1796506479960
+      }
+    ],
+    "2.1 Email sign-in and non-Candidate discard": [
+      {
+        "executionId": "ec121349-9767-4240-9eff-8e0db4fd6b0b",
+        "chatSessionId": "sess_a6d66b5e-eff1-4df4-a04a-c73146af9641",
+        "timestamp": 1796506591180
+      },
+      {
+        "executionId": "ec121349-9767-4240-9eff-8e0db4fd6b0b",
+        "chatSessionId": "sess_a6d66b5e-eff1-4df4-a04a-c73146af9641",
+        "timestamp": 1796506705859
+      }
+    ],
+    "2.2 Google callback and role choice": [
+      {
+        "executionId": "ec121349-9767-4240-9eff-8e0db4fd6b0b",
+        "chatSessionId": "sess_a6d66b5e-eff1-4df4-a04a-c73146af9641",
+        "timestamp": 1796506706379
+      },
+      {
+        "executionId": "ec121349-9767-4240-9eff-8e0db4fd6b0b",
+        "chatSessionId": "sess_a6d66b5e-eff1-4df4-a04a-c73146af9641",
+        "timestamp": 1796506793744
+      }
+    ],
+    "2.3 Registration continuation and verification": [
+      {
+        "executionId": "ec121349-9767-4240-9eff-8e0db4fd6b0b",
+        "chatSessionId": "sess_a6d66b5e-eff1-4df4-a04a-c73146af9641",
+        "timestamp": 1796506794154
+      },
+      {
+        "executionId": "ec121349-9767-4240-9eff-8e0db4fd6b0b",
+        "chatSessionId": "sess_a6d66b5e-eff1-4df4-a04a-c73146af9641",
+        "timestamp": 1796506875360
+      }
+    ],
+    "2. Frontend: sign-in, Google and registration keep the target": [
+      {
+        "executionId": "ec121349-9767-4240-9eff-8e0db4fd6b0b",
+        "chatSessionId": "sess_a6d66b5e-eff1-4df4-a04a-c73146af9641",
+        "timestamp": 1796506875394
+      }
+    ],
+    "3.1 MatchIntentGate": [
+      {
+        "executionId": "20f453f6-411d-4b1d-91d9-7a51d3bea07b",
+        "chatSessionId": "sess_de16ee3f-5f3d-41e2-be84-6566e986e5ed",
+        "timestamp": 1796506901937
+      },
+      {
+        "executionId": "20f453f6-411d-4b1d-91d9-7a51d3bea07b",
+        "chatSessionId": "sess_de16ee3f-5f3d-41e2-be84-6566e986e5ed",
+        "timestamp": 1796507135398
+      }
+    ],
+    "3.2 Link from confirmation to Matches": [
+      {
+        "executionId": "20f453f6-411d-4b1d-91d9-7a51d3bea07b",
+        "chatSessionId": "sess_de16ee3f-5f3d-41e2-be84-6566e986e5ed",
+        "timestamp": 1796507135976
+      },
+      {
+        "executionId": "20f453f6-411d-4b1d-91d9-7a51d3bea07b",
+        "chatSessionId": "sess_de16ee3f-5f3d-41e2-be84-6566e986e5ed",
+        "timestamp": 1796507215521
+      }
+    ],
+    "3. Frontend: CV page gate": [
+      {
+        "executionId": "20f453f6-411d-4b1d-91d9-7a51d3bea07b",
+        "chatSessionId": "sess_de16ee3f-5f3d-41e2-be84-6566e986e5ed",
+        "timestamp": 1796507215556
+      }
+    ],
+    "4.1 Advisory sentence and Intent clearing": [
+      {
+        "executionId": "74b09567-d1d1-4dc5-8556-dbd9cfecee5c",
+        "chatSessionId": "sess_bd6b14d2-1c74-4f65-ab13-c799e660cbc8",
+        "timestamp": 1796507413573
+      },
+      {
+        "executionId": "74b09567-d1d1-4dc5-8556-dbd9cfecee5c",
+        "chatSessionId": "sess_bd6b14d2-1c74-4f65-ab13-c799e660cbc8",
+        "timestamp": 1796507554044
+      }
+    ],
+    "4.2 \"Being prepared\" polling and failure retry": [
+      {
+        "executionId": "74b09567-d1d1-4dc5-8556-dbd9cfecee5c",
+        "chatSessionId": "sess_bd6b14d2-1c74-4f65-ab13-c799e660cbc8",
+        "timestamp": 1796507554945
+      },
+      {
+        "executionId": "74b09567-d1d1-4dc5-8556-dbd9cfecee5c",
+        "chatSessionId": "sess_bd6b14d2-1c74-4f65-ab13-c799e660cbc8",
+        "timestamp": 1796507753992
+      }
+    ],
+    "4. Frontend: Matches page states": [
+      {
+        "executionId": "74b09567-d1d1-4dc5-8556-dbd9cfecee5c",
+        "chatSessionId": "sess_bd6b14d2-1c74-4f65-ab13-c799e660cbc8",
+        "timestamp": 1796507754026
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "77a4dd40-0131-4ae9-b690-3ba6fc7f36ef",
+        "chatSessionId": "sess_b75ddcb0-c19e-445d-a0d8-7f9fa8d64403",
+        "timestamp": 1796507773368
+      },
+      {
+        "executionId": "77a4dd40-0131-4ae9-b690-3ba6fc7f36ef",
+        "chatSessionId": "sess_b75ddcb0-c19e-445d-a0d8-7f9fa8d64403",
+        "timestamp": 1796507833620
+      }
+    ],
+    "6.1 Verify the one-on-one rule in `scheduling_rules.py`": [
+      {
+        "executionId": "7e869bda-1389-4ced-ba84-5e3387299afb",
+        "chatSessionId": "sess_85edcd5a-bbd9-4b34-a5b2-86dc5715a324",
+        "timestamp": 1796507848224
+      },
+      {
+        "executionId": "7e869bda-1389-4ced-ba84-5e3387299afb",
+        "chatSessionId": "sess_85edcd5a-bbd9-4b34-a5b2-86dc5715a324",
+        "timestamp": 1796507961413
+      }
+    ],
+    "6.2 `nextStep` function": [
+      {
+        "executionId": "7e869bda-1389-4ced-ba84-5e3387299afb",
+        "chatSessionId": "sess_85edcd5a-bbd9-4b34-a5b2-86dc5715a324",
+        "timestamp": 1796507966125
+      },
+      {
+        "executionId": "7e869bda-1389-4ced-ba84-5e3387299afb",
+        "chatSessionId": "sess_85edcd5a-bbd9-4b34-a5b2-86dc5715a324",
+        "timestamp": 1796508032214
+      }
+    ],
+    "6.4 PendingApprovalJob messages": [
+      {
+        "executionId": "7e869bda-1389-4ced-ba84-5e3387299afb",
+        "chatSessionId": "sess_85edcd5a-bbd9-4b34-a5b2-86dc5715a324",
+        "timestamp": 1796508036063
+      },
+      {
+        "executionId": "7e869bda-1389-4ced-ba84-5e3387299afb",
+        "chatSessionId": "sess_85edcd5a-bbd9-4b34-a5b2-86dc5715a324",
+        "timestamp": 1796508254597
+      }
+    ],
+    "6. Frontend: pending-approval explanation and next-step order": [
+      {
+        "executionId": "7e869bda-1389-4ced-ba84-5e3387299afb",
+        "chatSessionId": "sess_85edcd5a-bbd9-4b34-a5b2-86dc5715a324",
+        "timestamp": 1796508254632
+      }
+    ],
+    "7.1 `VITE_REFERRAL_REQUESTS_ENABLED`": [
+      {
+        "executionId": "7f37d235-0198-4e61-9867-62b440e0711b",
+        "chatSessionId": "sess_0665edb5-fe45-4167-912b-7599fffea784",
+        "timestamp": 1796508285263
+      },
+      {
+        "executionId": "7f37d235-0198-4e61-9867-62b440e0711b",
+        "chatSessionId": "sess_0665edb5-fe45-4167-912b-7599fffea784",
+        "timestamp": 1796508359837
+      }
+    ],
+    "7.2 RequestReferralCta component": [
+      {
+        "executionId": "7f37d235-0198-4e61-9867-62b440e0711b",
+        "chatSessionId": "sess_0665edb5-fe45-4167-912b-7599fffea784",
+        "timestamp": 1796508372292
+      },
+      {
+        "executionId": "7f37d235-0198-4e61-9867-62b440e0711b",
+        "chatSessionId": "sess_0665edb5-fe45-4167-912b-7599fffea784",
+        "timestamp": 1796508712032
+      }
+    ],
+    "7.3 Candidate job page after sign-in": [
+      {
+        "executionId": "7f37d235-0198-4e61-9867-62b440e0711b",
+        "chatSessionId": "sess_0665edb5-fe45-4167-912b-7599fffea784",
+        "timestamp": 1796508712842
+      },
+      {
+        "executionId": "7f37d235-0198-4e61-9867-62b440e0711b",
+        "chatSessionId": "sess_0665edb5-fe45-4167-912b-7599fffea784",
+        "timestamp": 1796508913309
+      }
+    ],
+    "7. Frontend: referral control gating and the setting": [
+      {
+        "executionId": "7f37d235-0198-4e61-9867-62b440e0711b",
+        "chatSessionId": "sess_0665edb5-fe45-4167-912b-7599fffea784",
+        "timestamp": 1796508913350
+      }
+    ],
+    "8.1 Match my CV entry": [
+      {
+        "executionId": "426de8c3-b032-4a27-805d-8698a719e101",
+        "chatSessionId": "sess_98324b55-37ce-45a6-b51c-5a6a2fe18278",
+        "timestamp": 1796508939660
+      },
+      {
+        "executionId": "426de8c3-b032-4a27-805d-8698a719e101",
+        "chatSessionId": "sess_98324b55-37ce-45a6-b51c-5a6a2fe18278",
+        "timestamp": 1796509070522
+      }
+    ],
+    "8.2 Request referral entry on the job page": [
+      {
+        "executionId": "426de8c3-b032-4a27-805d-8698a719e101",
+        "chatSessionId": "sess_98324b55-37ce-45a6-b51c-5a6a2fe18278",
+        "timestamp": 1796509070989
+      },
+      {
+        "executionId": "426de8c3-b032-4a27-805d-8698a719e101",
+        "chatSessionId": "sess_98324b55-37ce-45a6-b51c-5a6a2fe18278",
+        "timestamp": 1796509135907
+      }
+    ],
+    "8. Frontend: entries on the board and the job page": [
+      {
+        "executionId": "426de8c3-b032-4a27-805d-8698a719e101",
+        "chatSessionId": "sess_98324b55-37ce-45a6-b51c-5a6a2fe18278",
+        "timestamp": 1796509135954
+      }
+    ],
+    "9.1 Parity, fallback and language switching": [
+      {
+        "executionId": "c61afeca-4d98-4092-9d44-485274a91482",
+        "chatSessionId": "sess_8718ee20-cd32-47c6-89b7-4d179b17b543",
+        "timestamp": 1796509150806
+      },
+      {
+        "executionId": "c61afeca-4d98-4092-9d44-485274a91482",
+        "chatSessionId": "sess_8718ee20-cd32-47c6-89b7-4d179b17b543",
+        "timestamp": 1796509281548
+      }
+    ],
+    "9. Frontend: i18n audit": [
+      {
+        "executionId": "c61afeca-4d98-4092-9d44-485274a91482",
+        "chatSessionId": "sess_8718ee20-cd32-47c6-89b7-4d179b17b543",
+        "timestamp": 1796509281581
+      }
+    ],
+    "10.1 RTL, axe and small-screen tests": [
+      {
+        "executionId": "f5a65396-7c2e-4b61-8ec2-b61a3257a2af",
+        "chatSessionId": "sess_0e431d1b-3089-4443-b9e5-a4c8b0251032",
+        "timestamp": 1796509296271
+      },
+      {
+        "executionId": "f5a65396-7c2e-4b61-8ec2-b61a3257a2af",
+        "chatSessionId": "sess_0e431d1b-3089-4443-b9e5-a4c8b0251032",
+        "timestamp": 1796509528916
+      }
+    ],
+    "10. Frontend: RTL, accessibility and 375 px": [
+      {
+        "executionId": "f5a65396-7c2e-4b61-8ec2-b61a3257a2af",
+        "chatSessionId": "sess_0e431d1b-3089-4443-b9e5-a4c8b0251032",
+        "timestamp": 1796509528954
+      }
+    ],
+    "11. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "85051527-742e-40b7-812d-369ea6466f93",
+        "chatSessionId": "sess_81c9d61e-0785-4a6d-8827-2a61767bb425",
+        "timestamp": 1796509540745
+      },
+      {
+        "executionId": "85051527-742e-40b7-812d-369ea6466f93",
+        "chatSessionId": "sess_81c9d61e-0785-4a6d-8827-2a61767bb425",
+        "timestamp": 1796516882352
+      }
+    ],
+    "12.1 job-service public responses": [
+      {
+        "executionId": "5028e828-8b55-4e1d-b859-b307083dc960",
+        "chatSessionId": "sess_143ea8b8-25b6-44ff-b11f-768690e8ffd1",
+        "timestamp": 1796548802377
+      },
+      {
+        "executionId": "5028e828-8b55-4e1d-b859-b307083dc960",
+        "chatSessionId": "sess_143ea8b8-25b6-44ff-b11f-768690e8ffd1",
+        "timestamp": 1796549116445
+      }
+    ],
+    "12.3 ai-matching-service privacy": [
+      {
+        "executionId": "5028e828-8b55-4e1d-b859-b307083dc960",
+        "chatSessionId": "sess_143ea8b8-25b6-44ff-b11f-768690e8ffd1",
+        "timestamp": 1796548803485
+      },
+      {
+        "executionId": "5028e828-8b55-4e1d-b859-b307083dc960",
+        "chatSessionId": "sess_143ea8b8-25b6-44ff-b11f-768690e8ffd1",
+        "timestamp": 1796549116420
+      }
+    ],
+    "12.5 application-service approval gate": [
+      {
+        "executionId": "5028e828-8b55-4e1d-b859-b307083dc960",
+        "chatSessionId": "sess_143ea8b8-25b6-44ff-b11f-768690e8ffd1",
+        "timestamp": 1796548804065
+      },
+      {
+        "executionId": "5028e828-8b55-4e1d-b859-b307083dc960",
+        "chatSessionId": "sess_143ea8b8-25b6-44ff-b11f-768690e8ffd1",
+        "timestamp": 1796549117045
+      }
+    ],
+    "12. Backend-side tests (no application code changes)": [
+      {
+        "executionId": "5028e828-8b55-4e1d-b859-b307083dc960",
+        "chatSessionId": "sess_143ea8b8-25b6-44ff-b11f-768690e8ffd1",
+        "timestamp": 1796549117083
+      }
+    ],
+    "13.1 Flow A: Match my CV": [
+      {
+        "executionId": "c600d455-a671-4f22-a526-d784e2fda700",
+        "chatSessionId": "sess_8f6aa8d0-f05c-4735-a49e-476ec833a9ab",
+        "timestamp": 1796549139561
+      },
+      {
+        "executionId": "c600d455-a671-4f22-a526-d784e2fda700",
+        "chatSessionId": "sess_8f6aa8d0-f05c-4735-a49e-476ec833a9ab",
+        "timestamp": 1796549262638
+      }
+    ],
+    "13.2 Flow B: Request referral": [
+      {
+        "executionId": "c600d455-a671-4f22-a526-d784e2fda700",
+        "chatSessionId": "sess_8f6aa8d0-f05c-4735-a49e-476ec833a9ab",
+        "timestamp": 1796549140215
+      },
+      {
+        "executionId": "c600d455-a671-4f22-a526-d784e2fda700",
+        "chatSessionId": "sess_8f6aa8d0-f05c-4735-a49e-476ec833a9ab",
+        "timestamp": 1796549262701
+      }
+    ],
+    "13. Local end-to-end flows": [
+      {
+        "executionId": "c600d455-a671-4f22-a526-d784e2fda700",
+        "chatSessionId": "sess_8f6aa8d0-f05c-4735-a49e-476ec833a9ab",
+        "timestamp": 1796549262742
+      }
+    ],
+    "14.1 Backend checks per affected service": [
+      {
+        "executionId": "7fcba5ca-2bcb-478e-9208-55910330453a",
+        "chatSessionId": "sess_f37acacb-ea4e-4535-9a8a-537b0bef6118",
+        "timestamp": 1796549284969
+      },
+      {
+        "executionId": "7fcba5ca-2bcb-478e-9208-55910330453a",
+        "chatSessionId": "sess_f37acacb-ea4e-4535-9a8a-537b0bef6118",
+        "timestamp": 1796549407036
+      }
+    ],
+    "14.2 Frontend checks": [
+      {
+        "executionId": "7fcba5ca-2bcb-478e-9208-55910330453a",
+        "chatSessionId": "sess_f37acacb-ea4e-4535-9a8a-537b0bef6118",
+        "timestamp": 1796549285616
+      },
+      {
+        "executionId": "7fcba5ca-2bcb-478e-9208-55910330453a",
+        "chatSessionId": "sess_f37acacb-ea4e-4535-9a8a-537b0bef6118",
+        "timestamp": 1796549407061
+      }
+    ]
+  }
+}

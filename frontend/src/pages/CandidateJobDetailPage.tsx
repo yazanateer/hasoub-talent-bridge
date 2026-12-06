@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
 import { Link, useParams } from "react-router";
@@ -13,7 +14,8 @@ import { CANDIDATE_APPLICATIONS_PATH } from "@/lib/applications/paths";
 import { useApplicationForJob } from "@/lib/applications/useCandidateApplications";
 import { PendingApprovalJob } from "@/components/jobs/PendingApprovalJob";
 import { browsingErrorKey, errorCode } from "@/lib/jobs/errors";
-import { CANDIDATE_JOBS_PATH } from "@/lib/jobs/paths";
+import { clearIntent, peekIntent } from "@/lib/auth/returnIntent";
+import { CANDIDATE_JOBS_PATH, candidateJobPath } from "@/lib/jobs/paths";
 import { useCandidateJob } from "@/lib/jobs/useCandidateJobs";
 import { Page } from "@/components/layout/Page";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -56,6 +58,47 @@ export function CandidateJobDetailPage() {
   const record = useCandidateRecord({ enabled: referralJob });
   const crumbs = useRouteBreadcrumbs();
 
+  // A Visitor who chose "Request referral" before signing in (public-job-board-
+  // cv-match 8.1, 8.2): read once per job, then focus the trigger. The dialog
+  // is never opened and no request is made here.
+  const jobPath = jobId ? candidateJobPath(jobId) : null;
+  const [heldFor] = useState(() =>
+    jobPath && peekIntent(jobPath) === "request_referral" ? jobPath : null,
+  );
+  const intentHeld = heldFor !== null && heldFor === jobPath;
+  const referralRef = useRef<HTMLDivElement>(null);
+  const eligible = record.data?.lifecycle_state === "Approved_Active";
+  useEffect(() => {
+    if (!intentHeld) return;
+    if (job.isError) {
+      const code = errorCode(job.error);
+      if (code === "job_not_open" || code === "browsing_not_available") {
+        clearIntent();
+      }
+      return;
+    }
+    if (!job.isSuccess) return;
+    if (!job.data.referral_available) {
+      clearIntent();
+      return;
+    }
+    if (referral.isPending || record.isPending) return;
+    if (referral.isError || record.isError) return;
+    if (referral.data || !eligible) {
+      clearIntent();
+      return;
+    }
+    const section = referralRef.current;
+    const trigger = section?.querySelector<HTMLElement>(
+      '[data-testid="request-referral"]',
+    );
+    if (section && trigger) {
+      section.scrollIntoView?.({ block: "center" });
+      trigger.focus();
+      clearIntent();
+    }
+  }, [intentHeld, job, referral, record, eligible]);
+
   if (job.isPending) {
     return (
       <Page>
@@ -72,10 +115,26 @@ export function CandidateJobDetailPage() {
     // never an Apply control (public-job-board 3.6, 3.9, 3.10).
     return <PendingApprovalJob jobId={jobId} />;
   }
+  if (job.isError && errorCode(job.error) === "job_not_open") {
+    return (
+      <Page>
+        <ErrorState message={t("referrals.jobPage.closed")} />
+        <Link
+          to={CANDIDATE_JOBS_PATH}
+          className="text-brand font-medium underline-offset-4 hover:underline"
+        >
+          {t("jobs.candidate.title")}
+        </Link>
+      </Page>
+    );
+  }
   if (job.isError) {
     return (
       <Page>
-        <ErrorState message={t(browsingErrorKey(job.error))} />
+        <ErrorState
+          message={t(browsingErrorKey(job.error))}
+          onRetry={() => void job.refetch()}
+        />
         <Link
           to={CANDIDATE_JOBS_PATH}
           className="text-brand font-medium underline-offset-4 hover:underline"
@@ -144,6 +203,7 @@ export function CandidateJobDetailPage() {
           </Link>
           {current.referral_available && (
             <div
+              ref={referralRef}
               data-testid="referral-section"
               className="flex flex-col items-start gap-2 border-t pt-3"
             >
@@ -155,9 +215,15 @@ export function CandidateJobDetailPage() {
                   {t("common.loading")}
                 </p>
               ) : referral.isError ? (
-                <p role="alert" className="text-destructive text-sm">
-                  {t(referralErrorKey(referral.error))}
-                </p>
+                <ErrorState
+                  message={t(referralErrorKey(referral.error))}
+                  onRetry={() => void referral.refetch()}
+                />
+              ) : record.isError ? (
+                <ErrorState
+                  message={t("referrals.jobPage.statusUnavailable")}
+                  onRetry={() => void record.refetch()}
+                />
               ) : referral.data ? (
                 <>
                   <ReferralStatusBadge
@@ -175,6 +241,15 @@ export function CandidateJobDetailPage() {
                 <RequestReferralControl jobId={current.id} />
               ) : null}
             </div>
+          )}
+          {intentHeld && !current.referral_available && (
+            <p
+              role="status"
+              data-testid="referral-not-offered"
+              className="border-t pt-3 text-sm"
+            >
+              {t("referrals.jobPage.notReferral")}
+            </p>
           )}
         </section>
         <div className="flex min-w-0 flex-col gap-6">
