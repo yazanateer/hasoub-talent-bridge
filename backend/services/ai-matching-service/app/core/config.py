@@ -90,7 +90,7 @@ class Settings(BaseSettings, EmailSettings):
     # absence never blocks local development.
     candidate_service_base_url: str = "http://localhost:8002"
     candidate_client_timeout_seconds: float = Field(default=15.0, gt=0, le=30)
-    # Background_Queue_Interface selection; `local` until infra-baseline adds `sqs`.
+    # Background_Queue_Interface selection: `local`, or `sqs` in the cloud.
     queue_kind: str = "local"
     # QUEUE_KIND=sqs only (infra-baseline 2.4): the Parse_Job and match-task queues, and
     # the receives before the dead-letter queue (the same number as maxReceiveCount).
@@ -111,7 +111,7 @@ class Settings(BaseSettings, EmailSettings):
     identity_service_base_url: str = "http://localhost:8001"
     identity_client_timeout_seconds: float = Field(default=5.0, gt=0, le=10)
     # Shared key presented in X-Internal-Key on /internal/* in both directions.
-    # Local-only placeholder default; infra-baseline replaces it with SSM.
+    # Local-only placeholder default; the cloud value comes from SSM.
     internal_service_key: str = "dev-internal-key"
     # external-job-feed: the key job-service presents as X-Internal-Api-Key on
     # POST /internal/v1/jobs/normalize. Separate from INTERNAL_SERVICE_KEY, so

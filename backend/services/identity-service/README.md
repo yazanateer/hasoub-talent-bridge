@@ -35,8 +35,9 @@ DATABASE_URL=postgresql+asyncpg://identity_svc:changeme@localhost:5432/identity 
 All credential and access-token mechanics go through the `AuthProvider`
 interface in `app/services/auth_provider/`, selected once at startup by
 `AUTH_PROVIDER`. `local` (the default) signs HS256 JWT access tokens and hashes
-passwords with bcrypt entirely in-process; no AWS resource is needed. Cognito is
-a reserved slot wired in by `infra-baseline`.
+passwords with bcrypt entirely in-process; no AWS resource is needed. `cognito`
+keeps users and passwords in a Cognito user pool, in the cloud Environment
+(`.kiro/specs/infra-baseline/design.md`).
 
 Endpoints: `/auth/register`, `/auth/verify-email`, `/auth/resend-verification`,
 `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password-reset/request`,

@@ -72,9 +72,10 @@ Interaction rules:
 - Background jobs: SQS + per-service worker tasks where required
 - Frontend hosting: S3 + CloudFront
 - Secrets: SSM Parameter Store
-- Ingress: not yet decided. The infra-baseline spec will choose the public
-  ingress mechanism (e.g. ALB path-based routing or an API gateway). Frontend
-  code sees a single public API origin and never internal service addresses.
+- Ingress: CloudFront in front of an internal Application Load Balancer, with
+  one public origin for the SPA and the API (decided in the infra-baseline
+  design, `.kiro/specs/infra-baseline/design.md`, "Edge: one Public_Origin"). Frontend code sees that
+  single origin and never internal service addresses.
 - IaC: Terraform — no click-ops; HasoubLabs will inherit this.
 
 ## AI / CV pipeline
@@ -107,17 +108,14 @@ The AI/CV pipeline belongs to ai-matching-service.
   its spec.
 
 ## Cost
-The previous estimate assumed a single API + worker (the old monolithic
-architecture) and is no longer valid. AWS costs must be recalculated in the
-infra-baseline design once the shape is known — based on the number and sizing
-of ECS services/tasks, worker tasks, RDS sizing, the chosen ingress,
-observability and expected Bedrock usage.
+About 190 to 210 USD a month for the one dev Environment at development load,
+before free tiers. The table and the ways to lower it are in the infra-baseline
+design (`.kiro/specs/infra-baseline/design.md`, "Cost") and in `infra/README.md`. It is an estimate until
+the first real bill.
 
 Everything in the stack above is free/open source except AWS usage. Watch out
-for: NAT Gateway cost (~$33/month — use public subnets for dev where
-technically appropriate) and using Sonnet where Haiku is enough.
+for: using Sonnet where Haiku is enough, and an Environment left running while
+nobody uses it (`infra/scripts/env-stop.sh`).
 
 ## Open decisions
-- Public ingress topology (ALB path-based routing vs an API gateway) — to be
-  decided by the infra-baseline spec.
 - Hosting budget and AWS account ownership (HasoubLabs).

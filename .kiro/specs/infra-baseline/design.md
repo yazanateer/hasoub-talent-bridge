@@ -1478,6 +1478,35 @@ Service, rolling back, restoring the database, rotating a credential (single and
 shared), stopping, starting and destroying the Environment, and the record of the
 restore and rollback drills.
 
+*Implementation note (task 6.1):* `infra/README.md` is the runbook; the sub-READMEs under
+`infra/` keep the pipeline details. Each Service's `.env.example` ends with its cloud
+Switch values, settings and SSM names, and the "reserved for infra-baseline" notes in the
+code, the Service READMEs and `docs/tech-stack.md` now say what was built or point here.
+Writing it found these:
+
+- **Correction: nothing could run the database bootstrap.** The Database section has "a
+  one-off ECS task" apply `db-bootstrap.sql`, and no task built one. The runbook's task is
+  only a tunnel (ECS Exec and Session Manager port forwarding) and `psql` runs on the
+  Platform_Maintainer's machine, so no password goes into a task override, which ECS and
+  CloudTrail would keep. `sslmode=verify-full` still checks the database's certificate
+  (the real host name, with `hostaddr` at the tunnel), and the script's `\connect` keeps
+  it: checked against a local PostgreSQL with TLS.
+- **`aws ssm put-parameter` must name the key** (`--key-id alias/hasoub-<env>-secrets`):
+  without it an overwrite falls back to the account's default SSM key.
+- **Two features are off in the Environment.** Job alerts: Terraform does not set
+  `JOB_ALERTS_ENABLED`, whose default is `false`. Whether to send them is a product
+  decision. Google sign-in: not set either, and the Cognito Google federation that
+  google-sign-in left to this spec is in none of its requirements, so it is not built.
+- **Not verified here:** no step of the runbook has run against AWS. The AWS CLI
+  parameters were checked offline, the shell blocks for syntax in bash and zsh, and the
+  links resolve. The restore swap, the destroy steps and the ECS Exec sessions are first
+  seen on a real Environment.
+- **Found while rebasing: `external-job-feed` is not wired.** It was merged after the
+  Environment was built. ai-matching checks `JOB_NORMALIZATION_INTERNAL_API_KEY` outside
+  `APP_ENV=dev` and Terraform creates no such parameter, so `create_app()` with the cloud
+  settings refuses to start it; the other four Services start. Its scheduled ingestion,
+  which its design leaves to this spec, is not scheduled. Both are a change of their own.
+
 ## Open Questions: proposed answers
 
 | # | Question | Proposed answer in this design | Blocks |

@@ -19,7 +19,7 @@ context: `.kiro/steering/product.md`. Full PRD: `docs/prd-v0.2.md`.
 | `backend/` | Microservices monorepo: independently runnable FastAPI services, Python 3.12 (uv) |
 | `backend/services/` | One directory per service (see below); each is its own FastAPI app |
 | `backend/shared/` | Cross-cutting technical code / contracts only; no domain logic |
-| `infra/` | Terraform for AWS (created by its own spec; not present yet) |
+| `infra/` | Terraform for AWS and its scripts; how to run it is in `infra/README.md` |
 | `docs/` | PRD, tech-stack doc, roadmap. Reference only; steering is the distilled version |
 | `.kiro/steering/` | product / tech / structure context, loaded every session |
 | `.kiro/specs/<feature>/` | requirements.md, design.md, tasks.md per feature |

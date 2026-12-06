@@ -19,9 +19,9 @@ terraform plan -out tfplan
 terraform apply tfplan
 ```
 
-After the first apply, a Platform_Maintainer writes each SSM parameter listed in the
-`parameter_names` output with `aws ssm put-parameter --overwrite`, and runs
-`infra/scripts/db-bootstrap.sql` (design: Database). Until then the Services refuse to
+After the first apply, a Platform_Maintainer writes the SSM parameters listed in the
+`parameter_names` output and runs `infra/scripts/db-bootstrap.sql`: steps 3 and 4 of
+[`../../README.md`](../../README.md#3-write-the-secrets). Until then the Services refuse to
 start, naming the first parameter that still holds Terraform's placeholder.
 
 ## Pipeline
