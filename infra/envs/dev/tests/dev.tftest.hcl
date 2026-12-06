@@ -330,8 +330,8 @@ run "no_output_holds_a_credential" {
 
   # Every parameter output is a name under /hasoub/dev/, never a value (1.7, 5.1).
   assert {
-    condition     = length(output.parameter_names) == 20 && alltrue([for name in output.parameter_names : startswith(name, "/hasoub/dev/")])
-    error_message = "parameter_names must list the 20 parameter paths and nothing else."
+    condition     = length(output.parameter_names) == 21 && alltrue([for name in output.parameter_names : startswith(name, "/hasoub/dev/")])
+    error_message = "parameter_names must list the 21 parameter paths and nothing else."
   }
 
   assert {
